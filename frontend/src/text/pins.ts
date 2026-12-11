@@ -1,0 +1,32 @@
+const count = (total: number) => `${total} ${total === 1 ? 'pin' : 'pins'}`
+
+export const pins = {
+  attach: 'Attach image',
+  rules: 'PNG or JPG, up to 10 MB',
+  error: 'Choose a PNG or JPG picture of up to 10 MB.',
+  toAttach: 'Image to attach',
+  edit: 'Add or edit pins',
+  removeImage: 'Remove image',
+  count: (total: number) => (total > 0 ? count(total) : 'No pins yet'),
+  attachedBy: (name: string) => `Image attached by ${name}`,
+  open: (total: number) => `Open the image and its ${count(total)}`,
+  openHint: (total: number) => `${count(total)} · click the picture to see the notes`,
+  pin: (number: number, note: string) => `Pin ${number}: ${note}`,
+  noNote: 'No note yet',
+  yourImage: 'Your image',
+  yourImageAlt: 'Your image, click to add pins',
+  notPosted: (total: number) => `${count(total)} · not posted yet`,
+  posted: (total: number, when: string) => `${count(total)} · ${when}`,
+  add: 'Click the picture to add a pin',
+  full: (total: number) => `A picture can have up to ${total} pins`,
+  none: 'No pins yet.',
+  noteFor: (number: number) => `Note for pin ${number}`,
+  notePlaceholder: 'What should change here?',
+  remove: (number: number) => `Remove pin ${number}`,
+  postHint: 'Pins post with your comment',
+  done: 'Done',
+  reply: 'Reply',
+  close: 'Close',
+  /** Shown instead of the words of a comment that is only a picture. */
+  imageOnly: 'Image',
+}

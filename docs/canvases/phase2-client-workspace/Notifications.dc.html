@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Notifications</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #93C5FD;background:#EFF6FF;display:grid;place-items:center;color:#1D4ED8}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:28px 32px 40px;display:flex;flex-direction:column;gap:18px;max-width:920px;width:100%}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid #CBD5E1;background:#fff;color:#0F172A;cursor:pointer;white-space:nowrap}
+.tab{height:40px;padding:0 4px;margin-right:20px;border:0;border-bottom:2px solid transparent;background:none;font:600 14px Inter,sans-serif;color:#64748B;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tab.on{color:#0F172A;border-color:#2563EB}
+.cnt{min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#E2E8F0;color:#334155;font-size:12px;display:grid;place-items:center}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;overflow:hidden}
+.grp{padding:10px 20px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748B;background:#F8FAFC;border-bottom:1px solid #F1F5F9}
+.n{display:flex;gap:14px;padding:16px 20px;border-bottom:1px solid #F1F5F9;align-items:flex-start}
+.n.unread{background:#F8FBFF}
+.ic{width:38px;height:38px;border-radius:50%;display:grid;place-items:center;flex:none;font-size:12px;font-weight:700}
+.udot{width:8px;height:8px;border-radius:50%;background:#2563EB;flex:none;margin-top:8px}
+.mr{background:none;border:0;font:600 13px Inter,sans-serif;color:#2563EB;cursor:pointer;padding:4px 6px;border-radius:6px;white-space:nowrap}
+.mr:hover{background:#EFF6FF}
+.ref{display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:6px 10px;border:1px solid #E2E8F0;border-radius:8px;font-size:13px;color:#334155;background:#fff}
+.ref:hover{border-color:#93C5FD;color:#0F172A}
+.cid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#64748B}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav on" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}"><span class="n">{{ unread }}</span></sc-if></a>
+    <a class="nav" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards and boards" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, {{ unread }} unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><sc-if value="{{ hasUnread }}" hint-placeholder-val="{{ true }}"><span class="badge-dot">{{ unread }}</span></sc-if></a>
+      <a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">LO</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Lena Okafor</b><span style="color: #64748B; font-size: 12px">Workspace Admin</span></span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; flex-wrap: wrap">
+        <div><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Notifications</h1><p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Updates on boards and cards you have access to.</p></div>
+        <div style="display: flex; gap: 8px"><a class="btn" href="Settings.dc.html">Preferences</a><button type="button" class="btn" onClick="{{ markAll }}">Mark all as read</button></div>
+      </div>
+      <div role="tablist" style="display: flex; border-bottom: 1px solid #E2E8F0">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="3">
+          <button type="button" role="tab" class="tab {{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }}<span class="cnt">{{ t.n }}</span></button>
+        </sc-for>
+      </div>
+      <div class="card">
+        <sc-for list="{{ items }}" as="n" hint-placeholder-count="7">
+          <div>
+            <sc-if value="{{ n.showGroup }}" hint-placeholder-val="{{ false }}"><div class="grp">{{ n.group }}</div></sc-if>
+            <div class="n {{ n.cls }}">
+              <span class="ic" style="background: {{ n.bg }}; color: {{ n.fg }}"><sc-if value="{{ n.hasIni }}" hint-placeholder-val="{{ true }}">{{ n.ini }}</sc-if><sc-if value="{{ n.hasIcon }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{ n.icon }}"/></svg></sc-if></span>
+              <div style="flex: 1; min-width: 0">
+                <div style="font-size: 14px; line-height: 1.5">{{ n.text }}</div>
+                <div style="font-size: 12px; color: #64748B; margin-top: 2px">{{ n.time }} · {{ n.board }}</div>
+                <sc-if value="{{ n.hasRef }}" hint-placeholder-val="{{ true }}"><a class="ref" href="CardDetail.dc.html"><span class="cid">{{ n.cid }}</span>{{ n.title }}</a></sc-if>
+                <sc-if value="{{ n.noAccess }}" hint-placeholder-val="{{ false }}"><span class="ref" style="color: #64748B; background: #F8FAFC"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>You no longer have access to this item</span></sc-if>
+              </div>
+              <sc-if value="{{ n.isUnread }}" hint-placeholder-val="{{ true }}"><button type="button" class="mr" onClick="{{ n.read }}">Mark as read</button><span class="udot" aria-label="Unread"></span></sc-if>
+            </div>
+          </div>
+        </sc-for>
+        <sc-if value="{{ empty }}" hint-placeholder-val="{{ false }}"><div style="padding: 48px; text-align: center; color: #64748B; font-size: 14px">Nothing here.</div></sc-if>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state;
+    const base = [
+      { id: 1, group: 'Today', ini: 'TB', bg: '#DCFCE7', fg: '#166534', text: 'Tom Briggs mentioned you in a comment', time: '08:45', board: 'Q4 Route Planning', cid: 'HF-146', title: 'Port strike contingency routes', u: true },
+      { id: 2, group: 'Today', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2', bg: '#FEE2E2', fg: '#991B1B', text: 'A card assigned to you is overdue', time: '00:00', board: 'Q4 Route Planning', cid: 'HF-150', title: 'Q4 carrier rate review', u: true },
+      { id: 3, group: 'Today', ini: 'MK', bg: '#E0E7FF', fg: '#3730A3', text: 'Mei Kwan assigned you a card', time: 'Yesterday 17:20', board: 'Customer Onboarding', cid: 'HF-161', title: 'Kick-off call with Atlas Retail', u: true },
+      { id: 4, group: 'Today', icon: 'M12 19V5M6 11l6-6 6 6', bg: '#FEE2E2', fg: '#991B1B', text: 'A card you’re assigned to was raised to High priority', time: '09:20', board: 'Q4 Route Planning', cid: 'HF-146', title: 'Port strike contingency routes', u: true },
+      { id: 5, group: 'Earlier', icon: 'M12 3a9 9 0 100 18 9 9 0 000-18zM12 7v5l3 2', bg: '#FEF3C7', fg: '#92400E', text: 'Due in 24 hours', time: '1 Dec, 09:00', board: 'Warehouse Ops', cid: 'HF-141', title: 'Fix pallet scanner firmware', u: false },
+      { id: 6, group: 'Earlier', icon: 'M5 12l4 4 10-10', bg: '#DBEAFE', fg: '#1E40AF', text: 'You were given access to Fleet Maintenance', time: '30 Nov, 14:10', board: 'Fleet Maintenance', ref: false, u: false },
+      { id: 7, group: 'Earlier', icon: 'M3 4h18v5H3zM5 9v10h14V9', bg: '#E2E8F0', fg: '#334155', text: 'Ravi Shah commented on a card', time: '29 Nov, 11:02', board: 'Office Move (archived)', noAccess: true, u: false }
+    ];
+    const rs = st.read || {};
+    const all = base.map(n => ({ ...n, u: n.u && !rs[n.id] }));
+    const unread = all.filter(n => n.u).length;
+    const tab = st.tab || 'All';
+    const list = tab === 'Unread' ? all.filter(n => n.u) : tab === 'Read' ? all.filter(n => !n.u) : all;
+    return {
+      unread, hasUnread: unread > 0, empty: list.length === 0,
+      tabs: [['All', all.length], ['Unread', unread], ['Read', all.length - unread]].map(([l, n]) => ({ label: l, n, cls: l === tab ? 'on' : '', pick: () => this.setState({ tab: l }) })),
+      items: list.map((n, k) => ({ ...n, showGroup: k === 0 || list[k - 1].group !== n.group, hasIni: !!n.ini, hasIcon: !n.ini, hasRef: !!n.cid, noAccess: !!n.noAccess, isUnread: n.u, cls: n.u ? 'unread' : '', read: () => this.setState({ read: { ...rs, [n.id]: true } }) })),
+      markAll: () => { const r = {}; base.forEach(n => { r[n.id] = true; }); this.setState({ read: r }); }
+    };
+  }
+}
+</script>
+</body>
+</html>

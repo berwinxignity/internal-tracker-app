@@ -1,0 +1,199 @@
+import { useId, useState } from 'react'
+import { Link } from 'react-router'
+import { todayIso } from '../dates'
+import { formatDate } from '../formatDate'
+import { useAway } from '../hooks/useAway'
+import { useCommentCount, useDescriptionText } from '../hooks/useCard'
+import { useKanban, type Card, type Priority, type Stage } from '../hooks/useKanban'
+import { usePeople } from '../hooks/usePeople'
+import { useTenant } from '../hooks/useTenant'
+import { paths } from '../paths'
+import { boardPage as text } from '../text/boardPage'
+import { Button } from './Button'
+import { Dialog } from './Dialog'
+import { ArrowRightIcon, CalendarIcon, CommentIcon } from './icons'
+import { PersonAvatar } from './PersonAvatar'
+
+const priorityColors: Record<Priority, string> = {
+  High: 'bg-pill-failed text-pill-failed-text',
+  Medium: 'bg-pill-pending text-pill-pending-text',
+  Low: 'bg-pill-inactive text-pill-inactive-text',
+}
+
+interface KanbanCardProps {
+  boardId: string
+  card: Card
+  stage: Stage
+  isReadOnly: boolean
+  isDragged: boolean
+  /** Plays the landing animation. */
+  hasLanded: boolean
+  onDragStart: () => void
+  onDragEnd: () => void
+  onMove: (stage: Stage) => void
+}
+
+export function KanbanCard({
+  boardId,
+  card,
+  stage,
+  isReadOnly,
+  isDragged,
+  hasLanded,
+  onDragStart,
+  onDragEnd,
+  onMove,
+}: KanbanCardProps) {
+  const { tenantId } = useTenant()
+  const { labelColors } = useKanban(boardId)
+  const { members } = usePeople()
+  const { getAway } = useAway()
+  const commentCount = useCommentCount(card.id)
+  const description = useDescriptionText(card.id)
+  const isLate = card.due !== null && card.due < todayIso() && !stage.isDone
+  const people = members.filter((member) => card.assigneeIds.includes(member.id))
+
+  function dueColor() {
+    if (isLate) return 'font-semibold text-danger'
+    return stage.isDone ? 'text-success' : 'text-body'
+  }
+
+  return (
+    <article
+      data-card-id={card.id}
+      draggable={!isReadOnly}
+      onDragStart={(event) => {
+        event.dataTransfer.effectAllowed = 'move'
+        // Firefox does not start dragging without data.
+        event.dataTransfer.setData('text/plain', card.id)
+        onDragStart()
+      }}
+      onDragEnd={onDragEnd}
+      className={`flex flex-col gap-2.5 rounded-box border p-3 transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
+        isDragged
+          ? 'scale-[.97] border-dashed border-card-hover bg-inset opacity-50'
+          : 'border-border bg-surface shadow-[0_1px_2px_var(--color-tab-shadow)] hover:border-card-hover hover:shadow-[0_8px_18px_var(--color-menu-shadow)] motion-safe:hover:-translate-y-0.5'
+      } ${isReadOnly ? '' : 'cursor-grab active:cursor-grabbing'} ${hasLanded ? 'motion-safe:animate-card-land' : ''}`}
+    >
+      <div className="flex items-center justify-between gap-1.5">
+        <span className="font-[family-name:ui-monospace,Menlo,monospace] text-11 text-muted">{card.id}</span>
+        <span className={`rounded-[6px] px-[7px] py-0.5 text-11 font-bold ${priorityColors[card.priority]}`}>
+          {card.priority}
+        </span>
+      </div>
+      <Link
+        to={paths.workspaceCard(tenantId, boardId, card.id)}
+        // Dragging the title must drag the card, not the link.
+        draggable={false}
+        className={`text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-primary-hover ${
+          stage.isDone ? 'text-muted line-through' : ''
+        }`}
+      >
+        {card.title}
+      </Link>
+      {description && <p className="line-clamp-2 text-12 leading-normal wrap-anywhere text-muted">{description}</p>}
+      {card.labels.length > 0 && (
+        <div className="flex flex-wrap gap-1">
+          {card.labels.map((label) => {
+            const color = labelColors[label] ?? 4
+            return (
+              <span
+                key={label}
+                className="rounded-full px-2 py-0.5 text-11 font-semibold"
+                style={{ background: `var(--color-client-${color})`, color: `var(--color-client-${color}-text)` }}
+              >
+                {label}
+              </span>
+            )
+          })}
+        </div>
+      )}
+      <div className="flex items-center gap-2.5 text-12">
+        <span className={`inline-flex items-center gap-1 whitespace-nowrap ${dueColor()}`}>
+          <CalendarIcon size={13} />
+          {card.due ? formatDate(card.due).replace(/ \d{4}$/, '') : text.noDate}
+        </span>
+        <span data-tooltip={text.comments(commentCount)} className="inline-flex items-center gap-1 text-muted">
+          <CommentIcon size={13} />
+          {commentCount}
+        </span>
+        <span className="ml-auto flex pl-1.5">
+          {people.map((person) => (
+            <PersonAvatar
+              key={person.id}
+              name={person.name}
+              color={person.color}
+              photo={person.photo}
+              away={getAway(person)?.tooltip}
+              className="-ml-1.5 size-6 border-2 border-surface text-[9px] font-bold"
+            />
+          ))}
+        </span>
+        {!isReadOnly && <MoveButton boardId={boardId} card={card} stage={stage} onMove={onMove} />}
+      </div>
+    </article>
+  )
+}
+
+interface MoveButtonProps {
+  boardId: string
+  card: Card
+  stage: Stage
+  onMove: (stage: Stage) => void
+}
+
+/** A mouse click moves the card to the next stage. With touch or the keyboard, any stage can be chosen. */
+function MoveButton({ boardId, card, stage, onMove }: MoveButtonProps) {
+  const { stages } = useKanban(boardId)
+  const [isChoosing, setIsChoosing] = useState(false)
+  const titleId = useId()
+  const next = stages[stages.findIndex((item) => item.id === stage.id) + 1]
+
+  return (
+    <>
+      <button
+        type="button"
+        aria-label={text.move(card.id)}
+        onClick={(event) => {
+          const isMouse = event.detail > 0 && window.matchMedia('(pointer: fine)').matches
+          if (isMouse && next) onMove(next)
+          else setIsChoosing(true)
+        }}
+        className="grid size-[26px] flex-none place-items-center rounded-[6px] border border-transparent text-muted hover:border-border hover:text-text pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:size-10"
+      >
+        <ArrowRightIcon size={15} />
+      </button>
+      {isChoosing && (
+        <Dialog size="sm" labelledBy={titleId} onClose={() => setIsChoosing(false)}>
+          <div className="flex flex-col gap-2.5 px-[18px] py-5">
+            <h2 id={titleId} className="mb-1 text-18 font-bold">
+              {text.moveTitle(card.id)}
+            </h2>
+            {stages
+              .filter((item) => item.id !== stage.id)
+              .map((item) => (
+                <Button
+                  key={item.id}
+                  variant="secondary"
+                  size="form"
+                  onClick={() => {
+                    setIsChoosing(false)
+                    onMove(item)
+                  }}
+                >
+                  {item.name}
+                </Button>
+              ))}
+            <button
+              type="button"
+              onClick={() => setIsChoosing(false)}
+              className="h-11 text-14 font-semibold text-body hover:text-text"
+            >
+              {text.cancel}
+            </button>
+          </div>
+        </Dialog>
+      )}
+    </>
+  )
+}

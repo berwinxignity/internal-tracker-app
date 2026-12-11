@@ -1,0 +1,194 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Admin – Workspace Management</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F6F7F9}
+.side{flex:1 1 240px;background:#0B1736;color:#C7D2E5;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 22px;color:#fff;font-weight:700;font-size:15px;line-height:1.25}
+.mark{width:32px;height:32px;border-radius:8px;background:#2563EB;display:grid;place-items:center;flex:none}
+.sub{display:block;font-size:11px;font-weight:600;color:#8FA3C7;letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:#C7D2E5;font-size:14px;font-weight:500}
+.nav:hover{background:#15254D;color:#fff}
+.nav.on{background:#1E3A8A;color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#DBEAFE;color:#1E40AF;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:28px 32px 40px;display:flex;flex-direction:column;gap:20px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{color:#0F172A;background:#F8FAFC}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600;white-space:nowrap}
+.Active{background:#DCFCE7;color:#166534}.Pending{background:#FEF3C7;color:#92400E}.Inactive{background:#E2E8F0;color:#334155}
+.sub-s{font-size:12px;font-weight:500}.Sent{color:#64748B}.Failed{color:#B91C1C}.Expired{color:#B45309}
+.tab{height:36px;padding:0 14px;border-radius:8px;border:1px solid transparent;background:transparent;font:600 14px Inter,sans-serif;color:#475569;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.tab.on{background:#fff;border-color:#CBD5E1;color:#0F172A;box-shadow:0 1px 2px rgba(15,23,42,.06)}
+.cnt{font-size:12px;color:#64748B;font-weight:500}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+td{padding:14px 16px;border-bottom:1px solid #F1F5F9;white-space:nowrap;vertical-align:middle}
+tr:hover td{background:#FAFBFC}
+.org{width:34px;height:34px;border-radius:8px;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.kebab{width:32px;height:32px;border-radius:6px;border:1px solid transparent;background:transparent;display:grid;place-items:center;color:#475569;cursor:pointer}
+.kebab:hover{border-color:#E2E8F0;background:#fff}
+select{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:500 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><span>Internal Tracker<span class="sub">Platform Admin</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav on" href="Workspaces.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1M10 21v-3h4v3"/></svg>Workspaces</a>
+    <a class="nav" href="AuditLog.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Audit Log</a>
+    <a class="nav" href="AdminUsers.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>Admin Users</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search clients, workspaces, events" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 3 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">3</span></a>
+      <a href="Profile.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">AM</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Alex Morgan</b><span style="color: #64748B; font-size: 12px">Platform Admin</span></span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+        <div>
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Workspace Management</h1>
+          <p style="margin: 6px 0 0; color: #64748B; font-size: 14px">One workspace per client organization. Only Platform Admins can create workspaces.</p>
+        </div>
+        <a class="btn btn-p" href="CreateWorkspace.dc.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Workspace</a>
+      </div>
+
+      <div style="display: flex; gap: 12px; align-items: center; flex-wrap: wrap">
+        <div style="display: flex; gap: 4px; padding: 4px; background: #EEF1F5; border-radius: 10px; flex-wrap: wrap">
+          <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="4">
+            <button type="button" class="tab {{ t.cls }}" onClick="{{ t.pick }}">{{ t.label }} <span class="cnt">{{ t.n }}</span></button>
+          </sc-for>
+        </div>
+        <div style="flex: 1"></div>
+        <label class="search" style="max-width: 300px; background: #fff"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Client, email or domain" aria-label="Filter workspaces"></label>
+        <label style="display: flex; align-items: center; gap: 8px; font-size: 13px; color: #475569">Sort<select aria-label="Sort"><option>Newest first</option><option>Client name A–Z</option><option>Status</option></select></label>
+      </div>
+
+      <div class="card" style="overflow: hidden">
+        <div style="overflow-x: auto">
+          <table>
+            <thead><tr><th>Client</th><th>Workspace</th><th>Domain</th><th>Members</th><th>Created</th><th>Status</th><th><span style="position: absolute; left: -9999px">Actions</span></th></tr></thead>
+            <tbody>
+              <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+                <tr>
+                  <td><a href="WorkspaceDetail.dc.html" style="display: flex; gap: 12px; align-items: center; color: #0F172A"><span class="org" style="background: {{ r.bg }}; color: {{ r.fg }}">{{ r.ini }}</span><span><b style="display: block; font-weight: 600">{{ r.name }}</b><span style="font-size: 13px; color: #64748B">{{ r.email }}</span></span></a></td>
+                  <td>{{ r.ws }}</td>
+                  <td style="color: #475569">{{ r.domain }}</td>
+                  <td>{{ r.members }}</td>
+                  <td style="color: #475569">{{ r.created }}</td>
+                  <td><span style="display: flex; flex-direction: column; gap: 3px"><span class="pill {{ r.status }}">{{ r.status }}</span><span class="sub-s {{ r.inv }}">{{ r.invText }}</span></span></td>
+                  <td style="text-align: right"><a class="kebab" href="WorkspaceDetail.dc.html" aria-label="Actions for {{ r.name }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg></a></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 13px; color: #64748B; flex-wrap: wrap; gap: 8px">
+          <span>Showing {{ shown }} of 48 workspaces</span>
+          <div style="display: flex; gap: 6px"><button type="button" class="btn btn-s" style="height: 32px; font-size: 13px">Previous</button><button type="button" class="btn btn-s" style="height: 32px; font-size: 13px">Next</button></div>
+        </div>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const all = [
+      { name: 'Meridian Studio', email: 'hello@meridianstudio.design', ws: 'Meridian Studio', domain: 'meridianstudio.design', members: '—', created: '2 Dec 2026', status: 'Pending', inv: 'Sent', invText: 'Invitation sent · 71 h left', bg: '#EDE9FE', fg: '#5B21B6' },
+      { name: 'Kestrel Analytics', email: 'ops@kestrel-analytics.co', ws: 'Kestrel Analytics', domain: 'kestrel-analytics.co', members: '—', created: '1 Dec 2026', status: 'Pending', inv: 'Failed', invText: 'Delivery failed', bg: '#FEE2E2', fg: '#991B1B' },
+      { name: 'Orchard & Pine', email: 'admin@orchardpine.com', ws: 'Orchard & Pine', domain: 'orchardpine.com', members: '—', created: '1 Dec 2026', status: 'Pending', inv: 'Sent', invText: 'Invitation sent · 52 h left', bg: '#DCFCE7', fg: '#166534' },
+      { name: 'Halcyon Freight', email: 'pm@halcyonfreight.com', ws: 'Halcyon Freight', domain: 'halcyonfreight.com', members: '14', created: '28 Nov 2026', status: 'Active', inv: '', invText: '', bg: '#DBEAFE', fg: '#1E40AF' },
+      { name: 'Bluefin Retail', email: 'it@bluefinretail.com', ws: 'Bluefin Retail', domain: 'bluefinretail.com', members: '—', created: '25 Nov 2026', status: 'Pending', inv: 'Expired', invText: 'Link expired', bg: '#CFFAFE', fg: '#155E75' },
+      { name: 'Brightpath Clinics', email: 'ops@brightpathclinics.org', ws: 'Brightpath Ops', domain: 'brightpathclinics.org', members: '32', created: '12 Nov 2026', status: 'Active', inv: '', invText: '', bg: '#FFEDD5', fg: '#9A3412' },
+      { name: 'Torrent Labs', email: 'team@torrentlabs.io', ws: 'Torrent Labs', domain: 'torrentlabs.io', members: '9', created: '30 Oct 2026', status: 'Active', inv: '', invText: '', bg: '#E0E7FF', fg: '#3730A3' },
+      { name: 'Sable & Co', email: 'studio@sableandco.com', ws: 'Sable & Co', domain: '—', members: '6', created: '18 Sep 2026', status: 'Inactive', inv: '', invText: 'Deactivated 20 Nov', bg: '#E2E8F0', fg: '#334155' },
+      { name: 'Ridgeway Legal', email: 'office@ridgewaylegal.com', ws: 'Ridgeway Legal', domain: 'ridgewaylegal.com', members: '21', created: '2 Sep 2026', status: 'Active', inv: '', invText: '', bg: '#FCE7F3', fg: '#9D174D' }
+    ];
+    const f = this.state.f || 'All';
+    const rows = f === 'All' ? all : all.filter(r => r.status === f);
+    const counts = { All: 48, Pending: 6, Active: 39, Inactive: 3 };
+    return {
+      rows: rows.map(r => ({ ...r, ini: r.name.split(' ').filter(w => /[A-Z]/.test(w[0])).slice(0, 2).map(w => w[0]).join('') })),
+      shown: rows.length,
+      tabs: ['All', 'Pending', 'Active', 'Inactive'].map(l => ({ label: l, n: counts[l], cls: l === f ? 'on' : '', pick: () => this.setState({ f: l }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,222 @@
+import { useId, useState, type SubmitEvent } from 'react'
+import { Button } from '../../components/Button'
+import { ButtonLink } from '../../components/ButtonLink'
+import { Dialog } from '../../components/Dialog'
+import { CheckIcon } from '../../components/icons'
+import { Select } from '../../components/Select'
+import { TextField } from '../../components/TextField'
+import { formatTime } from '../../dates'
+import { formatDate } from '../../formatDate'
+import { useGranola, type GranolaNote } from '../../hooks/useGranola'
+import { usePending } from '../../hooks/usePending'
+import { useShowMessage } from '../../hooks/useShowMessage'
+import { useTenant } from '../../hooks/useTenant'
+import { paths } from '../../paths'
+import { integrations as text } from '../../text/integrations'
+
+const panel = 'rounded-panel border border-card-border bg-surface'
+
+/** Apps connected to one workspace. Workspace Admins only. */
+export function IntegrationsPage() {
+  const { connection, notes } = useGranola()
+
+  return (
+    <main className="flex w-full max-w-[920px] flex-col gap-[18px] px-4 pt-[18px] pb-7 tablet:gap-6 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
+      <title>{text.title}</title>
+      <div>
+        <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
+        <p className="mt-1.5 text-14 text-muted max-tablet:hidden">{text.intro}</p>
+      </div>
+      <GranolaBox />
+      {connection && (
+        <section aria-labelledby="granola-notes" className={panel}>
+          <div className="border-b border-divider px-[18px] py-4 tablet:px-[22px]">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="granola-notes" className="text-17 font-semibold">
+                {text.notes.title}
+              </h2>
+              <span className="text-13 text-muted">{text.notes.count(notes.length)}</span>
+            </div>
+            <p className="mt-0.5 text-13 text-muted">{text.notes.intro}</p>
+          </div>
+          <ul>
+            {notes.map((note) => (
+              <NoteRow key={note.id} note={note} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </main>
+  )
+}
+
+function GranolaBox() {
+  const showMessage = useShowMessage()
+  const { connection, disconnect } = useGranola()
+  const [isConnecting, setIsConnecting] = useState(false)
+  const words = text.granola
+
+  return (
+    <section className={`${panel} flex flex-wrap items-center gap-3 p-[18px] tablet:gap-3.5 tablet:p-[22px]`}>
+      <span
+        aria-hidden="true"
+        className="grid size-10 flex-none place-items-center rounded-box bg-success-soft text-17 font-bold text-success"
+      >
+        G
+      </span>
+      <div className="min-w-0 flex-[1_1_220px]">
+        <div className="flex flex-wrap items-center gap-2">
+          <b className="text-15">{words.name}</b>
+          {connection && (
+            <span className="inline-flex items-center gap-1 rounded-full bg-success-soft px-2 py-0.5 text-12 font-semibold text-success">
+              <CheckIcon size={12} />
+              {words.connected}
+            </span>
+          )}
+        </div>
+        <div className="mt-0.5 text-13 wrap-anywhere text-muted">
+          {connection
+            ? words.connectedBy(connection.connectedBy, formatDate(connection.connectedAt.slice(0, 10)), connection.keyEnding)
+            : words.about}
+        </div>
+      </div>
+      {connection ? (
+        <Button
+          variant="dangerOutline"
+          size="bar"
+          className="flex-none max-tablet:h-9 max-tablet:px-3 max-tablet:text-13"
+          onClick={() => {
+            disconnect()
+            showMessage(words.disconnected)
+          }}
+        >
+          {words.disconnect}
+        </Button>
+      ) : (
+        <Button size="bar" className="flex-none max-tablet:h-9 max-tablet:px-3 max-tablet:text-13" onClick={() => setIsConnecting(true)}>
+          {words.connect}
+        </Button>
+      )}
+      {isConnecting && (
+        <ConnectDialog
+          onClose={() => setIsConnecting(false)}
+          onConnected={() => {
+            setIsConnecting(false)
+            showMessage(text.connectDialog.done)
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
+function ConnectDialog({ onClose, onConnected }: { onClose: () => void; onConnected: () => void }) {
+  const { connect } = useGranola()
+  const { isPending, run } = usePending()
+  const [apiKey, setApiKey] = useState('')
+  const [error, setError] = useState<string>()
+  const titleId = useId()
+  const words = text.connectDialog
+
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isPending) return
+    if (!apiKey.trim()) return setError(words.keyRequired)
+    if (await run(() => connect(apiKey))) onConnected()
+    else setError(words.keyInvalid)
+  }
+
+  return (
+    <Dialog size="sm" labelledBy={titleId} onClose={onClose}>
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 px-[18px] py-6 tablet:px-7 tablet:py-[26px]">
+        <div>
+          <h2 id={titleId} className="text-19 font-bold">
+            {words.title}
+          </h2>
+          <p className="mt-1.5 text-14 leading-[1.55] text-body">{words.intro}</p>
+        </div>
+        <TextField
+          autoFocus
+          fieldSize="sm"
+          label={words.key}
+          type="password"
+          autoComplete="off"
+          value={apiKey}
+          error={error}
+          onChange={(event) => {
+            setApiKey(event.target.value)
+            setError(undefined)
+          }}
+        />
+        <div className="flex flex-col-reverse justify-end gap-2.5 tablet:flex-row">
+          <Button variant="secondary" size="bar" onClick={onClose}>
+            {words.cancel}
+          </Button>
+          <Button type="submit" size="bar" disabled={isPending}>
+            {isPending ? words.connecting : words.submit}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+function NoteRow({ note }: { note: GranolaNote }) {
+  const { tenantId } = useTenant()
+  const showMessage = useShowMessage()
+  const { boards, getCard, createCard } = useGranola()
+  const [boardId, setBoardId] = useState('')
+  const made = getCard(note.id)
+  const words = text.notes
+
+  return (
+    <li className="flex flex-col gap-3 border-b border-divider px-[18px] py-4 last:border-b-0 tablet:px-[22px]">
+      <div className="min-w-0">
+        <b className="text-15 wrap-anywhere">{note.title}</b>
+        <div className="mt-0.5 text-12 text-muted">
+          {words.meeting(formatTime(note.time), note.minutes, note.attendees.length)}
+        </div>
+        <p className="mt-1.5 line-clamp-2 text-13 leading-normal wrap-anywhere text-body">
+          {note.content.replace(/\n- /g, ' · ').replace(/\n/g, ' ')}
+        </p>
+      </div>
+      {made ? (
+        <div className="flex flex-wrap items-center gap-2.5 rounded-box bg-success-box px-3 py-2 text-13 text-success">
+          <CheckIcon size={16} />
+          <span className="min-w-0 flex-1 wrap-anywhere">{words.created(made.card.id, made.board.name)}</span>
+          <ButtonLink
+            variant="secondary"
+            size="sm"
+            to={paths.workspaceCard(tenantId, made.board.id, made.card.id)}
+          >
+            {words.open}
+          </ButtonLink>
+        </div>
+      ) : boards.length === 0 ? (
+        <p className="text-13 text-muted">{words.noBoards}</p>
+      ) : (
+        <div className="flex flex-wrap items-center gap-2.5">
+          <Select
+            label={words.boardFor(note.title)}
+            value={boardId}
+            options={[{ value: '', label: words.choose }, ...boards.map(({ id, name }) => ({ value: id, label: name }))]}
+            onChange={setBoardId}
+            className="flex-[1_1_220px] tablet:max-w-[320px]"
+          />
+          <Button
+            size="bar"
+            disabled={!boardId}
+            className="max-tablet:flex-[1_1_100%]"
+            onClick={() => {
+              const card = createCard(note, boardId)
+              const board = boards.find(({ id }) => id === boardId)
+              if (card && board) showMessage(words.created(card.id, board.name))
+            }}
+          >
+            {words.create}
+          </Button>
+        </div>
+      )}
+    </li>
+  )
+}

@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Admin – Sign in</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input{height:44px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 15px Inter,sans-serif;color:#0F172A;background:#fff}
+.btn-p{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:#2563EB;color:#fff;font-weight:600;font-size:15px}
+.btn-p:hover{background:#1D4ED8;color:#fff}
+/* responsive v1.15 */
+@media (max-width: 1023px){
+section[style*="background: #0B1736"]{flex:1 1 100%;padding:18px 24px;gap:0;justify-content:flex-start}
+section[style*="background: #0B1736"] > :not(:first-child){display:none}
+}
+@media (max-width: 760px){
+section[style*="padding: 48px 24px"]{padding:32px 18px!important;align-items:flex-start!important}
+}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 960px; background: #fff">
+  <section style="flex: 1 1 520px; background: #0B1736; color: #E2E8F0; padding: 48px 56px; display: flex; flex-direction: column; justify-content: space-between; gap: 48px">
+    <div style="display: flex; align-items: center; gap: 12px; font-weight: 700; font-size: 18px; color: #fff">
+      <span style="width: 36px; height: 36px; border-radius: 9px; background: #2563EB; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
+      Internal Tracker
+    </div>
+    <div style="max-width: 460px; display: flex; flex-direction: column; gap: 20px">
+      <span style="font-size: 12px; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; color: #93B4F5">Platform Admin</span>
+      <h1 style="margin: 0; font-size: 40px; line-height: 1.15; font-weight: 700; color: #fff; letter-spacing: -.02em">Provision and oversee every client workspace from one place.</h1>
+      <p style="margin: 0; font-size: 16px; line-height: 1.6; color: #B6C3DB">Create workspaces, invite client contacts, and review a tamper-evident audit trail of everything that happens on the platform.</p>
+    </div>
+    <div style="display: flex; gap: 10px; align-items: center; font-size: 13px; color: #93A4C3">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>
+      Restricted to authorized platform administrators. All sign-ins are audited.
+    </div>
+  </section>
+  <section style="flex: 1 1 480px; display: flex; align-items: center; justify-content: center; padding: 48px 24px">
+    <form style="width: 100%; max-width: 400px; display: flex; flex-direction: column; gap: 20px">
+      <div>
+        <h2 style="margin: 0 0 6px; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Sign in</h2>
+        <p style="margin: 0; color: #64748B; font-size: 15px">Use your administrator email and password.</p>
+      </div>
+      <label class="field">Email address<input type="email" value="alex.morgan@tracker-admin.io"></label>
+      <label class="field"><span style="display: flex; justify-content: space-between">Password <a href="ForgotPassword.dc.html" style="font-weight: 500">Forgot password?</a></span><input type="password" value="correcthorse"></label>
+      <a class="btn-p" href="MFA.dc.html">Sign in</a>
+      <p style="margin: 0; font-size: 13px; color: #64748B; text-align: center">Next, you’ll confirm with Microsoft Authenticator.</p>
+    </form>
+  </section>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() { return {}; }
+}
+</script>
+</body>
+</html>

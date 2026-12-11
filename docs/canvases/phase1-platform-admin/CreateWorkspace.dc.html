@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Admin – Create Workspace</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F6F7F9;position:relative}
+.side{flex:1 1 240px;background:#0B1736;color:#C7D2E5;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 22px;color:#fff;font-weight:700;font-size:15px;line-height:1.25}
+.mark{width:32px;height:32px;border-radius:8px;background:#2563EB;display:grid;place-items:center;flex:none}
+.sub{display:block;font-size:11px;font-weight:600;color:#8FA3C7;letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:#C7D2E5;font-size:14px;font-weight:500}
+.nav.on{background:#1E3A8A;color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{height:65px;background:#fff;border-bottom:1px solid #E5E7EB}
+.ghost{background:#E9EDF2;border-radius:8px}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.55);display:flex;align-items:flex-start;justify-content:center;padding:72px 20px}
+.modal{width:100%;max-width:620px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);display:flex;flex-direction:column}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input{height:42px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.field input:focus{outline:2px solid #93C5FD;border-color:#2563EB}
+.req{color:#B91C1C}
+.hint{font-weight:400;color:#64748B;font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{color:#0F172A}
+.x{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#475569}
+.x:hover{background:#F1F5F9;color:#0F172A}
+.ok{display:flex;gap:6px;align-items:center;font-size:12px;font-weight:500;color:#166534}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+/* responsive v1.15 */
+@media (max-width: 760px){
+.overlay{padding:0;align-items:stretch}
+.modal{max-width:none;border-radius:0;min-height:100%}
+}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><span>Internal Tracker<span class="sub">Platform Admin</span></span></div>
+    <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</span>
+    <span class="nav on"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1M10 21v-3h4v3"/></svg>Workspaces</span>
+    <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/></svg>Audit Log</span>
+    <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/></svg>Admin Users</span>
+    <span class="nav"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M4 6h10M4 12h4M12 12h8M4 18h12"/></svg>Settings</span>
+  </nav>
+  <div class="main" aria-hidden="true">
+    <div class="top"><label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label></div>
+    <div style="padding: 28px 32px; display: flex; flex-direction: column; gap: 18px">
+      <div class="ghost" style="width: 320px; height: 30px"></div>
+      <div class="ghost" style="width: 480px; height: 14px"></div>
+      <div class="ghost" style="height: 44px; margin-top: 14px"></div>
+      <div class="ghost" style="height: 60px; background: #fff"></div>
+      <div class="ghost" style="height: 60px; background: #fff"></div>
+      <div class="ghost" style="height: 60px; background: #fff"></div>
+      <div class="ghost" style="height: 60px; background: #fff"></div>
+    </div>
+  </div>
+
+  <div class="overlay">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cw-title">
+      <sc-if value="{{ isForm }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; padding: 24px 28px 8px; gap: 16px">
+            <div>
+              <h2 id="cw-title" style="margin: 0; font-size: 20px; font-weight: 700">Create workspace</h2>
+              <p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Creates the client organization, its single workspace, and emails a secure invitation to the client contact.</p>
+            </div>
+            <a class="x" href="Workspaces.dc.html" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+          </div>
+          <form style="padding: 16px 28px 8px; display: flex; flex-direction: column; gap: 18px">
+            <div style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: .06em; text-transform: uppercase">Client organization</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+              <label class="field">Client name <span class="req" style="position: absolute; left: -9999px">required</span><input value="Meridian Studio" aria-required="true"><span class="ok"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>No existing client with this name</span></label>
+              <label class="field">Workspace name<input value="Meridian Studio"><span class="hint">Defaults to the client name</span></label>
+            </div>
+            <label class="field">Domain <span class="hint" style="display: inline">(optional)</span><input value="meridianstudio.design"><span class="hint">Used to warn workspace admins when they invite someone outside this domain.</span></label>
+            <div style="font-size: 12px; font-weight: 700; color: #475569; letter-spacing: .06em; text-transform: uppercase; margin-top: 6px">Client contact · becomes first Workspace Admin</div>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px">
+              <label class="field">Contact name <span class="hint" style="display: inline">(optional)</span><input value="Priya Raman"></label>
+              <label class="field">Contact email<input type="email" value="hello@meridianstudio.design" aria-required="true"></label>
+            </div>
+            <div style="display: flex; gap: 12px; padding: 14px 16px; background: #EFF6FF; border-radius: 10px; font-size: 13px; color: #1E3A8A; line-height: 1.5">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8v.5"/></svg>
+              <span>The invitation link is single-use and expires after <b>72 hours</b>. The workspace stays <b>Pending</b> until the contact sets a User ID, password and Microsoft Authenticator.</span>
+            </div>
+          </form>
+          <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 18px 28px 24px; border-top: 1px solid #F1F5F9; margin-top: 12px">
+            <a class="btn btn-s" href="Workspaces.dc.html">Cancel</a>
+            <button type="button" class="btn btn-p" onClick="{{ create }}">Create &amp; send invitation</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ isDone }}" hint-placeholder-val="{{ false }}">
+        <div style="padding: 36px 32px; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 16px">
+          <span style="width: 56px; height: 56px; border-radius: 50%; background: #DCFCE7; color: #166534; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
+          <h2 style="margin: 0; font-size: 20px; font-weight: 700">Workspace created</h2>
+          <p style="margin: 0; color: #475569; font-size: 15px; line-height: 1.55; max-width: 440px"><b>Meridian Studio</b> is now <b>Pending</b>. An invitation is on its way to hello@meridianstudio.design — you’ll be notified when it’s accepted or if delivery fails.</p>
+          <div style="display: flex; gap: 10px; margin-top: 8px; flex-wrap: wrap; justify-content: center">
+            <a class="btn btn-s" href="Workspaces.dc.html">Back to workspaces</a>
+            <a class="btn btn-p" href="WorkspaceDetail.dc.html">View workspace</a>
+          </div>
+        </div>
+      </sc-if>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const done = !!this.state.done;
+    return { isForm: !done, isDone: done, create: () => this.setState({ done: true }) };
+  }
+}
+</script>
+</body>
+</html>

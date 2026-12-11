@@ -1,0 +1,397 @@
+/*
+ * ALL COLOURS OF THE APP. To change the palette, edit this file only.
+ *
+ * - Names say what a colour is for, not which colour it is.
+ * - The first block is the light theme, the second is the dark theme. Keep the same names in both.
+ * - Keep text readable: contrast of at least 4.5:1 with its background.
+ */
+
+/* ---------- Light theme ---------- */
+@theme static {
+  --color-*: initial; /* Removes Tailwind's own colours, so only the ones below work. Do not delete. */
+
+  /* Main colour */
+  --color-primary: #2563eb; /* Main buttons, links, logo tile */
+  --color-primary-hover: #1d4ed8; /* Main buttons and links on hover */
+  --color-primary-soft: #eff6ff; /* Soft background behind icons in the main colour */
+  --color-on-primary: #ffffff; /* Text and icons on the main colour */
+  --color-focus: var(--color-primary); /* Outline around the item selected with the keyboard */
+
+  /* Text */
+  --color-text: #0f172a; /* Main text, typed text in inputs */
+  --color-body: #475569; /* Longer explanation text */
+  --color-muted: #64748b; /* Secondary text */
+  --color-label: #334155; /* Labels above inputs */
+
+  /* Backgrounds and lines */
+  --color-page: #f7f8fa; /* Page background */
+  --color-page-tint: #f1f5f9; /* Background of the authenticator page */
+  --color-inset: #f8fafc; /* Boxes inside a card: setup key, recovery codes, email preview */
+  --color-surface: #ffffff; /* Sign-in page, inputs, cards, popups, menus */
+  --color-border: #e2e8f0; /* Lines and borders */
+  --color-input-border: #cbd5e1; /* Border of inputs */
+
+  /* Errors */
+  --color-danger: #b91c1c; /* Error text, border of an input with an error */
+  --color-danger-soft: #fef2f2; /* Background of an error box */
+  --color-danger-solid: #dc2626; /* Red buttons */
+  --color-danger-solid-hover: #b91c1c;
+  --color-danger-outline: #fca5a5; /* Border of white buttons with red text */
+  --color-alert-text: #7f1d1d; /* Text of a large error box */
+  --color-danger-border: #fecaca; /* Border of an error box */
+
+  /* Success */
+  --color-success: #166534; /* Success text and icons, password rules that are met */
+  --color-success-soft: #dcfce7; /* Background of success icons and finished steps */
+  --color-success-line: #86efac; /* Border of finished steps */
+  --color-success-box: #f0fdf4; /* Background of a success box */
+  --color-success-box-border: #bbf7d0; /* Border of a success box */
+
+  /* Steps (authenticator setup and password reset) */
+  --color-step: #cbd5e1; /* Lines, dots and circles of steps not reached yet */
+
+  /* QR code: keep dark on light in both themes, or phones cannot scan it */
+  --color-qr: #0f172a;
+  --color-qr-background: #ffffff;
+
+  /* Dark panel of the Platform Admin sign-in and reset pages */
+  --color-brand-panel: #0b1736; /* Panel background */
+  --color-brand-panel-heading: #ffffff; /* App name and large heading */
+  --color-brand-panel-eyebrow: #93b4f5; /* Small "PLATFORM ADMIN" text */
+  --color-brand-panel-text: #b6c3db; /* Paragraph */
+  --color-brand-panel-note: #93a4c3; /* Note with the shield icon at the bottom */
+
+  /* Side menu */
+  --color-nav: #0b1736; /* Menu background */
+  --color-nav-text: #c7d2e5; /* Menu items */
+  --color-nav-heading: #ffffff; /* App name, selected item, item on hover */
+  --color-nav-sub: #8fa3c7; /* Small "PLATFORM ADMIN" text */
+  --color-nav-hover: #15254d; /* Item background on hover */
+  --color-nav-active: #1e3a8a; /* Selected item background */
+  --color-scrim: rgb(15 23 42 / 45%); /* Shade over the page when the phone menu is open */
+  --color-drawer-shadow: rgb(15 23 42 / 25%); /* Shadow of the phone menu */
+
+  /* Pages after sign-in */
+  --color-app-page: #f6f7f9; /* Page background */
+  --color-card-border: #e5e7eb; /* Cards, top bar, table header */
+  --color-divider: #f1f5f9; /* Thin lines between rows */
+  --color-tabs: #eef1f5; /* Background behind filter buttons */
+  --color-badge: #dc2626; /* Number on the bell */
+  --color-on-badge: #ffffff;
+  --color-avatar: #dbeafe; /* Circle with initials */
+  --color-avatar-text: #1e40af;
+
+  /* Status: dots and charts */
+  --color-active: #16a34a;
+  --color-pending: #d97706;
+  --color-inactive: #94a3b8;
+
+  /* Small labels */
+  --color-pill-failed: #fee2e2;
+  --color-pill-failed-text: #991b1b;
+  --color-pill-pending: #fef3c7;
+  --color-pill-pending-text: #92400e;
+  --color-tag-admin: #ede9fe; /* "Platform Admin" */
+  --color-tag-admin-text: #5b21b6;
+  --color-tag-client: #dbeafe; /* "Client user" */
+  --color-tag-client-text: #1e40af;
+
+  /* Card that needs attention */
+  --color-alert-card: #fffbfb;
+  --color-alert-card-text: #991b1b;
+
+  /* Chart popup */
+  --color-tooltip: #0f172a;
+  --color-on-tooltip: #ffffff;
+
+  /* Workspaces */
+  --color-pill-inactive: #e2e8f0; /* "Inactive" label */
+  --color-pill-inactive-text: #334155;
+  --color-expired: #b45309; /* "Link expired" */
+  --color-row-hover: #fafbfc; /* Table row on hover */
+  --color-tab-shadow: rgb(15 23 42 / 6%);
+  --color-info-text: #1e3a8a; /* Text of the blue information box */
+  --color-menu-shadow: rgb(15 23 42 / 12%); /* Shadow of dropdown lists */
+  --color-image-backdrop: #1e293b; /* Behind a picture with pins */
+  --color-pin-ring: rgb(37 99 235 / 35%);
+  --color-dialog-scrim: rgb(15 23 42 / 55%); /* Shade behind a popup */
+  --color-dialog-shadow: rgb(15 23 42 / 30%);
+
+  /* Squares with client initials */
+  --color-client-1: #ede9fe;
+  --color-client-1-text: #5b21b6;
+  --color-client-2: #fee2e2;
+  --color-client-2-text: #991b1b;
+  --color-client-3: #dcfce7;
+  --color-client-3-text: #166534;
+  --color-client-4: #dbeafe;
+  --color-client-4-text: #1e40af;
+  --color-client-5: #cffafe;
+  --color-client-5-text: #155e75;
+  --color-client-6: #ffedd5;
+  --color-client-6-text: #9a3412;
+  --color-client-7: #e0e7ff;
+  --color-client-7-text: #3730a3;
+  --color-client-8: #fce7f3;
+  --color-client-8-text: #9d174d;
+
+  /* Audit log: small squares showing the event type */
+  --color-audit-sign-in: #2563eb;
+  --color-audit-platform: #7c3aed;
+  --color-audit-workspaces: #0891b2;
+  --color-audit-invitations: #d97706;
+  --color-audit-people: #db2777;
+  --color-audit-boards: #059669;
+  --color-audit-cards: #475569;
+  --color-audit-account: #9333ea;
+
+  /* Settings, profile and notifications */
+  --color-unread: #f8fbff; /* Unread notification */
+  --color-link-strong: #1d4ed8; /* Text and icons on --color-primary-soft */
+
+  /* Small theme pictures in Settings: the same in both themes */
+  --color-preview-light: #f6f7f9;
+  --color-preview-light-line: #cbd5e1;
+  --color-preview-light-box: #ffffff;
+  --color-preview-dark: #0b1220;
+  --color-preview-dark-line: #334155;
+  --color-preview-dark-box: #111a2e;
+  --color-preview-system-line: #64748b;
+
+  /* Client sign-in (auth) and onboarding: page, faint board, dark panel with steps */
+  --color-auth-page: #f1f5fb;
+  --color-auth-ghost: #dce4f2;
+  --color-onboarding: #0f1e3d;
+  --color-onboarding-text: #cbd5e1;
+  --color-onboarding-heading: #ffffff;
+  --color-onboarding-accent: #93c5fd;
+  --color-onboarding-step: #475569;
+  --color-onboarding-line: #334a75;
+  --color-onboarding-done: #22c55e;
+  --color-auth-shadow: rgb(15 23 42 / 8%);
+
+  /* Client workspace: board colours, and board backgrounds (s = solid, g = gradient) */
+  --color-card-hover: #93c5fd; /* Border of a card on hover */
+  --color-card-hover-shadow: rgb(37 99 235 / 8%);
+  --color-star: #ca8a04; /* Starred boards */
+  --color-notice: #fffbeb; /* Yellow box: someone is on leave */
+  --color-notice-border: #fde68a;
+  --color-notice-text: #78350f;
+  --color-notice-strong: #451a03;
+  --color-notice-icon: #b45309;
+  --color-away: #f59e0b; /* Dot on the picture of someone on leave */
+  --color-swatch-border: rgb(15 23 42 / 12%);
+  --color-comment-flash: #fef9c3; /* A comment just jumped to */
+  --color-highlight-yellow: #fef08a; /* Highlighted words */
+  --color-highlight-green: #bbf7d0;
+  --color-highlight-blue: #bfdbfe;
+  --color-highlight-pink: #fbcfe8;
+  --color-highlight-purple: #ddd6fe;
+  --color-stage: #eef1f5; /* Column of a board */
+  --color-stage-hot: #e6eefb; /* Column under a dragged card */
+  --color-stage-glass: rgb(255 255 255 / 58%); /* Column on a board with a background */
+  --color-stage-glass-hot: rgb(219 234 254 / 78%);
+  --color-stage-glass-border: rgb(255 255 255 / 70%);
+  --color-drop-slot: rgb(37 99 235 / 7%);
+  --color-board-1: #2563eb;
+  --color-board-2: #7c3aed;
+  --color-board-3: #b45309;
+  --color-board-4: #15803d;
+  --color-board-5: #0e7490;
+  --color-board-6: #be123c;
+  --color-board-7: #64748b;
+  --color-board-bg-s1: #f1f2f4;
+  --color-board-bg-s2: #f3f0ff;
+  --color-board-bg-s3: #eaf2ff;
+  --color-board-bg-s4: #e6f7fd;
+  --color-board-bg-s5: #e3fcef;
+  --color-board-bg-s6: #ffeaf5;
+  --color-board-bg-g1: linear-gradient(135deg, #f4f5f7, #dfe1e6);
+  --color-board-bg-g2: linear-gradient(135deg, #eee8ff, #c3b5f5);
+  --color-board-bg-g3: linear-gradient(135deg, #dcebff, #9cc3ff);
+  --color-board-bg-g4: linear-gradient(135deg, #dff5fa, #a7dfea);
+  --color-board-bg-g5: linear-gradient(135deg, #ddf8ea, #8ee0b5);
+  --color-board-bg-g6: linear-gradient(135deg, #ffe3f1, #f59bc9);
+}
+
+/* ---------- Dark theme ---------- */
+@layer base {
+  [data-theme='dark'] {
+    --color-primary: #2563eb;
+    --color-primary-hover: #1d4ed8;
+    --color-primary-soft: #1e3a5f;
+    --color-on-primary: #ffffff;
+    --color-focus: #93b4f5;
+
+    --color-text: #e2e8f0;
+    --color-body: #cbd5e1;
+    --color-muted: #94a3b8;
+    --color-label: #cbd5e1;
+
+    --color-page: #0b1220;
+    --color-page-tint: #0b1220;
+    --color-inset: #0b1220;
+    --color-surface: #111827;
+    --color-border: #1f2937;
+    --color-input-border: #334155;
+
+    --color-danger: #fca5a5;
+    --color-danger-soft: #450a0a;
+    --color-danger-solid: #dc2626;
+    --color-danger-solid-hover: #b91c1c;
+    --color-danger-outline: #7f1d1d;
+    --color-alert-text: #fecaca;
+    --color-danger-border: #7f1d1d;
+
+    --color-success: #86efac;
+    --color-success-soft: #14532d;
+    --color-success-line: #166534;
+    --color-success-box: #052e16;
+    --color-success-box-border: #14532d;
+
+    --color-step: #334155;
+
+    --color-qr: #0f172a;
+    --color-qr-background: #ffffff;
+
+    --color-brand-panel: #0b1736;
+    --color-brand-panel-heading: #ffffff;
+    --color-brand-panel-eyebrow: #93b4f5;
+    --color-brand-panel-text: #b6c3db;
+    --color-brand-panel-note: #93a4c3;
+
+    --color-nav: #0b1736;
+    --color-nav-text: #c7d2e5;
+    --color-nav-heading: #ffffff;
+    --color-nav-sub: #8fa3c7;
+    --color-nav-hover: #15254d;
+    --color-nav-active: #1e3a8a;
+    --color-scrim: rgb(15 23 42 / 45%);
+    --color-drawer-shadow: rgb(15 23 42 / 25%);
+    --color-app-page: #0b1220;
+    --color-card-border: #1f2937;
+    --color-divider: #1f2937;
+    --color-tabs: #0b1220;
+    --color-badge: #dc2626;
+    --color-on-badge: #ffffff;
+    --color-avatar: #1e3a5f;
+    --color-avatar-text: #bfdbfe;
+    --color-active: #16a34a;
+    --color-pending: #d97706;
+    --color-inactive: #94a3b8;
+    --color-pill-failed: #450a0a;
+    --color-pill-failed-text: #fca5a5;
+    --color-pill-pending: #451a03;
+    --color-pill-pending-text: #fcd34d;
+    --color-tag-admin: #2e1065;
+    --color-tag-admin-text: #c4b5fd;
+    --color-tag-client: #1e3a5f;
+    --color-tag-client-text: #bfdbfe;
+    --color-alert-card: #1f1416;
+    --color-alert-card-text: #fca5a5;
+    --color-tooltip: #e2e8f0;
+    --color-on-tooltip: #0f172a;
+
+    --color-pill-inactive: #334155;
+    --color-pill-inactive-text: #e2e8f0;
+    --color-expired: #fcd34d;
+    --color-row-hover: #1a2333;
+    --color-tab-shadow: rgb(0 0 0 / 30%);
+    --color-info-text: #bfdbfe;
+    --color-menu-shadow: rgb(0 0 0 / 50%);
+    --color-image-backdrop: #0b1220; /* Behind a picture with pins */
+    --color-pin-ring: rgb(37 99 235 / 35%);
+    --color-dialog-scrim: rgb(0 0 0 / 60%);
+    --color-dialog-shadow: rgb(0 0 0 / 50%);
+
+    --color-client-1: #5b21b6;
+    --color-client-1-text: #ede9fe;
+    --color-client-2: #991b1b;
+    --color-client-2-text: #fee2e2;
+    --color-client-3: #166534;
+    --color-client-3-text: #dcfce7;
+    --color-client-4: #1e40af;
+    --color-client-4-text: #dbeafe;
+    --color-client-5: #155e75;
+    --color-client-5-text: #cffafe;
+    --color-client-6: #9a3412;
+    --color-client-6-text: #ffedd5;
+    --color-client-7: #3730a3;
+    --color-client-7-text: #e0e7ff;
+    --color-client-8: #9d174d;
+    --color-client-8-text: #fce7f3;
+
+    --color-audit-sign-in: #60a5fa;
+    --color-audit-platform: #a78bfa;
+    --color-audit-workspaces: #22d3ee;
+    --color-audit-invitations: #fbbf24;
+    --color-audit-people: #f472b6;
+    --color-audit-boards: #34d399;
+    --color-audit-cards: #94a3b8;
+    --color-audit-account: #c084fc;
+
+    --color-unread: #16213a;
+    --color-link-strong: #bfdbfe;
+
+    --color-preview-light: #f6f7f9;
+    --color-preview-light-line: #cbd5e1;
+    --color-preview-light-box: #ffffff;
+    --color-preview-dark: #0b1220;
+    --color-preview-dark-line: #334155;
+    --color-preview-dark-box: #111a2e;
+    --color-preview-system-line: #64748b;
+
+    --color-auth-page: #0b1220;
+    --color-auth-ghost: #1f2937;
+    --color-onboarding: #0f1e3d;
+    --color-onboarding-text: #cbd5e1;
+    --color-onboarding-heading: #ffffff;
+    --color-onboarding-accent: #93c5fd;
+    --color-onboarding-step: #475569;
+    --color-onboarding-line: #334a75;
+    --color-onboarding-done: #22c55e;
+    --color-auth-shadow: rgb(0 0 0 / 40%);
+
+    --color-card-hover: #3b82f6; /* Border of a card on hover */
+    --color-card-hover-shadow: rgb(0 0 0 / 30%);
+    --color-star: #eab308; /* Starred boards */
+    --color-notice: #2a1c08; /* Yellow box: someone is on leave */
+    --color-notice-border: #78350f;
+    --color-notice-text: #fcd34d;
+    --color-notice-strong: #fde68a;
+    --color-notice-icon: #f59e0b;
+    --color-away: #f59e0b; /* Dot on the picture of someone on leave */
+    --color-swatch-border: rgb(255 255 255 / 15%);
+    --color-comment-flash: #3f3a12; /* A comment just jumped to */
+    --color-highlight-yellow: #713f12; /* Highlighted words */
+    --color-highlight-green: #14532d;
+    --color-highlight-blue: #1e3a8a;
+    --color-highlight-pink: #831843;
+    --color-highlight-purple: #4c1d95;
+    --color-stage: #172033; /* Column of a board */
+    --color-stage-hot: #1e2f4d; /* Column under a dragged card */
+    --color-stage-glass: rgb(15 23 42 / 55%); /* Column on a board with a background */
+    --color-stage-glass-hot: rgb(30 58 95 / 78%);
+    --color-stage-glass-border: rgb(255 255 255 / 12%);
+    --color-drop-slot: rgb(147 180 245 / 12%);
+    --color-board-1: #2563eb;
+    --color-board-2: #7c3aed;
+    --color-board-3: #b45309;
+    --color-board-4: #15803d;
+    --color-board-5: #0e7490;
+    --color-board-6: #be123c;
+    --color-board-7: #64748b;
+    --color-board-bg-s1: #1d2125;
+    --color-board-bg-s2: #2a2547;
+    --color-board-bg-s3: #1c2b41;
+    --color-board-bg-s4: #16323a;
+    --color-board-bg-s5: #18332a;
+    --color-board-bg-s6: #3a1f30;
+    --color-board-bg-g1: linear-gradient(135deg, #22272b, #161a1d);
+    --color-board-bg-g2: linear-gradient(135deg, #3b2e6b, #1e1838);
+    --color-board-bg-g3: linear-gradient(135deg, #1f3a66, #0f1d33);
+    --color-board-bg-g4: linear-gradient(135deg, #1b4450, #0e2228);
+    --color-board-bg-g5: linear-gradient(135deg, #1e4a36, #0e241a);
+    --color-board-bg-g6: linear-gradient(135deg, #5a2442, #2a1020);
+  }
+}

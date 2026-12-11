@@ -1,0 +1,6 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/inter';
+@import '@fontsource-variable/jetbrains-mono';
+@import './theme/colors.css';
+@import './theme/theme.css';
+@import './theme/richText.css';

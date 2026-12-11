@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Admin – Audit Log</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F6F7F9}
+.side{flex:1 1 240px;background:#0B1736;color:#C7D2E5;padding:20px 14px;display:flex;flex-direction:column;gap:4px}
+.brand{display:flex;align-items:center;gap:10px;padding:6px 8px 22px;color:#fff;font-weight:700;font-size:15px;line-height:1.25}
+.mark{width:32px;height:32px;border-radius:8px;background:#2563EB;display:grid;place-items:center;flex:none}
+.sub{display:block;font-size:11px;font-weight:600;color:#8FA3C7;letter-spacing:.06em;text-transform:uppercase}
+.nav{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;color:#C7D2E5;font-size:14px;font-weight:500}
+.nav:hover{background:#15254D;color:#fff}
+.nav.on{background:#1E3A8A;color:#fff}
+.nav svg{width:18px;height:18px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#DBEAFE;color:#1E40AF;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:28px 32px 40px;display:flex;flex-direction:column;gap:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{color:#0F172A;background:#F8FAFC}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+select,.date{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:500 14px Inter,sans-serif;color:#0F172A;background:#fff}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid #F1F5F9;white-space:nowrap;vertical-align:middle}
+.row{cursor:pointer}.row:hover td{background:#F8FAFC}
+.row.sel td{background:#EFF6FF}
+.mono{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;color:#64748B}
+.cat{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px}
+.ws{display:inline-flex;padding:2px 8px;border-radius:6px;background:#F1F5F9;font-size:12px;font-weight:500;color:#334155}
+.panel{flex:0 0 340px;max-width:100%;background:#fff;border-left:1px solid #E5E7EB;padding:22px;display:flex;flex-direction:column;gap:16px}
+.kv{display:grid;grid-template-columns:96px minmax(0,1fr);gap:10px 12px;font-size:13px;margin:0}
+.kv dt{color:#64748B}.kv dd{margin:0;word-break:break-word}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="brand"><span class="mark"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span><span>Internal Tracker<span class="sub">Platform Admin</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Workspaces.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 21h18M5 21V7l7-4 7 4v14M9 10h1M14 10h1M9 14h1M14 14h1M10 21v-3h4v3"/></svg>Workspaces</a>
+    <a class="nav on" href="AuditLog.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg>Audit Log</a>
+    <a class="nav" href="AdminUsers.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>Admin Users</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Settings</a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search clients, workspaces, events" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 3 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">3</span></a>
+      <a href="Profile.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">AM</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Alex Morgan</b><span style="color: #64748B; font-size: 12px">Platform Admin</span></span></a>
+    </header>
+
+    <div style="display: flex; flex-wrap: wrap; flex: 1">
+      <main class="content" style="flex: 999 1 560px; min-width: 0">
+        <div style="display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+          <div>
+            <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap">
+              <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Audit Log</h1>
+              <span style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border-radius: 999px; background: #DCFCE7; color: #166534; font-size: 12px; font-weight: 600"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>Immutable &amp; Tamper-Proof</span>
+            </div>
+            <p style="margin: 6px 0 0; color: #64748B; font-size: 14px; max-width: 640px">An append-only record of Platform Admin actions and client workspace activity. Integrity chain verified today at 02:00 UTC — no breaks found.</p>
+          </div>
+          <button type="button" class="btn btn-s"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v11M7 10l5 5 5-5M5 20h14"/></svg>Export CSV</button>
+        </div>
+
+        <div style="display: flex; gap: 10px; flex-wrap: wrap; align-items: center">
+          <label class="search" style="background: #fff; max-width: 340px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Person, email, IP address or event" aria-label="Search audit log"></label>
+          <select aria-label="Workspace"><option>All Workspaces</option><option>Platform-wide (no workspace)</option><option>Halcyon Freight</option><option>Brightpath Ops</option><option>Torrent Labs</option></select>
+          <select aria-label="Event type" onChange="{{ pickCat }}"><option value="All">All Types</option><option>Sign-in &amp; passwords</option><option>Platform</option><option>Workspaces</option><option>Invitations</option><option>People</option><option>Boards &amp; stages</option><option>Card activity</option><option>Account settings</option></select>
+          <span class="date" style="display: inline-flex; align-items: center; gap: 8px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>Last 30 days</span>
+        </div>
+
+        <div class="card" style="overflow: hidden">
+          <div style="padding: 12px 16px; font-size: 13px; color: #475569; border-bottom: 1px solid #E5E7EB">Showing <b>{{ count }}</b> of 1,284 records</div>
+          <div style="overflow-x: auto">
+            <table>
+              <thead><tr><th>When</th><th>Event</th><th>Actor</th><th>Workspace</th><th>IP address</th></tr></thead>
+              <tbody>
+                <sc-for list="{{ rows }}" as="r" hint-placeholder-count="10">
+                  <tr class="row {{ r.sel }}" onClick="{{ r.pick }}">
+                    <td style="color: #475569">{{ r.when }}</td>
+                    <td><div style="display: flex; align-items: center"><span class="cat" style="background: {{ r.color }}"></span><span><b style="font-weight: 600; display: block">{{ r.name }}</b><span class="mono">{{ r.id }}</span></span></div></td>
+                    <td><b style="font-weight: 500; display: block">{{ r.actor }}</b><span style="font-size: 12px; color: #64748B">{{ r.email }}</span></td>
+                    <td><span class="ws">{{ r.ws }}</span></td>
+                    <td class="mono" style="color: #334155">{{ r.ip }}</td>
+                  </tr>
+                </sc-for>
+              </tbody>
+            </table>
+          </div>
+          <div style="display: flex; justify-content: space-between; align-items: center; padding: 12px 16px; font-size: 13px; color: #64748B; gap: 8px; flex-wrap: wrap"><span>Page 1 of 26 · 50 per page</span><div style="display: flex; gap: 6px"><button type="button" class="btn btn-s" style="height: 32px; font-size: 13px">Previous</button><button type="button" class="btn btn-s" style="height: 32px; font-size: 13px">Next</button></div></div>
+        </div>
+      </main>
+
+      <aside class="panel" aria-label="Event details">
+        <div style="display: flex; justify-content: space-between; align-items: center"><h2 style="margin: 0; font-size: 16px; font-weight: 600">Event details</h2><span class="mono">#{{ d.seq }}</span></div>
+        <div style="padding: 14px; border-radius: 10px; background: #F8FAFC; border: 1px solid #E2E8F0">
+          <b style="display: block; font-size: 15px">{{ d.name }}</b><span class="mono">{{ d.id }}</span>
+        </div>
+        <dl class="kv">
+          <dt>When</dt><dd>{{ d.full }}</dd>
+          <dt>Actor</dt><dd>{{ d.actor }}<br><span style="color: #64748B">{{ d.email }}</span></dd>
+          <dt>Workspace</dt><dd>{{ d.ws }}</dd>
+          <dt>Target</dt><dd>{{ d.target }}</dd>
+          <dt>Change</dt><dd>{{ d.change }}</dd>
+          <dt>IP address</dt><dd class="mono" style="color: #334155">{{ d.ip }}</dd>
+          <dt>User agent</dt><dd>Edge 131 · Windows 11</dd>
+        </dl>
+        <div style="margin-top: auto; padding: 12px 14px; border-radius: 10px; background: #F0FDF4; color: #166534; font-size: 12px; line-height: 1.5; display: flex; gap: 8px"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/></svg><span>Hash chain intact. Record hash <span class="mono" style="color: #166534">9f2c…e41a</span> links to the previous record.</span></div>
+      </aside>
+    </div>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const C = { 'Sign-in & passwords': '#2563EB', 'Platform': '#7C3AED', 'Workspaces': '#0891B2', 'Invitations': '#D97706', 'People': '#DB2777', 'Boards & stages': '#059669', 'Card activity': '#475569', 'Account settings': '#9333EA' };
+    const all = [
+      { seq: 1284, when: 'Today 09:14', full: '2 Dec 2026, 09:14:07', name: 'Workspace created', id: 'workspace.created', cat: 'Workspaces', actor: 'Jordan Sato', email: 'jordan.sato@tracker-admin.io', ws: 'Platform-wide', target: 'Meridian Studio', change: 'Status → Pending', ip: '10.24.8.17' },
+      { seq: 1283, when: 'Today 09:14', full: '2 Dec 2026, 09:14:08', name: 'Invitation sent', id: 'invitation.sent', cat: 'Invitations', actor: 'Jordan Sato', email: 'jordan.sato@tracker-admin.io', ws: 'Meridian Studio', target: 'hello@meridianstudio.design', change: 'Expires in 72 h', ip: '10.24.8.17' },
+      { seq: 1282, when: 'Today 08:57', full: '2 Dec 2026, 08:57:41', name: 'Card moved', id: 'card.moved', cat: 'Card activity', actor: 'Lena Okafor', email: 'lena@halcyonfreight.com', ws: 'Halcyon Freight', target: 'HF-142 · Route audit Q4', change: 'In Progress → Done', ip: '84.12.201.6' },
+      { seq: 1281, when: 'Today 08:52', full: '2 Dec 2026, 08:52:10', name: 'Client activated', id: 'organization.activated', cat: 'Workspaces', actor: 'System', email: '—', ws: 'Halcyon Freight', target: 'Halcyon Freight', change: 'Pending → Active', ip: '—' },
+      { seq: 1280, when: 'Today 08:31', full: '2 Dec 2026, 08:31:55', name: 'Board access granted', id: 'board_access.granted', cat: 'People', actor: 'Priya Desai', email: 'priya@brightpathclinics.org', ws: 'Brightpath Ops', target: 'Tom Briggs → Clinic Rollout', change: 'Access granted', ip: '91.8.44.120' },
+      { seq: 1279, when: 'Today 08:02', full: '2 Dec 2026, 08:02:19', name: 'Signed in', id: 'auth.login_succeeded', cat: 'Sign-in & passwords', actor: 'Alex Morgan', email: 'alex.morgan@tracker-admin.io', ws: 'Platform-wide', target: 'Own account', change: 'MFA: authenticator code', ip: '10.24.8.4' },
+      { seq: 1278, when: 'Yesterday 18:40', full: '1 Dec 2026, 18:40:02', name: 'Sign-in failed', id: 'auth.login_failed', cat: 'Sign-in & passwords', actor: 'Unknown', email: 'User ID: m.ellery', ws: 'Kestrel Analytics', target: 'User ID m.ellery', change: 'Wrong password (2 of 5)', ip: '203.0.113.52' },
+      { seq: 1277, when: 'Yesterday 16:12', full: '1 Dec 2026, 16:12:44', name: 'Board archived', id: 'board.archived', cat: 'Boards & stages', actor: 'Nate Huang', email: 'nate@torrentlabs.io', ws: 'Torrent Labs', target: 'Beta Launch 2025', change: 'Active → Archived', ip: '72.14.9.88' },
+      { seq: 1276, when: 'Yesterday 11:05', full: '1 Dec 2026, 11:05:30', name: 'Settings updated', id: 'platform.settings_updated', cat: 'Platform', actor: 'Alex Morgan', email: 'alex.morgan@tracker-admin.io', ws: 'Platform-wide', target: 'Default timezone', change: 'UTC → Asia/Singapore', ip: '10.24.8.4' },
+      { seq: 1275, when: 'Yesterday 10:42', full: '1 Dec 2026, 10:42:16', name: 'Invitation delivery failed', id: 'invitation.delivery_failed', cat: 'Invitations', actor: 'System', email: '—', ws: 'Kestrel Analytics', target: 'ops@kestrel-analytics.co', change: '550 mailbox not found', ip: '—' }
+    ];
+    const cat = this.state.cat || 'All';
+    const list = cat === 'All' ? all : all.filter(r => r.cat === cat);
+    const selSeq = this.state.sel || (list[0] && list[0].seq);
+    const d = all.find(r => r.seq === selSeq) || all[0];
+    return {
+      rows: list.map(r => ({ ...r, color: C[r.cat], sel: r.seq === selSeq ? 'sel' : '', pick: () => this.setState({ sel: r.seq }) })),
+      count: list.length,
+      d,
+      pickCat: (e) => this.setState({ cat: e.target.value, sel: null })
+    };
+  }
+}
+</script>
+</body>
+</html>

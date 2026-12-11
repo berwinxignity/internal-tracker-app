@@ -1,0 +1,381 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – People</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;position:relative}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:24px 32px 40px;display:flex;flex-direction:column;gap:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{background:#F8FAFC;color:#0F172A}
+.btn-dd{background:#DC2626;color:#fff}
+.ptabs{display:flex;gap:22px;border-bottom:1px solid #E2E8F0;flex-wrap:wrap}
+.ptab{height:42px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#64748B;border-bottom:2px solid transparent}
+.ptab:hover{color:#0F172A}
+.ptab.on{color:#0F172A;border-color:#2563EB}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+td{padding:12px 16px;border-bottom:1px solid #F1F5F9;white-space:nowrap;vertical-align:middle}
+tr.sel td{background:#EFF6FF}
+.mini{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.pill{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.Active{background:#DCFCE7;color:#166534}.Inactive{background:#E2E8F0;color:#334155}
+.role{display:inline-flex;padding:3px 9px;border-radius:6px;font-size:12px;font-weight:600}
+.Admin{background:#DBEAFE;color:#1E40AF}.Member{background:#F1F5F9;color:#334155}
+.panel{position:absolute;top:0;right:0;bottom:0;width:min(420px,100%);background:#fff;border-left:1px solid #E2E8F0;box-shadow:-16px 0 40px rgba(15,23,42,.12);display:flex;flex-direction:column}
+.brow{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:10px;cursor:pointer;font-size:14px}
+.brow:hover{background:#F8FAFC}
+.brow input{width:18px;height:18px;accent-color:#2563EB}
+.tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:#E2E8F0;color:#334155}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:120px 20px}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+/* v1.16: leave and handover */
+.lvov{position:fixed;inset:0;z-index:90;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:48px 20px;overflow-y:auto}
+.lvbox{width:100%;max-width:620px;background:#fff;border-radius:16px;padding:24px 26px;box-shadow:0 24px 60px rgba(15,23,42,.3);display:flex;flex-direction:column;gap:14px;color:#0F172A}
+.lvbox h2{margin:0;font-size:19px;font-weight:700}
+.lvbox h3{margin:6px 0 0;font-size:14px;font-weight:700;display:flex;gap:8px;align-items:baseline}
+.lvbox h3 span{font-weight:500;color:#64748B;font-size:13px}
+.lvsub{margin:0;font-size:14px;color:#475569;line-height:1.55}
+.lvgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:12px}
+.lvf{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.lvf span{font-weight:400;color:#64748B;font-size:12px}
+.lvin{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff;width:100%;min-width:0}
+.lvdates{padding:10px 12px;border-radius:10px;background:#F8FAFC;border:1px solid #E2E8F0;font-size:14px;color:#334155}
+.lvall{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:13px;color:#475569}
+.lvall .lvin{width:auto;flex:1 1 200px}
+.lvcards{display:flex;flex-direction:column;border:1px solid #E2E8F0;border-radius:10px;overflow:hidden}
+.lvcard{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid #F1F5F9;flex-wrap:wrap}
+.lvcard:last-child{border-bottom:0}
+.lvcard > div{flex:1 1 220px;min-width:0;font-size:14px}
+.lvcard .lvin{flex:1 1 180px;width:auto}
+.lvid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#64748B;margin-right:6px}
+.lvb{font-size:12px;color:#64748B;margin-top:2px}
+.lvchk{display:flex;gap:10px;align-items:flex-start;font-size:14px;color:#334155;cursor:pointer}
+.lvchk input{width:18px;height:18px;margin-top:1px;accent-color:#2563EB;flex:none}
+.lvprev{padding:12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:13px;color:#78350F;line-height:1.5}
+.lvfoot{display:flex;gap:10px;justify-content:flex-end;align-items:center;flex-wrap:wrap;padding-top:4px}
+.lvx{width:36px;height:36px;border:0;background:none;border-radius:8px;cursor:pointer;color:#475569;display:grid;place-items:center;flex:none}
+.lvx:hover{background:#F1F5F9;color:#0F172A}
+.lvlink{display:block;margin-top:4px;padding:2px 0;border:0;background:none;font:600 12px Inter,sans-serif;color:#2563EB;cursor:pointer;white-space:nowrap}
+.lvlink:hover{color:#1D4ED8;text-decoration:underline}
+.lvend{margin-right:auto;border:0;background:none;padding:6px 4px;font:600 14px Inter,sans-serif;color:#B91C1C;cursor:pointer}
+.away{font-size:11px;font-weight:600;color:#92400E;background:#FEF3C7;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.lvtoast{position:fixed;bottom:28px;left:50%;transform:translateX(-50%);z-index:95;background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;box-shadow:0 12px 30px rgba(15,23,42,.25);max-width:calc(100% - 32px)}
+@media (max-width: 760px){.lvov{padding:0}.lvbox{border-radius:0;min-height:100%;padding:18px 16px}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav on" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards and boards" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">LO</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Lena Okafor</b><span style="color: #64748B; font-size: 12px">Workspace Admin</span></span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+        <div><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">People</h1><p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Manage who’s in Halcyon Freight and which boards they can see.</p></div>
+        <a class="btn btn-p" href="Invitations.dc.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/></svg>Invite people</a>
+      </div>
+      <nav class="ptabs" aria-label="People sections">
+        <a class="ptab on" href="People.dc.html">All Members <span style="font-size: 12px; color: #64748B">14</span></a>
+        <a class="ptab" href="Invitations.dc.html">Invitations <span style="font-size: 12px; color: #64748B">2 pending</span></a>
+        <a class="ptab" href="BoardAccess.dc.html">Board Access</a>
+        <a class="ptab" href="#">Activity Log</a>
+      </nav>
+
+      <div class="card" style="overflow: hidden">
+        <div style="overflow-x: auto">
+          <table>
+            <thead><tr><th>Member</th><th>User ID</th><th>Role</th><th>Status</th><th>Board access</th><th>Joined</th><th style="text-align: right">Actions</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ members }}" as="m" hint-placeholder-count="8">
+                <tr class="{{ m.sel }}">
+                  <td><div style="display: flex; gap: 12px; align-items: center"><span class="mini" style="background: {{ m.bg }}; color: {{ m.fg }}">{{ m.i }}</span><span><b style="display: block; font-weight: 600">{{ m.name }}</b><span style="font-size: 13px; color: #64748B">{{ m.email }}</span></span></div></td>
+                  <td style="font-family: ui-monospace, Menlo, monospace; font-size: 13px; color: #334155">{{ m.uid }}</td>
+                  <td><span class="role {{ m.roleCls }}">{{ m.role }}</span></td>
+                  <td><span class="pill {{ m.status }}">{{ m.status }}</span><sc-if value="{{ m.onLeave }}" hint-placeholder-val="{{ false }}"><span class="away" style="display: block; width: max-content; margin-top: 5px" title="{{ m.leaveTip }}">On leave until {{ m.until }}</span></sc-if><button type="button" class="lvlink" onClick="{{ m.leave }}">{{ m.leaveLbl }}</button></td>
+                  <td>{{ m.access }}</td>
+                  <td style="color: #475569">{{ m.joined }}</td>
+                  <td style="text-align: right"><sc-if value="{{ m.canManage }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-s" style="height: 32px; font-size: 13px" onClick="{{ m.manage }}">Manage</button> <button type="button" class="btn" style="height: 32px; font-size: 13px; color: #B91C1C; background: none; padding: 0 8px" onClick="{{ m.remove }}">Remove</button></sc-if><sc-if value="{{ m.isAdmin }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #64748B">All boards</span></sc-if></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+        <div style="padding: 12px 16px; font-size: 13px; color: #64748B">Showing 8 of 14 members</div>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ open }}" hint-placeholder-val="{{ false }}">
+    <aside class="panel" aria-label="Manage board access">
+      <div style="display: flex; align-items: center; gap: 12px; padding: 20px 22px; border-bottom: 1px solid #F1F5F9">
+        <span class="mini" style="width: 42px; height: 42px; background: {{ cur.bg }}; color: {{ cur.fg }}">{{ cur.i }}</span>
+        <div style="flex: 1"><b style="display: block; font-size: 16px">{{ cur.name }}</b><span style="font-size: 13px; color: #64748B">Board access · {{ nOn }} of 7 boards</span></div>
+        <button type="button" onClick="{{ close }}" aria-label="Close" style="width: 36px; height: 36px; border: 0; background: none; border-radius: 8px; cursor: pointer; color: #475569"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <div style="padding: 12px 10px; flex: 1; overflow: auto">
+        <p style="margin: 4px 14px 10px; font-size: 13px; color: #475569">Checked boards are visible to this member. Removing access also removes them from that board’s card assignments.</p>
+        <sc-for list="{{ boards }}" as="b" hint-placeholder-count="7">
+          <label class="brow"><input type="checkbox" checked="{{ b.on }}" onChange="{{ b.toggle }}"><span class="bdot" style="background: {{ b.c }}"></span><span style="flex: 1">{{ b.name }}</span><sc-if value="{{ b.arch }}" hint-placeholder-val="{{ false }}"><span class="tag">Archived</span></sc-if></label>
+        </sc-for>
+      </div>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px 22px; border-top: 1px solid #E2E8F0">
+        <sc-if value="{{ dirty }}" hint-placeholder-val="{{ false }}"><span style="margin-right: auto; align-self: center; font-size: 13px; color: #92400E">Unsaved changes</span></sc-if>
+        <button type="button" class="btn btn-s" onClick="{{ close }}">Cancel</button>
+        <button type="button" class="btn btn-p" onClick="{{ save }}">Save changes</button>
+      </div>
+    </aside>
+  </sc-if>
+
+  <sc-if value="{{ removing }}" hint-placeholder-val="{{ false }}">
+    <div class="overlay">
+      <section role="dialog" aria-modal="true" aria-labelledby="rm" style="width: 100%; max-width: 500px; background: #fff; border-radius: 16px; padding: 26px 28px; display: flex; flex-direction: column; gap: 16px; box-shadow: 0 24px 60px rgba(15,23,42,.3)">
+        <h2 id="rm" style="margin: 0; font-size: 19px; font-weight: 700">Remove {{ rm.name }} from the workspace?</h2>
+        <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.6">They’ll be signed out and lose access to all boards. Their comments and created cards stay, shown as “Former member”. This can’t be undone — use <b>Deactivate</b> for a temporary block.</p>
+        <div style="padding: 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 14px; display: flex; flex-direction: column; gap: 10px">
+          <b>{{ rm.name }} is assigned to 4 open cards.</b>
+          <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #334155">Reassign them to<select style="height: 38px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 10px; font: 500 14px Inter, sans-serif"><option>Leave unassigned</option><option>Lena Okafor</option><option>Mei Kwan</option></select></label>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px"><button type="button" class="btn btn-s" onClick="{{ cancelRemove }}">Cancel</button><button type="button" class="btn btn-dd" onClick="{{ cancelRemove }}">Remove member</button></div>
+      </section>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ lvOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="lvov" onClick="{{ lvClose }}">
+      <section class="lvbox" role="dialog" aria-modal="true" aria-labelledby="lvt" onClick="{{ lvStop }}">
+        <div style="display: flex; align-items: center; gap: 10px"><h2 id="lvt" style="flex: 1">{{ lvTitle }}</h2><button type="button" class="lvx" aria-label="Close" onClick="{{ lvClose }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <p class="lvsub">{{ lvIntro }}</p>
+        <div class="lvgrid">
+          <label class="lvf">First day<input class="lvin" type="date" value="{{ lvStart }}" onChange="{{ lvTStart }}"></label>
+          <label class="lvf">Number of days<input class="lvin" type="number" min="1" max="90" value="{{ lvDays }}" onChange="{{ lvTDays }}"></label>
+          <label class="lvf">Reason (optional)<select class="lvin" value="{{ lvReason }}" onChange="{{ lvTReason }}"><option value="">Not given</option><option>Holiday</option><option>Medical</option><option>Personal</option><option>Other</option></select><span>Only Workspace Admins see the reason.</span></label>
+        </div>
+        <div class="lvdates" role="status">Not available <b>{{ lvRange }}</b> · back on <b>{{ lvBack }}</b></div>
+        <h3>Hand over open cards <span>{{ lvCount }}</span></h3>
+        <div class="lvall"><span>Hand all to</span><select class="lvin" aria-label="Hand all cards to" value="" onChange="{{ lvAll }}"><option value="">Choose a person…</option><sc-for list="{{ lvAllOpts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}">{{ o.label }}</option></sc-for></select></div>
+        <div class="lvcards">
+          <sc-for list="{{ lvCards }}" as="c" hint-placeholder-count="3">
+            <div class="lvcard"><div><span class="lvid">{{ c.id }}</span><b style="font-weight: 600">{{ c.title }}</b><div class="lvb">{{ c.board }}</div></div><select class="lvin" aria-label="Hand {{ c.id }} to" value="{{ c.to }}" onChange="{{ c.pick }}"><sc-for list="{{ c.opts }}" as="o" hint-placeholder-count="4"><option value="{{ o.v }}" disabled="{{ o.dis }}">{{ o.label }}</option></sc-for></select></div>
+          </sc-for>
+        </div>
+        <p class="lvsub" style="font-size: 12px; margin-top: -6px">Only members of each card’s board are listed. Cards in Done are not handed over.</p>
+        <label class="lvchk"><input type="checkbox" checked="{{ lvGiveBack }}" onChange="{{ lvTGiveBack }}"><span>Give the cards back to {{ lvFirst }} when the leave ends</span></label>
+        <div class="lvprev"><b>Everyone on {{ lvWhose }} boards will see:</b> “{{ lvNotice }}” It shows on {{ lvWhose2 }} avatar, in the member list and on {{ lvWhose2 }} cards, and as a warning if someone tries to assign {{ lvObj }} a card.</div>
+        <div class="lvfoot"><sc-if value="{{ lvExisting }}" hint-placeholder-val="{{ false }}"><button type="button" class="lvend" onClick="{{ lvEnd }}">End leave now</button></sc-if><button type="button" class="btn btn-s" onClick="{{ lvClose }}">Cancel</button><button type="button" class="btn btn-p" disabled="{{ lvBad }}" style="opacity: {{ lvOp }}" onClick="{{ lvSave }}">{{ lvBtn }}</button></div>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{ lvHasToast }}" hint-placeholder-val="{{ false }}"><div class="lvtoast" role="status">{{ lvToastTxt }}</div></sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"demo":{"editor":null},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const B = [['Q4 Route Planning', '#2563EB'], ['Warehouse Ops', '#D97706'], ['Customer Onboarding', '#7C3AED'], ['Fleet Maintenance', '#16A34A'], ['Compliance 2027', '#E11D48'], ['IT & Systems', '#0891B2'], ['Peak Season 2025', '#94A3B8', true]];
+    const seedAccess = { TB: [0, 1, 3, 5], MK: [0, 2, 5], RS: [1, 3], AD: [1, 4, 5], JP: [1], SN: [], CW: [2] };
+    const access = st.access || seedAccess;
+    const raw = [
+      { i: 'LO', name: 'Lena Okafor', email: 'pm@halcyonfreight.com', uid: 'lena.okafor', role: 'Workspace Admin', status: 'Active', joined: '28 Nov 2026', bg: '#FCE7F3', fg: '#9D174D' },
+      { i: 'TB', name: 'Tom Briggs', email: 'tom@halcyonfreight.com', uid: 'tbriggs', role: 'User', status: 'Active', joined: '29 Nov 2026', bg: '#DCFCE7', fg: '#166534' },
+      { i: 'MK', name: 'Mei Kwan', email: 'mei@halcyonfreight.com', uid: 'mei.kwan', role: 'User', status: 'Active', joined: '29 Nov 2026', bg: '#E0E7FF', fg: '#3730A3' },
+      { i: 'RS', name: 'Ravi Shah', email: 'ravi@halcyonfreight.com', uid: 'rshah', role: 'User', status: 'Active', joined: '30 Nov 2026', bg: '#FEF3C7', fg: '#92400E' },
+      { i: 'AD', name: 'Ana Duarte', email: 'ana@halcyonfreight.com', uid: 'ana.d', role: 'Workspace Admin', status: 'Active', joined: '30 Nov 2026', bg: '#CFFAFE', fg: '#155E75' },
+      { i: 'JP', name: 'Jae Park', email: 'jae@halcyonfreight.com', uid: 'jpark', role: 'User', status: 'Active', joined: '1 Dec 2026', bg: '#FFE4E6', fg: '#9F1239' },
+      { i: 'SN', name: 'Sofia Nunes', email: 'sofia@halcyonfreight.com', uid: 'snunes', role: 'User', status: 'Active', joined: '1 Dec 2026', bg: '#F1F5F9', fg: '#334155' },
+      { i: 'CW', name: 'Carl Webb', email: 'carl@halcyonfreight.com', uid: 'cwebb', role: 'User', status: 'Inactive', joined: '29 Nov 2026', bg: '#E2E8F0', fg: '#475569' }
+    ];
+    const curId = st.open;
+    const cur = raw.find(m => m.i === curId) || raw[1];
+    const draft = st.draft || (access[cur.i] || []);
+    const SELF = false;
+    const LV_SEED = { TB: { start: '2026-12-01', days: 10, reason: 'Holiday', to: { 'HF-155': 'MK', 'HF-150': 'MK', 'HF-171': 'RS' }, back: false } };
+    // v1.16 leave and handover
+    const LV_PEOPLE = { LO: 'Lena Okafor', AD: 'Ana Duarte', TB: 'Tom Briggs', MK: 'Mei Kwan', RS: 'Ravi Shah', JP: 'Jae Park', SN: 'Sofia Nunes', CW: 'Carl Webb', PN: 'Priya Nair' };
+    const LV_BOARDS = { 'Q4 Route Planning': ['LO', 'AD', 'TB', 'MK', 'RS', 'PN'], 'Customer Onboarding': ['LO', 'AD', 'MK', 'CW', 'PN'], 'Warehouse Ops': ['LO', 'AD', 'TB', 'RS', 'JP'], 'Fleet Maintenance': ['LO', 'AD', 'TB', 'RS'] };
+    const LV_CARDS = {
+      PN: [['HF-152', 'Map alternative lanes for Malaysia corridor', 'Q4 Route Planning'], ['HF-158', 'Draft peak-week staffing plan', 'Q4 Route Planning'], ['HF-163', 'Welcome pack for Atlas Logistics', 'Customer Onboarding']],
+      TB: [['HF-155', 'Collect fuel surcharge quotes from 3 carriers', 'Q4 Route Planning'], ['HF-150', 'Q4 carrier rate review', 'Q4 Route Planning'], ['HF-171', 'Forklift service schedule', 'Warehouse Ops']],
+      MK: [['HF-152', 'Map alternative lanes for Malaysia corridor', 'Q4 Route Planning'], ['HF-146', 'Port strike contingency routes', 'Q4 Route Planning'], ['HF-163', 'Welcome pack for Atlas Logistics', 'Customer Onboarding']],
+      RS: [['HF-149', 'Update route SLA document for clients', 'Q4 Route Planning'], ['HF-174', 'Dock door 4 repair', 'Warehouse Ops']],
+      LO: [['HF-128', 'Renew customs broker contract', 'Q4 Route Planning'], ['HF-146', 'Port strike contingency routes', 'Q4 Route Planning']],
+      AD: [['HF-180', 'Replace tyres on truck 12', 'Fleet Maintenance']]
+    };
+    const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const DOW = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+    const toD = (iso) => { const p = (iso || '').split('-').map(Number); return p.length === 3 && p[0] ? new Date(Date.UTC(p[0], p[1] - 1, p[2])) : null; };
+    const addD = (d, n) => new Date(d.getTime() + n * 86400000);
+    const fmt = (d) => d.getUTCDate() + ' ' + MON[d.getUTCMonth()];
+    const leaves = st.leaves || LV_SEED;
+    const awayUntil = (i) => { const L = leaves[i]; if (!L) return ''; const s = toD(L.start); return s ? fmt(addD(s, L.days - 1)) : ''; };
+    const lvDemo = (this.props && this.props.demo) || '';
+    const lv = st.lv !== undefined ? st.lv : (lvDemo === 'leave' ? { who: 'MK', start: '2026-12-14', days: 5, reason: 'Medical', to: { 'HF-152': 'PN', 'HF-146': 'LO' }, back: true } : null);   // draft: { who, start, days, reason, to: {cardId: initials}, back }
+    const lvWho = lv ? lv.who : null;
+    const lvName = lvWho ? LV_PEOPLE[lvWho] : '';
+    const lvFirst = lvName.split(' ')[0];
+    const setLv = (p) => this.setState({ lv: { ...lv, ...p } });
+    const lvS = lv ? toD(lv.start) : null;
+    const lvN = lv ? Math.floor(Number(lv.days)) : 0;
+    const lvOk = !!lvS && lvN >= 1 && lvN <= 90;
+    const lvEndD = lvOk ? addD(lvS, lvN - 1) : null;
+    const lvCardsRaw = lvWho ? (LV_CARDS[lvWho] || []) : [];
+    const lvSay = (t) => { this.setState({ lvToast: t }); clearTimeout(this._lvt); this._lvt = setTimeout(() => this.setState({ lvToast: null }), 2800); };
+    const openLeave = (who) => { const L = leaves[who]; this.setState({ lv: L ? { who, ...L, to: { ...(L.to || {}) } } : { who, start: '2026-12-08', days: 5, reason: '', to: {}, back: true } }); };
+    const V16L = {
+      lvOpen: !!lv, lvClose: () => this.setState({ lv: null }), lvStop: (e) => e.stopPropagation(),
+      lvTitle: SELF ? 'Set your leave' : 'Leave for ' + lvName,
+      lvIntro: SELF ? 'Let your team know you are not available, and hand your open cards to someone on the same board so work keeps moving.' : 'Use this when ' + lvFirst + ' can’t set it themselves, for example sudden medical leave. ' + lvFirst + ' gets an email about it.',
+      lvFirst, lvStart: lv ? lv.start : '', lvDays: lv ? String(lv.days) : '', lvReason: lv ? lv.reason : '',
+      lvTStart: (e) => setLv({ start: e.target.value }), lvTDays: (e) => setLv({ days: e.target.value }), lvTReason: (e) => setLv({ reason: e.target.value }),
+      lvRange: lvOk ? 'from ' + DOW[lvS.getUTCDay()] + ' ' + fmt(lvS) + ' to ' + DOW[lvEndD.getUTCDay()] + ' ' + fmt(lvEndD) + ' (' + lvN + (lvN === 1 ? ' day)' : ' days)') : '— choose a first day and 1 to 90 days',
+      lvBack: lvOk ? DOW[addD(lvEndD, 1).getUTCDay()] + ' ' + fmt(addD(lvEndD, 1)) : '—',
+      lvCount: lvCardsRaw.length + (lvCardsRaw.length === 1 ? ' card' : ' cards'),
+      lvAllOpts: Object.keys(LV_PEOPLE).filter(i => i !== lvWho && !leaves[i] && lvCardsRaw.every(c => LV_BOARDS[c[2]].indexOf(i) >= 0)).map(i => ({ v: i, label: LV_PEOPLE[i] })),
+      lvAll: (e) => { const v = e.target.value; if (!v) return; const to = {}; lvCardsRaw.forEach(c => { to[c[0]] = v; }); setLv({ to }); },
+      lvCards: lvCardsRaw.map(([id, title, board]) => ({ id, title, board, to: (lv && lv.to[id]) || '',
+        pick: (e) => setLv({ to: { ...lv.to, [id]: e.target.value } }),
+        opts: [{ v: '', label: 'Keep with ' + lvFirst, dis: false }].concat(LV_BOARDS[board].filter(i => i !== lvWho).map(i => ({ v: i, label: LV_PEOPLE[i] + (leaves[i] ? ' (away until ' + awayUntil(i) + ')' : ''), dis: !!leaves[i] }))) })),
+      lvGiveBack: lv ? !!lv.back : false, lvTGiveBack: () => setLv({ back: !lv.back }),
+      lvWhose: SELF ? 'your' : lvFirst + '’s', lvWhose2: SELF ? 'your' : 'their', lvObj: SELF ? 'you' : 'them',
+      lvNotice: lvOk ? lvName + ' is not available from ' + fmt(lvS) + ' to ' + fmt(lvEndD) + '.' : lvName + ' is not available.',
+      lvExisting: !!(lvWho && leaves[lvWho]),
+      lvEnd: () => { const n = { ...leaves }; delete n[lvWho]; this.setState({ leaves: n, lv: null }); lvSay(SELF ? 'Welcome back. Your leave has ended' : lvFirst + '’s leave ended'); },
+      lvBad: !lvOk, lvOp: lvOk ? '1' : '.45', lvBtn: lv && leaves[lvWho] ? 'Save changes' : 'Set leave',
+      lvSave: () => {
+        if (!lvOk) return;
+        const handed = Object.keys(lv.to).filter(k => lv.to[k]).length;
+        this.setState({ leaves: { ...leaves, [lvWho]: { start: lv.start, days: lvN, reason: lv.reason, to: lv.to, back: lv.back } }, lv: null });
+        lvSay((SELF ? 'Leave set' : 'Leave set for ' + lvName) + ' · ' + fmt(lvS) + ' to ' + fmt(lvEndD) + (handed ? ' · ' + handed + (handed === 1 ? ' card' : ' cards') + ' handed over' : ''));
+      },
+      lvHasToast: !!st.lvToast, lvToastTxt: st.lvToast || ''
+    };
+    const toastIt = (t) => { this.setState({ toast: t }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2600); };
+    return {
+      ...V16L,
+      members: raw.map(m => {
+        const admin = m.role === 'Workspace Admin';
+        const n = admin ? 7 : (access[m.i] || []).length;
+        return { ...m, roleCls: admin ? 'Admin' : 'Member', isAdmin: admin, canManage: !admin, sel: m.i === curId ? 'sel' : '',
+          access: admin ? 'All boards' : (n === 0 ? 'No boards' : n + (n === 1 ? ' board' : ' boards')),
+          manage: () => this.setState({ open: m.i, draft: null }),
+          remove: () => this.setState({ rm: m.i }),
+          onLeave: !!leaves[m.i], until: awayUntil(m.i), leaveTip: leaves[m.i] ? 'Not available until ' + awayUntil(m.i) + (leaves[m.i].reason ? ' · ' + leaves[m.i].reason : '') : '',
+          leaveLbl: leaves[m.i] ? 'Edit leave' : 'Set leave', leave: () => openLeave(m.i) };
+      }),
+      open: !!curId, cur,
+      nOn: draft.length,
+      dirty: !!st.draft,
+      boards: B.map((b, k) => ({ name: b[0], c: b[1], arch: !!b[2], on: draft.indexOf(k) >= 0, toggle: () => { const d = draft.indexOf(k) >= 0 ? draft.filter(x => x !== k) : draft.concat([k]); this.setState({ draft: d }); } })),
+      close: () => this.setState({ open: null, draft: null }),
+      save: () => { const na = { ...access, [cur.i]: draft }; this.setState({ access: na, open: null, draft: null }); toastIt('Board access updated for ' + cur.name + ' · recorded in the Activity Log'); },
+      removing: !!st.rm, rm: raw.find(m => m.i === st.rm) || raw[1],
+      cancelRemove: () => this.setState({ rm: null }),
+      hasToast: !!st.toast, toast: st.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

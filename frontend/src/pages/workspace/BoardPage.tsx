@@ -1,0 +1,362 @@
+import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { flushSync } from 'react-dom'
+import { Navigate, Outlet, useParams } from 'react-router'
+import { Button } from '../../components/Button'
+import { ExitFullScreenIcon, FullScreenIcon, KeyboardIcon, SearchIcon } from '../../components/icons'
+import { KanbanCard } from '../../components/KanbanCard'
+import { KanbanStage } from '../../components/KanbanStage'
+import { Key } from '../../components/Key'
+import { LeaveNotices } from '../../components/LeaveNotices'
+import { todayIso } from '../../dates'
+import { useBoards, type Board } from '../../hooks/useBoards'
+import { useCollapsedStages } from '../../hooks/useCollapsedStages'
+import { useKanban, type Card, type Stage } from '../../hooks/useKanban'
+import { usePeople } from '../../hooks/usePeople'
+import { useShortcuts } from '../../hooks/useShortcuts'
+import { useTenant } from '../../hooks/useTenant'
+import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout'
+import { paths } from '../../paths'
+import { boardPage as text } from '../../text/boardPage'
+import { shortcuts } from '../../text/shortcuts'
+
+const MAX_STAGES = 15
+const chip = 'inline-flex h-8 flex-none items-center rounded-full border px-3 text-13 font-medium pointer-coarse:h-9'
+
+const toolButton =
+  'size-9 flex-none place-items-center rounded-control border border-input-border bg-surface text-label hover:bg-inset hover:text-text aria-pressed:border-primary aria-pressed:bg-primary-soft aria-pressed:text-link-strong pointer-coarse:size-10'
+
+type Filter = keyof typeof text.filters
+
+export function BoardPage() {
+  const { tenantId } = useTenant()
+  const { boardId } = useParams()
+  const { boards, archived } = useBoards()
+  const board = [...boards, ...archived].find((item) => item.id === boardId)
+
+  if (!board) return <Navigate to={paths.workspaceBoards(tenantId)} replace />
+  return <BoardView key={board.id} board={board} />
+}
+
+function BoardView({ board }: { board: Board }) {
+  const { tenantId } = useTenant()
+  const { updateBoard } = useBoards()
+  const { stages, cards, moveCard } = useKanban(board.id)
+  const { me } = usePeople()
+  const layout = useWorkspaceLayout()
+  const { showMessage, isFullScreen, setIsFullScreen } = layout
+  const { isCollapsed, toggleCollapsed } = useCollapsedStages(tenantId, board.id)
+  const [search, setSearch] = useState('')
+  const [filters, setFilters] = useState<readonly Filter[]>([])
+  const [draggedId, setDraggedId] = useState<string>()
+  const [drop, setDrop] = useState<{ stageId: string; beforeId: string | null }>()
+  const [shownStageId, setShownStageId] = useState(stages[0]?.id)
+  const scrollerRef = useRef<HTMLDivElement>(null)
+  const [landedId, setLandedId] = useState<string>()
+  const isReadOnly = board.status === 'archived'
+  const query = search.trim().toLowerCase()
+  const doneId = stages.find((stage) => stage.isDone)?.id
+  const today = todayIso()
+
+  // Leaving the board brings the side menu and top bar back.
+  useEffect(() => () => setIsFullScreen(false), [setIsFullScreen])
+
+  function toggleFullScreen() {
+    setIsFullScreen(!isFullScreen)
+    showMessage(isFullScreen ? text.fullScreen.offMessage : text.fullScreen.onMessage)
+  }
+
+  function toggleFilter(filter: Filter) {
+    setFilters(filters.includes(filter) ? filters.filter((item) => item !== filter) : [...filters, filter])
+  }
+
+  /** Opens the box for a new card in the first stage. */
+  function startCard() {
+    const first = stages[0]
+    if (isReadOnly || !first) return
+    // The box must be on the page before it can be opened.
+    if (isCollapsed(first.id)) flushSync(() => toggleCollapsed(first.id))
+    const stage = scrollerRef.current?.querySelector(`[data-stage-id="${first.id}"]`)
+    stage?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
+    const button = stage?.querySelector<HTMLElement>('[data-add-card]')
+    if (button) button.click()
+    else stage?.querySelector('textarea')?.focus()
+  }
+
+  useShortcuts({
+    'shift+z': toggleFullScreen,
+    escape: () => {
+      if (isFullScreen) toggleFullScreen()
+    },
+    c: startCard,
+    m: () => toggleFilter('mine'),
+  })
+
+  function isVisible(card: Card) {
+    if (query && !card.title.toLowerCase().includes(query)) return false
+    if (filters.includes('mine') && !(me && card.assigneeIds.includes(me.id))) return false
+    if (filters.includes('high') && card.priority !== 'High') return false
+    return !filters.includes('overdue') || (card.due !== null && card.due < today && card.stageId !== doneId)
+  }
+
+  /** Phones show one stage at a time. */
+  function showStage(stage: Stage) {
+    if (isCollapsed(stage.id)) toggleCollapsed(stage.id)
+    const isCalm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    scrollerRef.current
+      ?.querySelector(`[data-stage-id="${stage.id}"]`)
+      ?.scrollIntoView({ inline: 'start', block: 'nearest', behavior: isCalm ? 'auto' : 'smooth' })
+  }
+
+  function updateShownStage(scroller: HTMLElement) {
+    const { left } = scroller.getBoundingClientRect()
+    const distance = (element: Element) => Math.abs(element.getBoundingClientRect().left - left)
+    const [nearest] = [...scroller.querySelectorAll<HTMLElement>('[data-stage-id]')].sort(
+      (a, b) => distance(a) - distance(b),
+    )
+    if (nearest) setShownStageId(nearest.dataset.stageId)
+  }
+
+  function move(card: Card, stage: Stage, beforeId: string | null) {
+    moveCard(card.id, stage.id, beforeId)
+    setLandedId(card.id)
+    setTimeout(() => setLandedId(undefined), 700)
+    if (card.stageId !== stage.id) showMessage(text.moved(card.id, stage.name, stage.isDone))
+  }
+
+  function endDrag() {
+    setDraggedId(undefined)
+    setDrop(undefined)
+  }
+
+  function dropOn(stage: Stage) {
+    const card = cards.find((item) => item.id === draggedId)
+    if (card && drop) move(card, stage, drop.beforeId)
+    endDrag()
+  }
+
+  return (
+    <main
+      className="flex min-h-0 min-w-0 flex-1 flex-col"
+      style={{ background: board.background ? `var(--color-board-bg-${board.background})` : undefined }}
+    >
+      <title>{board.name}</title>
+      <div className="flex flex-wrap items-center gap-2.5 px-4 pt-2.5 pb-2 tablet:px-6 tablet:pt-3 tablet:pb-2.5 desktop:px-7 desktop:pt-4 desktop:pb-3">
+        {isFullScreen && (
+          <h1 className="mr-2 truncate text-18 font-bold max-tablet:-order-3 max-tablet:w-full">{board.name}</h1>
+        )}
+        <label className="flex h-[38px] min-w-0 flex-[1_1_calc(100%-50px)] items-center max-tablet:-order-2 gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:max-w-[360px] tablet:flex-[1_1_220px]">
+          <SearchIcon size={16} />
+          <input
+            type="search"
+            aria-label={text.search}
+            placeholder={text.search}
+            value={search}
+            onChange={(event) => setSearch(event.target.value)}
+            className="min-w-0 flex-1 bg-transparent text-14 text-text outline-none placeholder:text-muted pointer-coarse:text-16"
+          />
+        </label>
+        {(Object.keys(text.filters) as Filter[]).map((filter) => {
+          const isOn = filters.includes(filter)
+          return (
+            <button
+              key={filter}
+              type="button"
+              aria-pressed={isOn}
+              onClick={() => toggleFilter(filter)}
+              className={`${chip} ${
+                isOn ? 'border-nav-active bg-nav-active text-nav-heading' : 'border-input-border bg-surface text-label'
+              }`}
+            >
+              {text.filters[filter]}
+            </button>
+          )
+        })}
+        {filters.length > 0 && (
+          <button type="button" onClick={() => setFilters([])} className={`${chip} border-transparent text-primary`}>
+            {text.clearFilters}
+          </button>
+        )}
+        <span className="flex-1 max-tablet:hidden" />
+        <span className="hidden text-13 text-muted desktop:block">
+          {!isReadOnly && `${text.dragHint} · `}
+          {text.shortcutHint.before} <Key isSmall>?</Key> {text.shortcutHint.after}
+        </span>
+        <button
+          type="button"
+          aria-label={shortcuts.title}
+          data-tooltip={shortcuts.title}
+          data-shortcut="?"
+          onClick={layout.openShortcuts}
+          className={`hidden tablet:grid ${toolButton}`}
+        >
+          <KeyboardIcon size={18} />
+        </button>
+        <button
+          type="button"
+          aria-label={isFullScreen ? text.fullScreen.exit : text.fullScreen.enter}
+          aria-pressed={isFullScreen}
+          data-tooltip={isFullScreen ? text.fullScreen.exit : text.fullScreen.enter}
+          data-shortcut={isFullScreen ? 'Esc' : 'Shift+Z'}
+          onClick={toggleFullScreen}
+          className={`grid max-tablet:-order-1 ${toolButton}`}
+        >
+          {isFullScreen ? <ExitFullScreenIcon size={18} /> : <FullScreenIcon size={18} />}
+        </button>
+      </div>
+
+      {!isReadOnly && <LeaveNotices board={board} />}
+      {isReadOnly && (
+        <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-box border border-border bg-surface px-3.5 py-2 text-13 text-body tablet:mx-6 desktop:mx-7">
+          {text.archived}
+          <Button
+            variant="secondary"
+            size="xs"
+            onClick={() => {
+              updateBoard(board.id, { status: 'active' })
+              showMessage(text.restored(board.name))
+            }}
+          >
+            {text.restore}
+          </Button>
+        </div>
+      )}
+
+      <nav
+        aria-label={text.stages}
+        className="relative flex flex-none gap-2 overflow-x-auto px-4 pt-0.5 pb-2.5 [scrollbar-width:none] tablet:hidden"
+      >
+        {stages.map((stage) => {
+          const isShown = stage.id === shownStageId
+          return (
+            <button
+              key={stage.id}
+              ref={(button) => {
+                if (isShown) button?.parentElement?.scrollTo({ left: button.offsetLeft - 16 })
+              }}
+              type="button"
+              aria-current={isShown || undefined}
+              onClick={() => showStage(stage)}
+              className={`flex h-9 flex-none items-center gap-1.5 rounded-control border px-3 text-13 font-semibold whitespace-nowrap ${
+                isShown ? 'border-primary bg-primary-soft text-link-strong' : 'border-input-border bg-surface text-body'
+              }`}
+            >
+              {stage.name}
+              <span className="text-12 font-medium opacity-80">
+                {cards.filter((card) => card.stageId === stage.id && isVisible(card)).length}
+              </span>
+            </button>
+          )
+        })}
+      </nav>
+
+      <div
+        ref={scrollerRef}
+        onScroll={(event) => updateShownStage(event.currentTarget)}
+        className={`relative flex flex-1 gap-4 overflow-x-auto max-tablet:items-stretch ${
+          isFullScreen ? 'min-h-0 items-stretch motion-safe:animate-full-screen' : 'items-start'
+        } max-tablet:[scrollbar-width:none] px-4 pt-1 pb-5 tablet:px-6 tablet:pb-7 desktop:px-7 max-tablet:snap-x max-tablet:snap-mandatory max-tablet:scroll-px-4 max-tablet:gap-3`}
+      >
+        {stages.map((stage) => (
+          <KanbanStage
+            key={stage.id}
+            boardId={board.id}
+            stage={stage}
+            cards={cards.filter((card) => card.stageId === stage.id && isVisible(card))}
+            isReadOnly={isReadOnly}
+            isCollapsed={isCollapsed(stage.id)}
+            onToggleCollapse={() => toggleCollapsed(stage.id)}
+            isGlass={board.background !== null}
+            isFullScreen={isFullScreen}
+            dropBeforeId={drop?.stageId === stage.id ? drop.beforeId : undefined}
+            draggedId={draggedId}
+            onDragOver={(beforeId) => {
+              if (drop?.stageId !== stage.id || drop.beforeId !== beforeId) setDrop({ stageId: stage.id, beforeId })
+            }}
+            onDragLeave={() => setDrop((current) => (current?.stageId === stage.id ? undefined : current))}
+            onDrop={() => dropOn(stage)}
+            onMessage={showMessage}
+            renderCard={(card) => (
+              <KanbanCard
+                boardId={board.id}
+                card={card}
+                stage={stage}
+                isReadOnly={isReadOnly}
+                isDragged={card.id === draggedId}
+                hasLanded={card.id === landedId}
+                onDragStart={() => setDraggedId(card.id)}
+                onDragEnd={endDrag}
+                onMove={(target) => move(card, target, null)}
+              />
+            )}
+          />
+        ))}
+        {!isReadOnly && stages.length < MAX_STAGES && <AddStage boardId={board.id} />}
+      </div>
+      {/* The open card, or About this board. */}
+      <Outlet context={layout} />
+    </main>
+  )
+}
+
+function AddStage({ boardId }: { boardId: string }) {
+  const { stages, addStage } = useKanban(boardId)
+  const [isOpen, setIsOpen] = useState(false)
+  const [name, setName] = useState('')
+  const isTaken = stages.some((stage) => stage.name.toLowerCase() === name.trim().toLowerCase())
+
+  function close() {
+    setIsOpen(false)
+    setName('')
+  }
+
+  if (!isOpen) {
+    return (
+      <button
+        type="button"
+        onClick={() => setIsOpen(true)}
+        className="h-[52px] w-[240px] flex-none snap-start self-start rounded-icon border-2 border-dashed border-input-border text-14 font-semibold text-body hover:text-text"
+      >
+        {text.stage.add}
+      </button>
+    )
+  }
+
+  return (
+    <form
+      className="flex w-[240px] flex-none snap-start self-start flex-col gap-2 rounded-icon border-2 border-dashed border-input-border bg-surface p-3"
+      onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
+        event.preventDefault()
+        if (!name.trim() || isTaken) return
+        addStage(name.trim())
+        close()
+      }}
+    >
+      <input
+        autoFocus
+        aria-label={text.stage.name}
+        aria-invalid={isTaken || undefined}
+        placeholder={text.stage.name}
+        maxLength={40}
+        value={name}
+        onChange={(event) => setName(event.target.value)}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape') close()
+        }}
+        className="h-10 w-full rounded-control border border-input-border bg-surface px-3 text-14 text-text placeholder:text-muted aria-invalid:border-danger pointer-coarse:text-16"
+      />
+      {isTaken && (
+        <span role="alert" className="text-12 font-medium text-danger">
+          {text.stage.nameTaken}
+        </span>
+      )}
+      <div className="flex gap-2">
+        <Button type="submit" size="xs" disabled={!name.trim() || isTaken}>
+          {text.add}
+        </Button>
+        <Button variant="secondary" size="xs" onClick={close}>
+          {text.cancel}
+        </Button>
+      </div>
+    </form>
+  )
+}

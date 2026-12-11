@@ -1,0 +1,386 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Dashboard</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:28px 32px 40px;display:flex;flex-direction:column;gap:22px}
+.btn{display:inline-flex;align-items:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:20px}
+a.card{color:#0F172A;display:block}a.card:hover{border-color:#93C5FD;color:#0F172A}
+.kpi-l{font-size:13px;color:#475569;font-weight:500;display:flex;align-items:center;gap:8px}
+.kpi-v{font-size:28px;font-weight:700;margin-top:6px;letter-spacing:-.02em}
+.h2{margin:0;font-size:16px;font-weight:600}
+.sect{font-size:12px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;display:flex;align-items:center;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid #F1F5F9;font-size:14px;color:#0F172A}
+.row:hover{color:#0F172A;background:#FAFBFC}
+.pri{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:2px 8px;border-radius:6px}
+.High{background:#FEE2E2;color:#991B1B}
+.cid{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#64748B}
+.mini{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:10px;font-weight:700;border:2px solid #fff;flex:none}
+.prog{height:6px;border-radius:3px;background:#E2E8F0;overflow:hidden;flex:1}
+.prog span{display:block;height:100%;background:#2563EB;border-radius:3px}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.app{position:relative}
+.brow{position:relative;display:flex;align-items:center;border-radius:8px}
+.brow:hover,.brow.open{background:#F1F5F9}
+.brow .nav{flex:1;min-width:0;background:none}
+.bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.kebab{width:30px;height:30px;margin-right:4px;border:1px solid transparent;border-radius:6px;background:none;color:#475569;display:grid;place-items:center;cursor:pointer;opacity:0;flex:none}
+.brow:hover .kebab,.brow.open .kebab,.kebab:focus{opacity:1}
+.brow.open .kebab{border-color:#2563EB;color:#2563EB;background:#fff}
+.pop{position:absolute;left:calc(100% + 10px);top:0;z-index:40;width:300px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18);padding:6px;white-space:normal}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;font:500 14px Inter,sans-serif;color:#0F172A;text-align:left;cursor:pointer}
+.mi:hover{background:#F1F5F9;color:#0F172A}
+.mi.danger{color:#B91C1C}
+.mi.danger:hover{background:#FEF2F2}
+.mi svg{width:18px;height:18px;flex:none}
+.msep{height:1px;background:#E2E8F0;margin:6px 0}
+.mfoot{display:flex;gap:10px;align-items:center;margin:6px -6px -6px;padding:12px 14px;background:#F8FAFC;border-top:1px solid #E2E8F0;border-radius:0 0 12px 12px;font-size:13px}
+.morewrap{position:relative}
+.morebtn{width:100%;border:0;background:none;font:500 14px Inter,sans-serif;cursor:pointer;text-align:left}
+.morebtn.open{background:#F1F5F9}
+.mpop{top:auto;bottom:0;width:340px;padding:0}
+.ms{display:flex;align-items:center;gap:8px;margin:0 14px 10px;padding:0 12px;height:42px;border:2px solid #2563EB;border-radius:8px;color:#64748B}
+.ms input{border:0;outline:none;flex:1;min-width:0;font:400 14px Inter,sans-serif;color:#0F172A}
+.mres{max-height:300px;overflow:auto;padding:0 6px}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:140px 20px;z-index:50}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;z-index:60}
+/* board background flyout (v1.14) */
+.mi.sub{position:relative}
+.mi.sub.open{background:#EFF6FF;color:#1D4ED8;box-shadow:inset 3px 0 0 #2563EB}
+.bgfly{position:absolute;left:calc(100% + 10px);top:52px;z-index:45;width:372px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18);padding:16px 18px 0;color:#0F172A;white-space:normal;text-align:left;font-weight:400}
+.bgh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:700}
+.bgx{width:30px;height:30px;border:0;border-radius:6px;background:none;color:#475569;cursor:pointer;display:grid;place-items:center;padding:0}
+.bgx:hover{background:#F1F5F9;color:#0F172A}
+.bgl{font-size:13px;font-weight:600;color:#334155;margin:4px 0 8px}
+.bgg{display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:10px;margin-bottom:14px}
+.bgs{height:42px;border-radius:8px;border:1px solid rgba(15,23,42,.12);cursor:pointer;padding:0;display:grid;place-items:center;color:#0F172A}
+.bgs:hover{box-shadow:0 0 0 2px #93C5FD}
+.bgs.on{box-shadow:0 0 0 2px #2563EB}
+.bgs.dk{color:#fff}
+.bgfoot{margin:0 -18px;border-top:1px solid #E2E8F0;padding:6px}
+.bgrm{width:100%;height:40px;border:0;border-radius:8px;background:none;font:500 14px Inter,sans-serif;color:#0F172A;cursor:pointer}
+.bgrm:hover{background:#F1F5F9}
+.bgrm:disabled{color:#94A3B8;cursor:default;background:none}
+@media (max-width: 760px){.bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}.bgfoot{margin:0 -12px}}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu" defaultChecked="{{ navOpen }}">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav on" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <sc-for list="{{ starred }}" as="b" hint-placeholder-count="2">
+      <div class="bl brow {{ b.openCls }}">
+        <a class="nav" href="Board.dc.html"><span class="bav" style="background: {{ b.c }}">{{ b.ini }}</span><span class="bn">{{ b.name }}</span></a>
+        <button type="button" class="kebab" aria-label="Actions for {{ b.name }}" aria-expanded="{{ b.openStr }}" onClick="{{ b.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+        <sc-if value="{{ b.open }}" hint-placeholder-val="{{ false }}"><div class="pop" role="menu">
+          <button type="button" class="mi" role="menuitem" onClick="{{ b.star }}"><svg viewBox="0 0 24 24" fill="{{ b.starFill }}" stroke="#CA8A04" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>{{ b.starLabel }}</button>
+          <div class="msep"></div>
+          <a class="mi" role="menuitem" href="BoardAccess.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>Add people</a>
+          <button type="button" class="mi sub {{ b.bgCls }}" role="menuitem" aria-haspopup="dialog" aria-expanded="{{ b.bgStr }}" onClick="{{ b.toggleBg }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 8 8-7 7a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8z"/><path d="M8 3l3 3M5 12h15"/><path d="M20.5 15.5s1.5 2 1.5 3a1.5 1.5 0 01-3 0c0-1 1.5-3 1.5-3z"/></svg>Set board background<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></button>
+          <sc-if value="{{ b.bgOpen }}" hint-placeholder-val="{{ false }}"><div class="bgfly" role="dialog" aria-label="Board background">
+            <div class="bgh">Board background<button type="button" class="bgx" aria-label="Close board background" onClick="{{ b.closeBg }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="bgl">Solid colors</div>
+            <div class="bgg"><sc-for list="{{ b.solids }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+            <div class="bgl">Gradients</div>
+            <div class="bgg"><sc-for list="{{ b.grads }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+            <div class="bgfoot"><button type="button" class="bgrm" disabled="{{ b.noBg }}" onClick="{{ b.clearBg }}">Remove background</button></div>
+          </div></sc-if>
+          <div class="msep"></div>
+          <button type="button" class="mi" role="menuitem" onClick="{{ b.archive }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Archive board</button>
+          <button type="button" class="mi danger" role="menuitem" onClick="{{ b.askDelete }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>Delete board</button>
+          <div class="mfoot"><span class="bav" style="background: {{ b.c }}">{{ b.ini }}</span><span><b style="display: block">Kanban board</b><span style="color: #64748B">{{ b.stages }} stages · {{ b.cards }} cards</span></span></div>
+        </div></sc-if>
+      </div>
+    </sc-for>
+    <sc-if value="{{ noStar }}" hint-placeholder-val="{{ false }}"><p class="bl" style="margin: 0; padding: 6px 12px; font-size: 13px; color: #64748B">Star a board from its “…” menu to pin it here.</p></sc-if>
+    <div class="sec">Recent</div>
+    <sc-for list="{{ recent }}" as="b" hint-placeholder-count="4">
+      <div class="bl brow {{ b.openCls }}">
+        <a class="nav" href="Board.dc.html"><span class="bav" style="background: {{ b.c }}">{{ b.ini }}</span><span class="bn">{{ b.name }}</span></a>
+        <button type="button" class="kebab" aria-label="Actions for {{ b.name }}" aria-expanded="{{ b.openStr }}" onClick="{{ b.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+        <sc-if value="{{ b.open }}" hint-placeholder-val="{{ false }}"><div class="pop" role="menu">
+          <button type="button" class="mi" role="menuitem" onClick="{{ b.star }}"><svg viewBox="0 0 24 24" fill="{{ b.starFill }}" stroke="#CA8A04" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>{{ b.starLabel }}</button>
+          <div class="msep"></div>
+          <a class="mi" role="menuitem" href="BoardAccess.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>Add people</a>
+          <button type="button" class="mi sub {{ b.bgCls }}" role="menuitem" aria-haspopup="dialog" aria-expanded="{{ b.bgStr }}" onClick="{{ b.toggleBg }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 8 8-7 7a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8z"/><path d="M8 3l3 3M5 12h15"/><path d="M20.5 15.5s1.5 2 1.5 3a1.5 1.5 0 01-3 0c0-1 1.5-3 1.5-3z"/></svg>Set board background<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></button>
+          <sc-if value="{{ b.bgOpen }}" hint-placeholder-val="{{ false }}"><div class="bgfly" role="dialog" aria-label="Board background">
+            <div class="bgh">Board background<button type="button" class="bgx" aria-label="Close board background" onClick="{{ b.closeBg }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+            <div class="bgl">Solid colors</div>
+            <div class="bgg"><sc-for list="{{ b.solids }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+            <div class="bgl">Gradients</div>
+            <div class="bgg"><sc-for list="{{ b.grads }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+            <div class="bgfoot"><button type="button" class="bgrm" disabled="{{ b.noBg }}" onClick="{{ b.clearBg }}">Remove background</button></div>
+          </div></sc-if>
+          <div class="msep"></div>
+          <button type="button" class="mi" role="menuitem" onClick="{{ b.archive }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Archive board</button>
+          <button type="button" class="mi danger" role="menuitem" onClick="{{ b.askDelete }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>Delete board</button>
+          <div class="mfoot"><span class="bav" style="background: {{ b.c }}">{{ b.ini }}</span><span><b style="display: block">Kanban board</b><span style="color: #64748B">{{ b.stages }} stages · {{ b.cards }} cards</span></span></div>
+        </div></sc-if>
+      </div>
+    </sc-for>
+    <div class="bl morewrap">
+      <button type="button" class="nav morebtn {{ moreCls }}" aria-expanded="{{ moreStr }}" onClick="{{ toggleMore }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></button>
+      <sc-if value="{{ moreOpen }}" hint-placeholder-val="{{ false }}"><div class="pop mpop" role="dialog" aria-label="Boards">
+        <div style="display: flex; align-items: center; justify-content: space-between; padding: 14px 14px 10px"><b style="font-size: 16px">Boards</b><button type="button" class="kebab" style="opacity: 1; margin: 0" aria-label="Close" onClick="{{ toggleMore }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        <label class="ms"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search all {{ total }} boards" aria-label="Search all boards" value="{{ q }}" onChange="{{ search }}"></label>
+        <sc-if value="{{ hasQ }}" hint-placeholder-val="{{ false }}">
+          <div class="mres">
+            <sc-for list="{{ results }}" as="r" hint-placeholder-count="5"><a class="mi" href="Board.dc.html"><span class="bav" style="background: {{ r.c }}">{{ r.ini }}</span><span class="bn">{{ r.name }}</span></a></sc-for>
+            <sc-if value="{{ noResults }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 10px 12px; font-size: 13px; color: #64748B">No boards match “{{ q }}”.</p></sc-if>
+            <sc-if value="{{ moreResults }}" hint-placeholder-val="{{ false }}"><p style="margin: 0; padding: 8px 12px; font-size: 12px; color: #64748B">{{ extra }} more — keep typing to narrow down</p></sc-if>
+          </div>
+        </sc-if>
+        <div style="border-top: 1px solid #E2E8F0; padding: 6px"><a class="mi" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>View all boards ({{ total }})</a></div>
+      </div></sc-if>
+    </div>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards and boards" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">LO</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Lena Okafor</b><span style="color: #64748B; font-size: 12px">Workspace Admin</span></span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+        <div>
+          <h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Welcome back, Lena</h1>
+          <p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Wednesday, 2 December · 3 cards are overdue across your boards.</p>
+        </div>
+        <a class="btn btn-p" href="CreateBoard.dc.html"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Create Board</a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(190px, 100%), 1fr)); gap: 16px">
+        <a class="card" href="Boards.dc.html"><div class="kpi-l">Boards</div><div class="kpi-v">6</div></a>
+        <a class="card" href="Board.dc.html"><div class="kpi-l">My open cards</div><div class="kpi-v">9</div></a>
+        <a class="card" href="Board.dc.html" style="border-color: #FECACA"><div class="kpi-l" style="color: #991B1B"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Overdue cards</div><div class="kpi-v">3</div></a>
+        <a class="card" href="Board.dc.html"><div class="kpi-l"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#B91C1C" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>High priority</div><div class="kpi-v">5</div></a>
+      </div>
+
+      <div class="sect">People <span style="font-weight: 500; letter-spacing: 0; text-transform: none; font-size: 12px; padding: 2px 8px; border-radius: 6px; background: #EFF6FF; color: #1D4ED8">Workspace Admin view</span></div>
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr)); gap: 16px; margin-top: -8px">
+        <a class="card" href="People.dc.html"><div class="kpi-l">People</div><div class="kpi-v">14</div></a>
+        <a class="card" href="People.dc.html"><div class="kpi-l"><span style="width: 8px; height: 8px; border-radius: 50%; background: #16A34A"></span>Active</div><div class="kpi-v">12</div></a>
+        <a class="card" href="People.dc.html"><div class="kpi-l"><span style="width: 8px; height: 8px; border-radius: 50%; background: #94A3B8"></span>Inactive</div><div class="kpi-v">2</div></a>
+        <a class="card" href="Invitations.dc.html"><div class="kpi-l"><span style="width: 8px; height: 8px; border-radius: 50%; background: #D97706"></span>Pending invites</div><div class="kpi-v">2</div></a>
+        <a class="card" href="BoardAccess.dc.html"><div class="kpi-l">Unassigned</div><div class="kpi-v">1</div><div style="font-size: 12px; color: #64748B; margin-top: 2px">No board access</div></a>
+        <a class="card" href="#inactive"><div class="kpi-l"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>Inactive 7+ days</div><div class="kpi-v">3</div><div style="font-size: 12px; color: #64748B; margin-top: 2px">Auto signed out</div></a>
+      </div>
+
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(min(340px, 100%), 1fr)); gap: 16px">
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px"><h2 class="h2">Overdue</h2><span style="font-size: 13px; color: #64748B">3 cards</span></div>
+          <a class="row" href="CardDetail.dc.html"><span class="cid">HF-128</span><span style="flex: 1; min-width: 0">Renew customs broker contract</span><span style="font-size: 12px; font-weight: 600; color: #B91C1C">4 days</span></a>
+          <a class="row" href="CardDetail.dc.html"><span class="cid">HF-141</span><span style="flex: 1; min-width: 0">Fix pallet scanner firmware</span><span style="font-size: 12px; font-weight: 600; color: #B91C1C">2 days</span></a>
+          <a class="row" href="CardDetail.dc.html"><span class="cid">HF-150</span><span style="flex: 1; min-width: 0">Q4 carrier rate review</span><span style="font-size: 12px; font-weight: 600; color: #B91C1C">1 day</span></a>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px"><h2 class="h2">High priority</h2><span style="font-size: 13px; color: #64748B">5 open</span></div>
+          <a class="row" href="CardDetail.dc.html"><span class="pri High">High</span><span style="flex: 1; min-width: 0">Port strike contingency routes</span><span class="mini" style="background: #FCE7F3; color: #9D174D">LO</span></a>
+          <a class="row" href="CardDetail.dc.html"><span class="pri High">High</span><span style="flex: 1; min-width: 0">Fix pallet scanner firmware</span><span class="mini" style="background: #DCFCE7; color: #166534">TB</span></a>
+          <a class="row" href="CardDetail.dc.html"><span class="pri High">High</span><span style="flex: 1; min-width: 0">Onboard Atlas Retail account</span><span class="mini" style="background: #E0E7FF; color: #3730A3">MK</span></a>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px"><h2 class="h2">Your boards</h2><a href="Boards.dc.html" style="font-size: 13px; font-weight: 600">View all</a></div>
+          <a class="row" href="Board.dc.html"><span class="bdot" style="background: #2563EB"></span><span style="width: 150px">Q4 Route Planning</span><span class="prog" title="12 of 20 done"><span style="width: 60%"></span></span><span style="font-size: 12px; color: #64748B; width: 44px; text-align: right">12/20</span></a>
+          <a class="row" href="Board.dc.html"><span class="bdot" style="background: #D97706"></span><span style="width: 150px">Warehouse Ops</span><span class="prog" title="8 of 22 done"><span style="width: 36%"></span></span><span style="font-size: 12px; color: #64748B; width: 44px; text-align: right">8/22</span></a>
+          <a class="row" href="Board.dc.html"><span class="bdot" style="background: #7C3AED"></span><span style="width: 150px">Customer Onboarding</span><span class="prog" title="5 of 9 done"><span style="width: 55%"></span></span><span style="font-size: 12px; color: #64748B; width: 44px; text-align: right">5/9</span></a>
+        </section>
+      </div>
+
+      <section class="card" id="inactive">
+        <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 6px">
+          <div><h2 class="h2">Inactive 7+ days</h2><p style="margin: 4px 0 0; font-size: 13px; color: #64748B">Members automatically signed out after 7 days without signing in or using the workspace. Their accounts stay active.</p></div>
+          <a href="People.dc.html" style="font-size: 13px; font-weight: 600">Open People</a>
+        </div>
+        <a class="row" href="People.dc.html"><span class="mini" style="background: #E2E8F0; color: #475569">CW</span><span style="flex: 1; min-width: 0"><b style="font-weight: 600">Carl Webb</b> <span style="color: #64748B; font-size: 13px">· cwebb</span></span><span style="font-size: 13px; color: #475569; width: 170px">Last active 23 Nov</span><span style="font-size: 13px; color: #475569; width: 150px">Signed out 30 Nov</span></a>
+        <a class="row" href="People.dc.html"><span class="mini" style="background: #F1F5F9; color: #334155">SN</span><span style="flex: 1; min-width: 0"><b style="font-weight: 600">Sofia Nunes</b> <span style="color: #64748B; font-size: 13px">· snunes</span></span><span style="font-size: 13px; color: #475569; width: 170px">Last active 24 Nov</span><span style="font-size: 13px; color: #475569; width: 150px">Signed out 1 Dec</span></a>
+        <a class="row" href="People.dc.html"><span class="mini" style="background: #FFE4E6; color: #9F1239">JP</span><span style="flex: 1; min-width: 0"><b style="font-weight: 600">Jae Park</b> <span style="color: #64748B; font-size: 13px">· jpark</span></span><span style="font-size: 13px; color: #475569; width: 170px">Last active 25 Nov</span><span style="font-size: 13px; color: #475569; width: 150px">Signed out 2 Dec</span></a>
+      </section>
+    </main>
+  </div>
+  <sc-if value="{{ deleting }}" hint-placeholder-val="{{ false }}">
+    <div class="overlay">
+      <section role="dialog" aria-modal="true" aria-labelledby="delh" style="width: 100%; max-width: 480px; background: #fff; border-radius: 16px; padding: 26px 28px; display: flex; flex-direction: column; gap: 14px; box-shadow: 0 24px 60px rgba(15,23,42,.3)">
+        <h2 id="delh" style="margin: 0; font-size: 19px; font-weight: 700">Delete “{{ delName }}”?</h2>
+        <p style="margin: 0; font-size: 14px; color: #475569; line-height: 1.6">The board, its cards and comments move to Deleted boards and are removed for good after 30 days. Archive it instead if you might need it again.</p>
+        <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #334155">Type the board name to confirm<input value="{{ delText }}" onChange="{{ typeDel }}" style="height: 42px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 12px; font: 400 14px Inter, sans-serif"></label>
+        <div style="display: flex; justify-content: flex-end; gap: 10px">
+          <button type="button" onClick="{{ cancelDel }}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 1px solid #CBD5E1; background: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Cancel</button>
+          <button type="button" onClick="{{ doDel }}" disabled="{{ delDisabled }}" style="height: 40px; padding: 0 16px; border-radius: 8px; border: 0; background: {{ delBg }}; color: #fff; font: 600 14px Inter, sans-serif; cursor: pointer">Delete board</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{ toast }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"navOpen":{"editor":"boolean","default":false},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  boards() {
+    const base = [
+      ['q4', 'Q4 Route Planning', '#2563EB', 4, 20], ['co', 'Customer Onboarding', '#7C3AED', 3, 9], ['wo', 'Warehouse Ops', '#B45309', 4, 22],
+      ['fm', 'Fleet Maintenance', '#15803D', 3, 15], ['it', 'IT & Systems', '#0E7490', 3, 12], ['cp', 'Compliance 2027', '#BE123C', 3, 7]
+    ];
+    const kinds = ['Lane review', 'Carrier onboarding', 'Depot setup', 'Customer rollout', 'Audit prep', 'Fleet refresh', 'Pricing update', 'Hiring plan'];
+    const areas = ['North', 'South', 'East', 'West', 'Central', 'Coastal', 'Penang', 'Johor', 'Jakarta', 'Bangkok', 'Manila', 'Hanoi', 'Chennai', 'Dubai', 'Sydney'];
+    const cols = ['#2563EB', '#7C3AED', '#B45309', '#15803D', '#0E7490', '#BE123C'];
+    const out = base.map(b => ({ id: b[0], name: b[1], c: b[2], stages: b[3], cards: b[4] }));
+    for (let i = 0; i < 120; i++) out.push({ id: 'g' + i, name: kinds[i % 8] + ' – ' + areas[i % 15], c: cols[i % 6], stages: 3 + (i % 2), cards: 4 + (i * 7) % 30 });
+    return out;
+  }
+  renderVals() {
+    const st = this.state || {};
+    const all = this.boards();
+    const gone = st.gone || {};
+    const colours = st.colours || {};
+    const live = all.filter(b => !gone[b.id]).map(b => ({ ...b, c: colours[b.id] || b.c, ini: b.name.charAt(0) }));
+    const byId = (id) => live.find(b => b.id === id);
+    const starIds = (st.star || ['q4', 'co']).filter(id => byId(id));
+    const recentIds = (st.recent || ['wo', 'fm', 'it', 'cp', 'q4', 'co']).filter(id => byId(id) && starIds.indexOf(id) < 0).slice(0, 4);
+    const toast = (t) => { this.setState({ toast: t }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2400); };
+
+    const BG = [
+      ['s1', 'Grey', '#F1F2F4', '#1D2125'], ['s2', 'Lavender', '#F3F0FF', '#2A2547'], ['s3', 'Blue', '#EAF2FF', '#1C2B41'],
+      ['s4', 'Sky', '#E6F7FD', '#16323A'], ['s5', 'Mint', '#E3FCEF', '#18332A'], ['s6', 'Pink', '#FFEAF5', '#3A1F30'],
+      ['g1', 'Grey gradient', 'linear-gradient(135deg, #F4F5F7, #DFE1E6)', 'linear-gradient(135deg, #22272B, #161A1D)'],
+      ['g2', 'Purple gradient', 'linear-gradient(135deg, #EEE8FF, #C3B5F5)', 'linear-gradient(135deg, #3B2E6B, #1E1838)'],
+      ['g3', 'Blue gradient', 'linear-gradient(135deg, #DCEBFF, #9CC3FF)', 'linear-gradient(135deg, #1F3A66, #0F1D33)'],
+      ['g4', 'Teal gradient', 'linear-gradient(135deg, #DFF5FA, #A7DFEA)', 'linear-gradient(135deg, #1B4450, #0E2228)'],
+      ['g5', 'Green gradient', 'linear-gradient(135deg, #DDF8EA, #8EE0B5)', 'linear-gradient(135deg, #1E4A36, #0E241A)'],
+      ['g6', 'Pink gradient', 'linear-gradient(135deg, #FFE3F1, #F59BC9)', 'linear-gradient(135deg, #5A2442, #2A1020)']
+    ].map(([id, name, light, darkV]) => ({ id, name, light, dark: darkV }));
+    // menu fields for the background flyout; cur = selected id or null, set(id|null), dark = theme
+    const bgFields = (open, cur, set, close, dark) => {
+      const sw = (x) => ({ name: x.name, v: dark ? x.dark : x.light, sel: cur === x.id, on: cur === x.id ? 'true' : 'false', cls: (cur === x.id ? 'on ' : '') + (dark ? 'dk' : ''), pick: () => set(x.id) });
+      return { navOpen: !!this.props.navOpen,
+        bgOpen: open, bgCls: open ? 'open' : '', bgStr: open ? 'true' : 'false',
+        toggleBg: () => open ? close() : this.setState({ bgFly: true }), closeBg: close,
+        solids: BG.filter(x => x.id[0] === 's').map(sw), grads: BG.filter(x => x.id[0] === 'g').map(sw),
+        noBg: !cur, clearBg: () => set(null)
+      };
+    };
+    const bgs = st.bgs || {};
+    const row = (b) => {
+      const isStar = starIds.indexOf(b.id) >= 0;
+      const open = st.menu === b.id;
+      return { navOpen: !!this.props.navOpen,
+        ...b, open, openCls: open ? 'open' : '', openStr: open ? 'true' : 'false',
+        toggle: () => this.setState({ menu: open ? null : b.id, more: false, bgFly: false }),
+        ...bgFields(open && !!st.bgFly, bgs[b.id] || null, (id) => { this.setState({ bgs: { ...bgs, [b.id]: id } }); toast(id ? b.name + ' background set' : b.name + ' background removed'); }, () => this.setState({ bgFly: false }), false),
+        starLabel: isStar ? 'Remove from starred' : 'Add to starred', starFill: isStar ? '#EAB308' : 'none',
+        star: () => { this.setState({ menu: null, star: isStar ? starIds.filter(x => x !== b.id) : starIds.concat([b.id]) }); toast(isStar ? b.name + ' removed from starred' : b.name + ' starred'); },
+        archive: () => { this.setState({ menu: null, gone: { ...gone, [b.id]: 'archived' } }); toast(b.name + ' archived — find it under Your Boards › Archived'); },
+        askDelete: () => this.setState({ menu: null, del: b.id, delText: '' })
+      };
+    };
+    const q = (st.q || '').trim().toLowerCase();
+    const matches = q ? live.filter(b => b.name.toLowerCase().indexOf(q) >= 0) : [];
+    const delB = st.del ? byId(st.del) : null;
+    const delOk = !!delB && (st.delText || '').trim().toLowerCase() === delB.name.toLowerCase();
+    return { navOpen: !!this.props.navOpen,
+      starred: starIds.map(id => row(byId(id))), noStar: starIds.length === 0,
+      recent: recentIds.map(id => row(byId(id))),
+      total: live.length,
+      moreOpen: !!st.more, moreCls: st.more ? 'open' : '', moreStr: st.more ? 'true' : 'false',
+      toggleMore: () => this.setState({ more: !st.more, menu: null, q: '' }),
+      q: st.q || '', search: (e) => this.setState({ q: e.target.value }),
+      hasQ: !!q, results: matches.slice(0, 8), noResults: !!q && matches.length === 0,
+      moreResults: matches.length > 8, extra: matches.length - 8,
+      deleting: !!delB, delName: delB ? delB.name : '', delText: st.delText || '',
+      typeDel: (e) => this.setState({ delText: e.target.value }),
+      cancelDel: () => this.setState({ del: null }),
+      delDisabled: !delOk, delBg: delOk ? '#DC2626' : '#FCA5A5',
+      doDel: () => { if (!delOk) return; this.setState({ del: null, gone: { ...gone, [delB.id]: 'deleted' } }); toast(delB.name + ' deleted — restorable for 30 days'); },
+      hasToast: !!st.toast, toast: st.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

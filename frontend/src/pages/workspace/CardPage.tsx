@@ -1,0 +1,233 @@
+import { useId, useState } from 'react'
+import { Navigate, useNavigate, useParams } from 'react-router'
+import { Button } from '../../components/Button'
+import { CardComments } from '../../components/CardComments'
+import { CardFields } from '../../components/CardFields'
+import { CardSteps } from '../../components/CardSteps'
+import { LargeDialog } from '../../components/LargeDialog'
+import { CloseIcon } from '../../components/icons'
+import { RichText } from '../../components/RichText'
+import { RichTextEditor } from '../../components/RichTextEditor'
+import { formatTime } from '../../dates'
+import { useBoards, type Board } from '../../hooks/useBoards'
+import { useCard } from '../../hooks/useCard'
+import type { Card } from '../../hooks/useKanban'
+import { usePeople, type Member } from '../../hooks/usePeople'
+import { useTenant } from '../../hooks/useTenant'
+import { paths } from '../../paths'
+import { isEmptyContent, type RichContent } from '../../richContent'
+import { cardPage as text } from '../../text/cardPage'
+
+/** An open card, in a popup over its board. */
+export function CardPage() {
+  const { tenantId } = useTenant()
+  const { boardId = '', cardId = '' } = useParams()
+  const { boards, archived } = useBoards()
+  const { card } = useCard(boardId, cardId)
+  const board = [...boards, ...archived].find((item) => item.id === boardId)
+
+  if (!board || !card) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
+  return <CardPopup key={card.id} board={board} card={card} />
+}
+
+function CardPopup({ board, card }: { board: Board; card: Card }) {
+  const navigate = useNavigate()
+  const { tenantId } = useTenant()
+  const { getBoardPeople } = usePeople()
+  const { details } = useCard(board.id, card.id)
+  const [tab, setTab] = useState<'comments' | 'activity'>('comments')
+  const titleId = useId()
+  const isReadOnly = board.status === 'archived'
+  const people = getBoardPeople(board.memberIds)
+  const close = () => navigate(paths.workspaceBoard(tenantId, board.id))
+  const tabs = [
+    { id: 'comments', label: text.comments(details.comments.filter((comment) => !comment.isDeleted).length) },
+    { id: 'activity', label: text.activity },
+  ] as const
+
+  return (
+    <LargeDialog labelledBy={titleId} onClose={close}>
+      <title>{card.title}</title>
+      <div className="flex flex-none items-center gap-2.5 px-4 py-3 max-tablet:border-b max-tablet:border-card-border tablet:px-8 tablet:pt-5 tablet:pb-2">
+        <span className="rounded-[6px] bg-page-tint px-2 py-[3px] font-[family-name:ui-monospace,Menlo,monospace] text-13 whitespace-nowrap text-body">
+          {card.id}
+        </span>
+        <span className="min-w-0 flex-1 truncate text-13 text-muted">{board.name}</span>
+        <button
+          type="button"
+          aria-label={text.close}
+          onClick={close}
+          className="grid size-9 flex-none place-items-center rounded-control text-body hover:bg-page-tint hover:text-text pointer-coarse:size-11"
+        >
+          <CloseIcon size={20} />
+        </button>
+      </div>
+      {/* One scrolling page on phones. On larger screens the two columns scroll separately. */}
+      <div className="relative min-h-0 flex-1 overscroll-contain max-tablet:overflow-y-auto">
+        <div className="flex flex-col max-tablet:min-h-full tablet:h-full tablet:flex-row">
+          <div className="flex min-w-0 flex-1 flex-col gap-[22px] px-4 py-[18px] tablet:relative tablet:overflow-y-auto tablet:px-8 tablet:pt-3 tablet:pb-6">
+            <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
+            <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
+            <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
+            <div>
+              <div className="flex gap-[18px] border-b border-border">
+                {tabs.map(({ id, label }) => (
+                  <button
+                    key={id}
+                    type="button"
+                    aria-pressed={id === tab}
+                    onClick={() => setTab(id)}
+                    className={`h-[38px] border-b-2 px-0.5 text-14 font-semibold pointer-coarse:h-11 ${
+                      id === tab ? 'border-primary text-text' : 'border-transparent text-muted'
+                    }`}
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              {tab === 'comments' ? (
+                <CardComments boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
+              ) : (
+                <ul className="pt-3">
+                  {details.activity.map((entry, index) => (
+                    <li key={details.activity.length - index} className="py-1.5 text-13 wrap-anywhere text-body">
+                      <b className="text-text">{entry.who}</b> {entry.action}{' '}
+                      {entry.result && <b className="text-text">{entry.result}</b>} · {formatTime(entry.time)}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+          <CardFields
+            boardId={board.id}
+            reminderDays={board.reminderDays}
+            card={card}
+            people={people}
+            isReadOnly={isReadOnly}
+          />
+        </div>
+      </div>
+    </LargeDialog>
+  )
+}
+
+interface TitleProps {
+  boardId: string
+  card: Card
+  titleId: string
+  isReadOnly: boolean
+}
+
+function Title({ boardId, card, titleId, isReadOnly }: TitleProps) {
+  const { update } = useCard(boardId, card.id)
+  const [draft, setDraft] = useState<string>()
+
+  function save() {
+    const title = draft?.trim()
+    if (title && title !== card.title) update({ title }, text.actions.title, title)
+    setDraft(undefined)
+  }
+
+  if (draft !== undefined) {
+    return (
+      <textarea
+        autoFocus
+        rows={2}
+        maxLength={200}
+        aria-label={text.title}
+        value={draft}
+        onChange={(event) => setDraft(event.target.value)}
+        onBlur={save}
+        onKeyDown={(event) => {
+          if (event.key !== 'Enter') return
+          event.preventDefault()
+          save()
+        }}
+        className="-mx-2 w-[calc(100%+16px)] resize-none rounded-control border border-input-border bg-surface px-2 py-1 text-20 leading-[1.3] font-bold tablet:text-22"
+      />
+    )
+  }
+
+  return (
+    <h2 id={titleId} className="text-20 leading-[1.3] font-bold wrap-anywhere tablet:text-22">
+      {isReadOnly ? (
+        card.title
+      ) : (
+        <button
+          type="button"
+          data-tooltip={text.editTitle}
+          onClick={() => setDraft(card.title)}
+          className="-mx-2 cursor-text rounded-control px-2 py-1 text-left hover:bg-inset"
+        >
+          {card.title}
+        </button>
+      )}
+    </h2>
+  )
+}
+
+interface DescriptionProps {
+  boardId: string
+  cardId: string
+  people: readonly Member[]
+  isReadOnly: boolean
+}
+
+function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) {
+  const { details, setDescription } = useCard(boardId, cardId)
+  const [draft, setDraft] = useState<RichContent>()
+  const { description } = details
+  const hasDescription = !isEmptyContent(description)
+
+  function save() {
+    if (draft) setDescription(draft)
+    setDraft(undefined)
+  }
+
+  return (
+    <div>
+      <div className="mb-2 flex items-center justify-between text-12 font-bold tracking-[.06em] text-muted uppercase">
+        {text.description}
+      </div>
+      {draft !== undefined ? (
+        <>
+          <RichTextEditor
+            shouldFocus
+            label={text.description}
+            initialContent={description}
+            people={people}
+            heightClass="min-h-32"
+            onChange={setDraft}
+            onSubmit={save}
+          />
+          <div className="mt-2 flex justify-end gap-2">
+            <Button variant="secondary" size="xs" onClick={() => setDraft(undefined)}>
+              {text.cancel}
+            </Button>
+            <Button size="xs" onClick={save}>
+              {text.save}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <>
+          {hasDescription && (
+            <div className="text-14 leading-[1.65] wrap-anywhere text-label">
+              <RichText content={description} />
+            </div>
+          )}
+          {!isReadOnly && (
+            <button
+              type="button"
+              onClick={() => setDraft(description)}
+              className="mt-1.5 text-13 font-semibold text-primary hover:text-primary-hover pointer-coarse:min-h-10"
+            >
+              {hasDescription ? text.editDescription : text.noDescription}
+            </button>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

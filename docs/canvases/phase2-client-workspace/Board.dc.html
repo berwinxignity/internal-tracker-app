@@ -1,0 +1,817 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Q4 Route Planning board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;position:relative}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 28px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 220px;max-width:360px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:38px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font:600 13px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{background:#F8FAFC;color:#0F172A}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;font:500 13px Inter,sans-serif;color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.cols{display:flex;gap:16px;padding:4px 28px 28px;overflow-x:auto;align-items:flex-start;flex:1}
+.col{flex:0 0 290px;background:#EEF1F5;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:560px;border:2px solid transparent;transition:border-color .1s,background .1s}
+.col.hot{border-color:#2563EB;background:#E6EEFB}
+.colh{display:flex;align-items:center;gap:8px;padding:2px 4px 4px;font-size:14px;font-weight:700}
+.cnt{font-size:12px;font-weight:600;color:#475569;background:#fff;border-radius:999px;padding:1px 8px}
+.k{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;cursor:grab;box-shadow:0 1px 2px rgba(15,23,42,.04)}
+.k{transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .18s ease}
+.k:hover{border-color:#93C5FD;transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.10)}
+.k:active{cursor:grabbing}
+.k.drag{opacity:.5;border:2px dashed #93C5FD;background:#F8FAFF;box-shadow:none;transform:scale(.97)}
+.k.land{animation:land .6s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes land{0%{transform:translateY(-20px) scale(1.06) rotate(2.5deg);box-shadow:0 22px 40px rgba(15,23,42,.25);border-color:#2563EB}55%{transform:translateY(4px) scale(.985) rotate(-.5deg);box-shadow:0 4px 10px rgba(15,23,42,.10)}80%{transform:translateY(-1px) scale(1.005)}100%{transform:none;box-shadow:0 1px 2px rgba(15,23,42,.04)}}
+.slot{height:104px;border:2px dashed #2563EB;border-radius:10px;background:rgba(37,99,235,.07);display:grid;place-items:center;font-size:12px;font-weight:600;color:#1D4ED8;animation:slotIn .2s ease-out}
+@keyframes slotIn{from{height:0;opacity:0}to{height:104px;opacity:1}}
+@media (prefers-reduced-motion: reduce){.k,.k:hover{transition:none;transform:none}.k.land,.slot{animation:none}}
+.k.done .kt{color:#64748B;text-decoration:line-through}
+.kt{font-size:14px;font-weight:600;color:#0F172A;line-height:1.4}
+.kt:hover{color:#1D4ED8}
+.cid{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#64748B}
+.lab{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pri{display:inline-flex;align-items:center;gap:4px;font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.High{background:#FEE2E2;color:#991B1B}.Medium{background:#FEF3C7;color:#92400E}.Low{background:#E2E8F0;color:#334155}
+.due{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#475569}
+.due.late{color:#B91C1C;font-weight:600}
+.due.ok{color:#166534}
+.mini{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;border:2px solid #fff;margin-left:-6px}
+.mv{width:26px;height:26px;border-radius:6px;border:1px solid transparent;background:none;color:#64748B;cursor:pointer;display:grid;place-items:center}
+.mv:hover{border-color:#E2E8F0;color:#0F172A}
+.add{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;border:0;background:none;font:500 13px Inter,sans-serif;color:#475569;cursor:pointer;text-align:left}
+.add:hover{background:#E2E8F0;color:#0F172A}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center;box-shadow:0 12px 30px rgba(15,23,42,.25)}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+/* stage header: collapse and "…" menu (v1.12) */
+.col{position:relative}
+.hb{width:28px;height:28px;border-radius:7px;border:1px solid transparent;background:none;color:#475569;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.hb:hover{background:#E2E8F0;color:#0F172A}
+.hb[aria-expanded="true"]{border-color:#2563EB;color:#2563EB;background:#fff}
+.shade{position:fixed;inset:0;z-index:10}
+.smenu{position:absolute;top:46px;right:10px;z-index:20;min-width:230px;background:#fff;border:1px solid #E2E8F0;border-radius:10px;box-shadow:0 12px 30px rgba(15,23,42,.16);padding:6px 0;font-weight:400}
+.smenu button{display:flex;align-items:center;gap:12px;width:100%;padding:10px 16px;border:0;background:none;font:500 14px Inter,sans-serif;color:#0F172A;cursor:pointer;text-align:left}
+.smenu button:hover{background:#F1F5F9}
+.smenu button.danger{color:#B91C1C}
+.smenu button:disabled{color:#94A3B8;cursor:not-allowed;background:none}
+.smenu hr{border:0;border-top:1px solid #E5E7EB;margin:6px 0}
+.smenu .hint{font-size:12px;color:#64748B;padding:0 16px 8px 44px;margin-top:-6px}
+.col.shut{flex:0 0 54px;padding:10px 0;align-items:center;gap:12px}
+.vname{writing-mode:vertical-rl;font-size:14px;font-weight:700;white-space:nowrap;color:#0F172A}
+.mshade{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:30}
+.modal{position:absolute;top:180px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 32px));background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);z-index:31;padding:22px}
+.btn-d{background:#DC2626;color:#fff}.btn-d:hover{background:#B91C1C;color:#fff}
+/* full-screen board mode (Shift+Z / Esc) and keyboard shortcuts (v1.13) */
+.app{outline:none}
+.side{max-width:320px;transition:flex-basis .3s ease,max-width .3s ease,padding .3s ease,opacity .2s ease}
+.top{max-height:240px;transition:max-height .3s ease,padding .3s ease,opacity .2s ease}
+.tbtn{width:36px;height:36px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#334155;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.tbtn:hover{background:#F8FAFC;color:#0F172A}
+.tbtn[aria-pressed="true"]{border-color:#2563EB;color:#1D4ED8;background:#EFF6FF}
+.app.fs{height:100dvh;min-height:0;flex-wrap:nowrap;overflow:hidden}
+.app.fs .side{flex-basis:0;max-width:0;padding-left:0;padding-right:0;opacity:0;overflow:hidden;border-right-width:0}
+.app.fs .top{max-height:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;border-bottom-width:0}
+.app.fs .main{height:100dvh}
+.app.fs .cols{align-items:stretch;min-height:0;padding-bottom:16px;animation:fsIn .3s ease}
+.app.fs .col{min-height:0;overflow-y:auto}
+.app.fs .colh{position:sticky;top:-12px;z-index:5;background:#EEF1F5;margin-top:-12px;padding-top:12px}
+.app.fs .col.hot .colh{background:#E6EEFB}
+@keyframes fsIn{from{opacity:.55;transform:scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.side,.top{transition:none}.app.fs .cols{animation:none}}
+.kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border:1px solid #CBD5E1;border-bottom-width:2px;border-radius:6px;background:#F8FAFC;font:600 12px Inter,sans-serif;color:#0F172A}
+.krow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;color:#334155;border-bottom:1px solid #F1F5F9}
+/* board "…" actions menu (v1.14), same as the sidebar board menu */
+.bmwrap{position:relative}
+.bmwrap .btn[aria-expanded="true"]{border-color:#2563EB;color:#2563EB}
+.pop{position:absolute;z-index:40;width:300px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18);padding:6px;white-space:normal;color:#0F172A}
+.bmpop{right:0;top:calc(100% + 8px)}
+.bmpop .bgfly{left:auto;right:calc(100% + 10px);top:96px}
+.mi{display:flex;align-items:center;gap:12px;width:100%;padding:10px 12px;border:0;border-radius:8px;background:none;font:500 14px Inter,sans-serif;color:#0F172A;text-align:left;cursor:pointer}
+.mi:hover{background:#F1F5F9;color:#0F172A}
+.mi.danger{color:#B91C1C}
+.mi.danger:hover{background:#FEF2F2}
+.mi svg{width:18px;height:18px;flex:none}
+.msep{height:1px;background:#E2E8F0;margin:6px 0}
+.mfoot{display:flex;gap:10px;align-items:center;margin:6px -6px -6px;padding:12px 14px;background:#F8FAFC;border-top:1px solid #E2E8F0;border-radius:0 0 12px 12px;font-size:13px}
+/* board background flyout (v1.14) */
+.mi.sub{position:relative}
+.mi.sub.open{background:#EFF6FF;color:#1D4ED8;box-shadow:inset 3px 0 0 #2563EB}
+.bgfly{position:absolute;left:calc(100% + 10px);top:52px;z-index:45;width:372px;background:#fff;border:1px solid #E2E8F0;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18);padding:16px 18px 0;color:#0F172A;white-space:normal;text-align:left;font-weight:400}
+.bgh{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;font-size:16px;font-weight:700}
+.bgx{width:30px;height:30px;border:0;border-radius:6px;background:none;color:#475569;cursor:pointer;display:grid;place-items:center;padding:0}
+.bgx:hover{background:#F1F5F9;color:#0F172A}
+.bgl{font-size:13px;font-weight:600;color:#334155;margin:4px 0 8px}
+.bgg{display:grid;grid-template-columns:repeat(6, minmax(0, 1fr));gap:10px;margin-bottom:14px}
+.bgs{height:42px;border-radius:8px;border:1px solid rgba(15,23,42,.12);cursor:pointer;padding:0;display:grid;place-items:center;color:#0F172A}
+.bgs:hover{box-shadow:0 0 0 2px #93C5FD}
+.bgs.on{box-shadow:0 0 0 2px #2563EB}
+.bgs.dk{color:#fff}
+.bgfoot{margin:0 -18px;border-top:1px solid #E2E8F0;padding:6px}
+.bgrm{width:100%;height:40px;border:0;border-radius:8px;background:none;font:500 14px Inter,sans-serif;color:#0F172A;cursor:pointer}
+.bgrm:hover{background:#F1F5F9}
+.bgrm:disabled{color:#94A3B8;cursor:default;background:none}
+@media (max-width: 760px){.bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}.bgfoot{margin:0 -12px}}
+/* board background on the Kanban canvas: frosted-glass stages (v1.14) */
+.main{transition:background-color .3s ease}
+.main.hasbg .col{background:rgba(255,255,255,.58);-webkit-backdrop-filter:blur(12px) saturate(1.2);backdrop-filter:blur(12px) saturate(1.2);border-color:rgba(255,255,255,.7);box-shadow:0 1px 3px rgba(15,23,42,.06)}
+.main.hasbg .col.hot{background:rgba(219,234,254,.78);border-color:#2563EB}
+.app.fs .main.hasbg .colh{background:inherit;-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)}
+/* dark theme (Profile & Settings › Appearance; preview with the theme tweak) */
+.app.dark{background:#0B1220;color:#E2E8F0}
+.app.dark .side,.app.dark .top{background:#111827;border-color:#1F2937}
+.app.dark .wsb{border-color:#1F2937}
+.app.dark .nav{color:#CBD5E1}.app.dark .nav:hover{background:#1F2937;color:#fff}.app.dark .nav.on{background:#1E3A8A;color:#DBEAFE}
+.app.dark .sec{color:#94A3B8}
+.app.dark h1,.app.dark .colh,.app.dark .vname{color:#F1F5F9}
+.app.dark .btn-s,.app.dark .tbtn,.app.dark .icon-btn,.app.dark .chip,.app.dark .search{background:#1F2937;border-color:#334155;color:#E2E8F0}
+.app.dark .search input{color:#F1F5F9}
+.app.dark .chip.on{background:#2563EB;border-color:#2563EB;color:#fff}
+.app.dark .col{background:#1E293B}
+.app.dark .col.hot{background:#1E3A5F}
+.app.dark.fs .colh{background:#1E293B}
+.app.dark .cnt{background:#334155;color:#E2E8F0}
+.app.dark .add{color:#CBD5E1}.app.dark .add:hover{background:#334155;color:#fff}
+.app.dark .hb{color:#CBD5E1}.app.dark .hb:hover{background:#334155;color:#fff}
+.app.dark .main.hasbg .col{background:rgba(15,23,42,.5);border-color:rgba(255,255,255,.08)}
+.app.dark .main.hasbg .col.hot{background:rgba(30,58,138,.6);border-color:#3B82F6}
+.app.dark.fs .main.hasbg .colh{background:inherit}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+.col.shut{flex-basis:54px}
+.smenu{left:10px;right:10px;min-width:0}
+.top{max-height:none}
+.app.fs .side,.app.fs .top{display:none}
+.bmpop{width:min(300px,calc(100vw - 32px))}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+/* responsive v1.15: board header and toolbar */
+@media (max-width: 1023px){
+div[style*="padding: 16px 28px 12px"]{padding:12px 24px 10px!important}
+div[style*="padding: 16px 28px 12px"] > span[style*="font-size: 13px"]{display:none}
+.cols{padding-left:24px;padding-right:24px}
+}
+@media (max-width: 760px){
+.top > div[style*="min-width: 2"]{min-width:0!important;flex:1 1 0!important}
+.top > div[style="display: flex; align-items: center"]{display:none}
+.top a.btn.btn-s{font-size:0;gap:0;width:40px;padding:0;justify-content:center}
+.top h1{font-size:18px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+div[style*="padding: 16px 28px 12px"]{padding:10px 16px 8px!important}
+div[style*="padding: 16px 28px 12px"] > .search{flex:1 1 100%;max-width:none}
+.cols{padding:4px 16px 20px}
+.col{min-height:420px}
+}
+/* v1.16: About this board, Bulk add, on-leave notice, reminder rule */
+.btn-p{background:#2563EB;color:#fff;border-color:#2563EB}.btn-p:hover{background:#1D4ED8;color:#fff}
+.leavebar{display:flex;align-items:center;gap:10px;margin:0 28px 12px;padding:9px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:13px;color:#78350F;line-height:1.45}
+.leavebar b{color:#451A03}
+.lnk2{border:0;background:none;padding:4px 6px;border-radius:6px;font:600 13px Inter,sans-serif;color:#92400E;cursor:pointer;flex:none}
+.lnk2:hover{background:#FEF3C7}
+.mini.away{position:relative}
+.mini.away::after{content:"";position:absolute;right:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;background:#F59E0B;border:2px solid #fff}
+.away{font-size:11px;font-weight:600;color:#92400E;background:#FEF3C7;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.addrow{display:flex;gap:2px}
+.addrow .add:first-child{flex:1}
+.addrow .add + .add{flex:none;color:#64748B}
+.modal.wide{top:56px;width:min(640px,calc(100% - 32px));max-height:calc(100% - 96px);overflow-y:auto}
+.bsub{margin:4px 0 16px;font-size:14px;color:#475569;line-height:1.55}
+.blbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 8px}
+.blbl span{font-weight:400;color:#64748B}
+.binput{width:100%;height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.binput:focus{outline:2px solid #93C5FD;outline-offset:0;border-color:#2563EB}
+textarea.binput{height:auto;min-height:44px;padding:9px 12px;resize:vertical;line-height:1.45}
+.brows{display:flex;flex-direction:column;gap:10px}
+.brow{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC}
+.bn{flex:none;width:26px;height:26px;border-radius:50%;background:#E2E8F0;color:#334155;font:700 12px/1 Inter,sans-serif;display:grid;place-items:center;margin-top:7px}
+.bfields{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.bprev{font-size:12px;color:#64748B}
+.bprev b{color:#0F172A;font-weight:600}
+.bfoot{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:18px;padding-top:16px;border-top:1px solid #E2E8F0;flex-wrap:wrap}
+.bfoot .bcount{margin-right:auto;font-size:13px;color:#475569}
+.ashade{position:fixed;inset:0;z-index:59;background:rgba(15,23,42,.35)}
+.apanel{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(460px,100%);background:#fff;box-shadow:-20px 0 50px rgba(15,23,42,.2);display:flex;flex-direction:column;animation:apIn .25s ease;color:#0F172A}
+@keyframes apIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.apanel{animation:none}}
+.ahead{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #E5E7EB}
+.ahead h2{margin:0;font-size:17px;font-weight:700}
+.abody{flex:1;overflow-y:auto;padding:8px 22px 20px}
+.abody h3{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748B}
+.abody p{margin:0;font-size:14px;line-height:1.6;color:#1E293B}
+.abody ul{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:#1E293B}
+.abody li{margin-bottom:4px}
+.alink{display:flex;gap:10px;align-items:center;padding:9px 10px;margin:0 -10px;border-radius:8px;color:#0F172A}
+.alink:hover{background:#F1F5F9;color:#0F172A}
+.alink svg{flex:none;color:#2563EB}
+.alink b{display:block;font-size:14px;font-weight:600}
+.alink span span{font-size:12px;color:#64748B}
+.afoot{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:14px 18px;border-top:1px solid #E5E7EB;font-size:12px;color:#64748B;flex-wrap:wrap}
+.lkrow{display:flex;gap:8px;margin-bottom:8px}
+.lkrow .binput{flex:1;min-width:0}
+.abtn svg{flex:none}
+.modal.wide .bfoot{position:sticky;bottom:-22px;margin-bottom:-22px;padding-bottom:18px;background:#fff;z-index:2}
+@media (max-width: 1023px){.top .hbtn{font-size:0;gap:0;width:40px;padding:0}.leavebar{margin:0 24px 12px}.top .hstack{display:none!important}}
+@media (max-width: 760px){.top nav[aria-label="Breadcrumb"]{display:none}.tbtn{display:none}}
+@media (max-width: 760px){.top .hide-ph{display:none}.top .abtn{font-size:0;gap:0;width:40px;padding:0}.leavebar{margin:0 16px 10px;align-items:flex-start}.brow{padding:10px 8px;gap:8px}.modal.wide{top:12px;max-height:calc(100% - 24px)}}
+</style>
+</helmet>
+<div class="app {{ appCls }}" tabIndex="-1" onKeyDown="{{ onKey }}">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl on" href="Board.dc.html"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main {{ mainCls }}" style="background: {{ mainBg }}">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <div style="flex: 1; min-width: 260px">
+        <nav aria-label="Breadcrumb" style="font-size: 12px; color: #64748B"><a href="Boards.dc.html">Your Boards</a> / Q4 Route Planning</nav>
+        <h1 style="margin: 2px 0 0; font-size: 20px; font-weight: 700">Q4 Route Planning</h1>
+      </div>
+      <div class="hstack" style="display: flex; align-items: center"><span class="mini" style="width: 30px; height: 30px; font-size: 10px; margin-left: 0; background: #FCE7F3; color: #9D174D">LO</span><span class="mini away" title="Tom Briggs · not available 1–10 Dec" style="width: 30px; height: 30px; font-size: 10px; background: #DCFCE7; color: #166534">TB</span><span class="mini" style="width: 30px; height: 30px; font-size: 10px; background: #E0E7FF; color: #3730A3">MK</span><span class="mini" style="width: 30px; height: 30px; font-size: 10px; background: #F1F5F9; color: #334155">+3</span></div>
+      <button type="button" class="btn btn-s hbtn abtn hide-ph" aria-label="About this board" title="About this board" onClick="{{ openAbout }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>About</button>
+      <a class="btn btn-s hbtn hide-ph" href="BoardAnalytics.dc.html" aria-label="Board analytics" title="Board analytics"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Analytics</a>
+      <a class="btn btn-s hbtn hide-ph" href="BoardAccess.dc.html" aria-label="Manage access" title="Manage access"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/></svg>Manage access</a>
+      <div class="bmwrap">
+        <button type="button" class="btn btn-s" aria-label="Board actions" aria-haspopup="menu" aria-expanded="{{ bmStr }}" onClick="{{ toggleBm }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+        <sc-if value="{{ bmOpen }}" hint-placeholder-val="{{ false }}">
+          <div class="shade" onClick="{{ closeBm }}"></div>
+          <sc-for list="{{ boardMenu }}" as="b" hint-placeholder-count="1">
+          <div class="pop bmpop" role="menu" aria-label="Board actions">
+            <button type="button" class="mi" role="menuitem" onClick="{{ b.star }}"><svg viewBox="0 0 24 24" fill="{{ b.starFill }}" stroke="#CA8A04" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3 6.4 20.2l1.1-6.2L3 9.6l6.2-.9z"/></svg>{{ b.starLabel }}</button>
+            <div class="msep"></div>
+            <a class="mi" role="menuitem" href="BoardAccess.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20c.8-3.5 3.6-5.5 7-5.5s6.2 2 7 5.5"/></svg>Add people</a>
+            <button type="button" class="mi" role="menuitem" onClick="{{ b.about }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>About this board</button>
+            <a class="mi" role="menuitem" href="BoardAnalytics.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>Board analytics</a>
+            <button type="button" class="mi" role="menuitem" onClick="{{ b.remind }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Reminder rule<span style="margin-left: auto; font-size: 12px; color: #64748B">{{ b.ruleTxt }}</span></button>
+            <button type="button" class="mi sub {{ b.bgCls }}" role="menuitem" aria-haspopup="dialog" aria-expanded="{{ b.bgStr }}" onClick="{{ b.toggleBg }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 11l7-7 8 8-7 7a2 2 0 01-2.8 0L5 13.8a2 2 0 010-2.8z"/><path d="M8 3l3 3M5 12h15"/><path d="M20.5 15.5s1.5 2 1.5 3a1.5 1.5 0 01-3 0c0-1 1.5-3 1.5-3z"/></svg>Set board background<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></button>
+            <sc-if value="{{ b.bgOpen }}" hint-placeholder-val="{{ false }}"><div class="bgfly" role="dialog" aria-label="Board background">
+              <div class="bgh">Board background<button type="button" class="bgx" aria-label="Close board background" onClick="{{ b.closeBg }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              <div class="bgl">Solid colors</div>
+              <div class="bgg"><sc-for list="{{ b.solids }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+              <div class="bgl">Gradients</div>
+              <div class="bgg"><sc-for list="{{ b.grads }}" as="w" hint-placeholder-count="6"><button type="button" class="bgs {{ w.cls }}" style="background: {{ w.v }}" aria-label="{{ w.name }}" aria-pressed="{{ w.on }}" title="{{ w.name }}" onClick="{{ w.pick }}"><sc-if value="{{ w.sel }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></sc-if></button></sc-for></div>
+              <div class="bgfoot"><button type="button" class="bgrm" disabled="{{ b.noBg }}" onClick="{{ b.clearBg }}">Remove background</button></div>
+            </div></sc-if>
+            <div class="msep"></div>
+            <button type="button" class="mi" role="menuitem" onClick="{{ b.archive }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="5" rx="1"/><path d="M5 9v10h14V9M10 13h4"/></svg>Archive board</button>
+            <button type="button" class="mi danger" role="menuitem" onClick="{{ b.askDelete }}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>Delete board</button>
+            <div class="mfoot"><span class="bav" style="background: #2563EB">Q</span><span><b style="display: block">Kanban board</b><span style="color: #64748B">{{ b.stages }} stages · {{ b.cards }} cards</span></span></div>
+          </div>
+          </sc-for>
+        </sc-if>
+      </div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a href="Settings.dc.html" aria-label="Profile"><span class="avatar">LO</span></a>
+    </header>
+
+    <div style="display: flex; gap: 10px; align-items: center; padding: 16px 28px 12px; flex-wrap: wrap">
+      <sc-if value="{{ fs }}" hint-placeholder-val="{{ false }}"><h1 style="margin: 0 8px 0 0; font-size: 18px; font-weight: 700">Q4 Route Planning</h1></sc-if>
+      <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards" aria-label="Search cards"></label>
+      <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3">
+        <button type="button" class="chip {{ f.cls }}" aria-pressed="{{ f.on }}" onClick="{{ f.toggle }}">{{ f.label }}</button>
+      </sc-for>
+      <sc-if value="{{ anyFilter }}" hint-placeholder-val="{{ false }}"><button type="button" class="chip" style="border: 0; color: #2563EB" onClick="{{ clear }}">Clear filters</button></sc-if>
+      <span style="flex: 1"></span>
+      <span style="font-size: 13px; color: #64748B">Drag cards between stages · press <span class="kbd" style="height: 20px; min-width: 20px; padding: 0 5px">?</span> for shortcuts</span>
+      <button type="button" class="tbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick="{{ openKeys }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+      <button type="button" class="tbtn" aria-label="{{ fsLabel }}" aria-pressed="{{ fsOn }}" title="{{ fsTitle }}" onClick="{{ toggleFs }}">
+        <sc-if value="{{ notFs }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></sc-if>
+        <sc-if value="{{ fs }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></sc-if>
+      </button>
+    </div>
+
+        <sc-if value="{{ leaveBar }}" hint-placeholder-val="{{ true }}"><div class="leavebar" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span style="flex: 1; min-width: 0"><b>Tom Briggs is not available from 1 Dec to 10 Dec.</b> His open cards on this board were handed over to Mei Kwan.</span><button type="button" class="lnk2" onClick="{{ hideLeave }}">Dismiss</button></div></sc-if>
+    <div class="cols">
+      <sc-for list="{{ cols }}" as="col" hint-placeholder-count="4">
+        <sc-if value="{{ col.shut }}" hint-placeholder-val="{{ false }}">
+          <section class="col shut {{ col.hot }}" aria-label="{{ col.name }} stage, collapsed, {{ col.count }} cards" onDragOver="{{ col.over }}" onDrop="{{ col.drop }}">
+            <button type="button" class="hb" aria-label="Expand {{ col.name }} stage" title="Expand stage" onClick="{{ col.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button>
+            <span class="vname">{{ col.name }}</span>
+            <span class="cnt">{{ col.count }}</span>
+          </section>
+        </sc-if>
+        <sc-if value="{{ col.open }}" hint-placeholder-val="{{ true }}">
+        <section class="col {{ col.hot }}" aria-label="{{ col.name }} stage" onDragOver="{{ col.over }}" onDragLeave="{{ col.leave }}" onDrop="{{ col.drop }}">
+          <div class="colh">
+            <sc-if value="{{ col.isDone }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-label="Done stage" role="img"><path d="M5 12l4 4 10-10"/></svg></sc-if>
+            
+            {{ col.name }}<span class="cnt">{{ col.count }}</span><span style="flex: 1"></span>
+            <button type="button" class="hb" aria-label="Collapse {{ col.name }} stage" title="Collapse stage" onClick="{{ col.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h7M6 8l4 4-4 4M22 12h-7M18 8l-4 4 4 4"/></svg></button>
+            <button type="button" class="hb" aria-label="{{ col.name }} stage actions" aria-haspopup="menu" aria-expanded="{{ col.menuOpen }}" onClick="{{ col.openMenu }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg></button>
+            <sc-if value="{{ col.menu }}" hint-placeholder-val="{{ false }}">
+              <div class="shade" onClick="{{ closeMenu }}"></div>
+              <div class="smenu" role="menu" aria-label="{{ col.name }} stage actions">
+                <sc-if value="{{ col.canLeft }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" onClick="{{ col.left }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6"/></svg>Move left</button></sc-if>
+                <sc-if value="{{ col.canRight }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" onClick="{{ col.right }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>Move right</button></sc-if>
+                <hr>
+                <sc-if value="{{ col.canDel }}" hint-placeholder-val="{{ true }}"><button type="button" role="menuitem" class="danger" onClick="{{ col.del }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete status</button></sc-if>
+                <sc-if value="{{ col.noDel }}" hint-placeholder-val="{{ false }}"><button type="button" role="menuitem" disabled><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg>Delete status</button><div class="hint">{{ col.noDelWhy }}</div></sc-if>
+              </div>
+            </sc-if>
+          </div>
+          <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
+            <article class="k {{ c.cls }}" draggable="true" onDragStart="{{ c.start }}" onDragEnd="{{ c.end }}">
+              <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center"><span class="cid">{{ c.id }}</span><span style="flex: 1"></span><span class="pri {{ c.pri }}">{{ c.pri }}</span></div>
+              <a class="kt" href="CardDetail.dc.html">{{ c.title }}</a>
+              <sc-if value="{{ c.hasLabel }}" hint-placeholder-val="{{ true }}"><div><span class="lab" style="background: {{ c.lbg }}; color: {{ c.lfg }}">{{ c.label }}</span></div></sc-if>
+              <div style="display: flex; align-items: center; gap: 10px">
+                <span class="due {{ c.dueCls }}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>{{ c.due }}</span>
+                <span style="display: inline-flex; align-items: center; gap: 4px; font-size: 12px; color: #64748B"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h16v11H9l-5 4z"/></svg>{{ c.comments }}</span>
+                <span style="flex: 1"></span>
+                <span style="display: flex; padding-left: 6px"><sc-for list="{{ c.ppl }}" as="p" hint-placeholder-count="1"><span class="mini {{ p.cls }}" title="{{ p.tip }}" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.i }}</span></sc-for></span>
+                <sc-if value="{{ c.canMove }}" hint-placeholder-val="{{ true }}"><button type="button" class="mv" aria-label="Move {{ c.id }} to next stage" onClick="{{ c.next }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></sc-if>
+              </div>
+            </article>
+          </sc-for>
+          <sc-if value="{{ col.showSlot }}" hint-placeholder-val="{{ false }}"><div class="slot" aria-hidden="true">Drop here</div></sc-if>
+          <div class="addrow"><button type="button" class="add" onClick="{{ col.add }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add card</button><button type="button" class="add" title="Add several cards at once" onClick="{{ col.bulk }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="13" height="11" rx="2"/><path d="M7 6h12a2 2 0 012 2v9"/></svg>Add several</button></div>
+        </section>
+        </sc-if>
+      </sc-for>
+      <button type="button" style="flex: 0 0 240px; height: 52px; border: 2px dashed #CBD5E1; border-radius: 14px; background: none; font: 600 14px Inter, sans-serif; color: #475569; cursor: pointer">+ Add stage</button>
+    </div>
+  </div>
+
+  <sc-if value="{{ delOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ cancelDel }}"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="dst">
+      <h2 id="dst" style="margin: 0 0 8px; font-size: 18px; font-weight: 700">Delete the “{{ delName }}” stage?</h2>
+      <sc-if value="{{ delHas }}" hint-placeholder-val="{{ true }}">
+        <p style="margin: 0 0 14px; font-size: 14px; color: #475569; line-height: 1.55">This stage has <b>{{ delCount }}</b>. Choose a stage to move them to; the stage is then deleted.</p>
+        <div style="font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 8px">Move cards to</div>
+        <div role="radiogroup" aria-label="Move cards to" style="display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px">
+          <sc-for list="{{ delTargets }}" as="t" hint-placeholder-count="3"><button type="button" role="radio" class="chip {{ t.cls }}" aria-checked="{{ t.on }}" onClick="{{ t.pick }}">{{ t.name }}</button></sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ delEmpty }}" hint-placeholder-val="{{ false }}">
+        <p style="margin: 0 0 18px; font-size: 14px; color: #475569; line-height: 1.55">This stage has no cards. Deleting it cannot be undone.</p>
+      </sc-if>
+      <div style="display: flex; justify-content: flex-end; gap: 10px">
+        <button type="button" class="btn btn-s" onClick="{{ cancelDel }}">Cancel</button>
+        <button type="button" class="btn btn-d" onClick="{{ confirmDel }}">{{ delBtn }}</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ bdel }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ cancelBdel }}"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="bdt">
+      <h2 id="bdt" style="margin: 0 0 8px; font-size: 18px; font-weight: 700">Delete “Q4 Route Planning”?</h2>
+      <p style="margin: 0 0 14px; font-size: 14px; color: #475569; line-height: 1.55">The board, its cards and comments move to Deleted boards. A Workspace Admin can restore it for 30 days; after that it is removed permanently.</p>
+      <label style="display: flex; flex-direction: column; gap: 6px; font-size: 13px; font-weight: 600; color: #334155; margin-bottom: 18px">Type the board name to confirm<input value="{{ bdelText }}" onChange="{{ typeBdel }}" style="height: 42px; border: 1px solid #CBD5E1; border-radius: 8px; padding: 0 12px; font: 400 14px Inter, sans-serif"></label>
+      <div style="display: flex; justify-content: flex-end; gap: 10px">
+        <button type="button" class="btn btn-s" onClick="{{ cancelBdel }}">Cancel</button>
+        <button type="button" class="btn btn-d" disabled="{{ bdelNo }}" style="opacity: {{ bdelOpacity }}" onClick="{{ doBdel }}">Delete board</button>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ keysOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ closeKeys }}"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kst" style="top: 90px; width: min(560px, calc(100% - 32px)); max-height: calc(100% - 140px); overflow-y: auto">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px">
+        <h2 id="kst" style="margin: 0; font-size: 18px; font-weight: 700">Keyboard shortcuts</h2>
+        <button type="button" class="hb" aria-label="Close" onClick="{{ closeKeys }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p style="margin: 0 0 8px; font-size: 13px; color: #64748B">Shortcuts don’t fire while you are typing in a field, except Esc.</p>
+      <sc-for list="{{ keyGroups }}" as="g" hint-placeholder-count="3">
+        <h3 style="margin: 14px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748B">{{ g.title }}</h3>
+        <sc-for list="{{ g.items }}" as="k" hint-placeholder-count="3">
+          <div class="krow"><span style="flex: 1">{{ k.what }}</span><sc-for list="{{ k.keys }}" as="x" hint-placeholder-count="1"><span class="kbd">{{ x.k }}</span><sc-if value="{{ x.then }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #64748B">then</span></sc-if></sc-for></div>
+        </sc-for>
+      </sc-for>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ bulkOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ bulkClose }}"></div>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="bkt">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 id="bkt" style="margin: 0; font-size: 18px; font-weight: 700">Add several cards</h2><button type="button" class="hb" aria-label="Close" onClick="{{ bulkClose }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="bsub">Each row becomes its own card. The common heading is put in front of every title, so related cards stay together.</p>
+      <div class="blbl" style="margin-top: 0">Add to stage</div>
+      <div role="radiogroup" aria-label="Add to stage" style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ bulkStages }}" as="t" hint-placeholder-count="4"><button type="button" role="radio" class="chip {{ t.cls }}" aria-checked="{{ t.on }}" onClick="{{ t.pick }}">{{ t.name }}</button></sc-for></div>
+      <label class="blbl" for="bkh">Common heading <span>(optional)</span></label>
+      <input id="bkh" class="binput" placeholder="e.g. Customer portal: tracking page" value="{{ bulkHead }}" onChange="{{ bulkTypeHead }}">
+      <div class="blbl">Cards</div>
+      <div class="brows">
+        <sc-for list="{{ bulkRows }}" as="r" hint-placeholder-count="3">
+          <div class="brow"><span class="bn">{{ r.k }}</span><div class="bfields"><input class="binput" placeholder="Title, e.g. Build" aria-label="Card {{ r.k }} title" value="{{ r.t }}" onChange="{{ r.typeT }}"><textarea class="binput" rows="2" placeholder="Description (optional)" aria-label="Card {{ r.k }} description" value="{{ r.d }}" onChange="{{ r.typeD }}"></textarea><sc-if value="{{ r.hasPreview }}" hint-placeholder-val="{{ false }}"><div class="bprev">Card title: <b>{{ r.full }}</b></div></sc-if></div><button type="button" class="hb" aria-label="Remove row {{ r.k }}" title="Remove row" disabled="{{ r.only }}" style="margin-top: 6px" onClick="{{ r.remove }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        </sc-for>
+      </div>
+      <button type="button" class="add" style="margin-top: 8px" onClick="{{ bulkAddRow }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add another row</button>
+      <div class="bfoot"><span class="bcount">{{ bulkCountTxt }}</span><button type="button" class="btn btn-s" onClick="{{ bulkClose }}">Cancel</button><button type="button" class="btn btn-p" disabled="{{ bulkNone }}" style="opacity: {{ bulkOp }}" onClick="{{ bulkCreate }}">{{ bulkBtn }}</button></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ aboutOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="ashade" onClick="{{ aboutClose }}"></div>
+    <aside class="apanel" role="dialog" aria-modal="true" aria-labelledby="abt">
+      <div class="ahead"><span class="bav" style="background: #2563EB; width: 26px; height: 26px; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center">Q</span><h2 id="abt" style="flex: 1">About this board</h2><sc-if value="{{ aCanEditNow }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-s" style="height: 34px" onClick="{{ aStartEdit }}">Edit</button></sc-if><button type="button" class="hb" aria-label="Close" onClick="{{ aboutClose }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="abody">
+        <sc-if value="{{ aView }}" hint-placeholder-val="{{ true }}">
+          <h3>What this board is for</h3><p>{{ aPurpose }}</p>
+          <h3>How we work</h3><ul><sc-for list="{{ aGuide }}" as="g" hint-placeholder-count="4"><li>{{ g.t }}</li></sc-for></ul>
+          <h3>Key links</h3>
+          <sc-for list="{{ aLinks }}" as="l" hint-placeholder-count="3"><a class="alink" href="#" onClick="{{ l.go }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg><span style="min-width: 0"><b>{{ l.t }}</b><span>{{ l.u }}</span></span></a></sc-for>
+          <h3>Who to ask</h3><p>{{ aContact }}</p>
+        </sc-if>
+        <sc-if value="{{ aEditing }}" hint-placeholder-val="{{ false }}">
+          <label class="blbl" for="ab1">What this board is for</label><textarea id="ab1" class="binput" rows="4" value="{{ dPurpose }}" onChange="{{ tPurpose }}"></textarea>
+          <label class="blbl" for="ab2">How we work <span>(one rule per line)</span></label><textarea id="ab2" class="binput" rows="5" value="{{ dGuide }}" onChange="{{ tGuide }}"></textarea>
+          <div class="blbl">Key links</div>
+          <sc-for list="{{ dLinks }}" as="l" hint-placeholder-count="3"><div class="lkrow"><input class="binput" aria-label="Link {{ l.k }} name" placeholder="Name" value="{{ l.t }}" onChange="{{ l.tt }}"><input class="binput" aria-label="Link {{ l.k }} address" placeholder="Address" value="{{ l.u }}" onChange="{{ l.tu }}"><button type="button" class="hb" style="margin-top: 6px" aria-label="Remove link {{ l.k }}" onClick="{{ l.remove }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></sc-for>
+          <button type="button" class="add" onClick="{{ addLink }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add link</button>
+          <label class="blbl" for="ab3">Who to ask</label><input id="ab3" class="binput" value="{{ dContact }}" onChange="{{ tContact }}">
+        </sc-if>
+      </div>
+      <div class="afoot">
+        <sc-if value="{{ aView }}" hint-placeholder-val="{{ true }}"><span style="margin-right: auto">{{ aFootTxt }}</span></sc-if>
+        <sc-if value="{{ aEditing }}" hint-placeholder-val="{{ false }}"><span style="margin-right: auto">Everyone on the board can read this.</span><button type="button" class="btn btn-s" onClick="{{ aCancel }}">Cancel</button><button type="button" class="btn btn-p" onClick="{{ aSave }}">Save</button></sc-if>
+      </div>
+    </aside>
+  </sc-if>
+  <sc-if value="{{ ruleOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ ruleClose }}"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rrt" style="top: 120px; width: min(500px, calc(100% - 32px))">
+      <h2 id="rrt" style="margin: 0 0 6px; font-size: 18px; font-weight: 700">Reminder rule</h2>
+      <p class="bsub" style="margin-bottom: 4px">When a card has had no activity for this long, its assignees get a reminder. Activity means a comment, a move or any change to the card. Cards in Done are skipped.</p>
+      <div class="blbl">Remind after</div>
+      <div role="radiogroup" aria-label="Remind after" style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ ruleOpts }}" as="o" hint-placeholder-count="5"><button type="button" role="radio" class="chip {{ o.cls }}" aria-checked="{{ o.on }}" onClick="{{ o.pick }}">{{ o.label }}</button></sc-for></div>
+      <p style="margin: 14px 0 0; font-size: 13px; color: #64748B; line-height: 1.55">{{ ruleHelp }}</p>
+      <div class="bfoot"><button type="button" class="btn btn-s" onClick="{{ ruleClose }}">Cancel</button><button type="button" class="btn btn-p" onClick="{{ ruleSave }}">Save rule</button></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["light","dark"],"default":"light"},"demo":{"editor":null},"bg":{"editor":null},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  seed() {
+    // demo="menu" opens the board menu and background panel on load (for the static canvas frames); bg = a background id
+    const demo = (this.props && this.props.demo) || '';
+    return {
+      bm: demo === 'menu', bgFly: demo === 'menu', bg: (this.props && this.props.bg) || null,
+      seq: 160,
+      // stage order is shared by the board; collapsed stages (shut) are remembered per person
+      stages: [
+        { name: 'To Do' },
+        { name: 'In Progress' },
+        { name: 'Review' },
+        { name: 'Done', done: true }
+      ],
+      shut: {},
+      cards: [
+        { id: 'HF-152', title: 'Map alternative lanes for Malaysia corridor', stage: 'To Do', pri: 'Medium', label: 'Planning', due: '12 Dec', late: false, comments: 2, ppl: ['MK'] },
+        { id: 'HF-155', title: 'Collect fuel surcharge quotes from 3 carriers', stage: 'To Do', pri: 'Low', label: 'Carriers', due: '18 Dec', late: false, comments: 0, ppl: ['MK'] },
+        { id: 'HF-158', title: 'Draft peak-week staffing plan', stage: 'To Do', pri: 'Medium', label: '', due: 'No date', late: false, comments: 1, ppl: [] },
+        { id: 'HF-128', title: 'Renew customs broker contract', stage: 'In Progress', pri: 'High', label: 'Compliance', due: '28 Nov', late: true, comments: 5, ppl: ['LO'] },
+        { id: 'HF-146', title: 'Port strike contingency routes', stage: 'In Progress', pri: 'High', label: 'Planning', due: '9 Dec', late: false, comments: 8, ppl: ['LO', 'MK'] },
+        { id: 'HF-150', title: 'Q4 carrier rate review', stage: 'In Progress', pri: 'Medium', label: 'Carriers', due: '1 Dec', late: true, comments: 3, ppl: ['MK'] },
+        { id: 'HF-149', title: 'Update route SLA document for clients', stage: 'Review', pri: 'Medium', label: 'Docs', due: '5 Dec', late: false, comments: 4, ppl: ['RS'] },
+        { id: 'HF-142', title: 'Route audit Q4', stage: 'Done', pri: 'Medium', label: 'Planning', due: '25 Nov', late: false, comments: 6, ppl: ['LO'] },
+        { id: 'HF-137', title: 'Sign Kuala Lumpur cross-dock agreement', stage: 'Done', pri: 'High', label: 'Carriers', due: '20 Nov', late: false, comments: 2, ppl: ['MK', 'TB'] }
+      ]
+    };
+  }
+  renderVals() {
+    const P = { LO: ['#FCE7F3', '#9D174D'], TB: ['#DCFCE7', '#166534'], MK: ['#E0E7FF', '#3730A3'], RS: ['#FEF3C7', '#92400E'] };
+    const L = { Planning: ['#DBEAFE', '#1E40AF'], Carriers: ['#EDE9FE', '#5B21B6'], Compliance: ['#FFE4E6', '#9F1239'], Docs: ['#CFFAFE', '#155E75'] };
+    const st = { ...this.seed(), ...(this.state || {}) };
+    const stages = st.stages;
+    const S = stages.map(s => s.name);
+    const shut = st.shut || {};
+    const f = st.f || {};
+    const say = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2600); };
+    const reorder = (i, j) => {
+      const a = stages.slice(); const [x] = a.splice(i, 1); a.splice(j, 0, x);
+      this.setState({ stages: a, menu: null }); say(x.name + ' moved ' + (j < i ? 'left' : 'right'));
+    };
+    const del = st.del ? stages.find(s => s.name === st.del) : null;
+    const delCards = del ? st.cards.filter(c => c.stage === del.name) : [];
+    const delTo = st.delTo;
+    const BG = [
+      ['s1', 'Grey', '#F1F2F4', '#1D2125'], ['s2', 'Lavender', '#F3F0FF', '#2A2547'], ['s3', 'Blue', '#EAF2FF', '#1C2B41'],
+      ['s4', 'Sky', '#E6F7FD', '#16323A'], ['s5', 'Mint', '#E3FCEF', '#18332A'], ['s6', 'Pink', '#FFEAF5', '#3A1F30'],
+      ['g1', 'Grey gradient', 'linear-gradient(135deg, #F4F5F7, #DFE1E6)', 'linear-gradient(135deg, #22272B, #161A1D)'],
+      ['g2', 'Purple gradient', 'linear-gradient(135deg, #EEE8FF, #C3B5F5)', 'linear-gradient(135deg, #3B2E6B, #1E1838)'],
+      ['g3', 'Blue gradient', 'linear-gradient(135deg, #DCEBFF, #9CC3FF)', 'linear-gradient(135deg, #1F3A66, #0F1D33)'],
+      ['g4', 'Teal gradient', 'linear-gradient(135deg, #DFF5FA, #A7DFEA)', 'linear-gradient(135deg, #1B4450, #0E2228)'],
+      ['g5', 'Green gradient', 'linear-gradient(135deg, #DDF8EA, #8EE0B5)', 'linear-gradient(135deg, #1E4A36, #0E241A)'],
+      ['g6', 'Pink gradient', 'linear-gradient(135deg, #FFE3F1, #F59BC9)', 'linear-gradient(135deg, #5A2442, #2A1020)']
+    ].map(([id, name, light, darkV]) => ({ id, name, light, dark: darkV }));
+    // menu fields for the background flyout; cur = selected id or null, set(id|null), dark = theme
+    const bgFields = (open, cur, set, close, dark) => {
+      const sw = (x) => ({ name: x.name, v: dark ? x.dark : x.light, sel: cur === x.id, on: cur === x.id ? 'true' : 'false', cls: (cur === x.id ? 'on ' : '') + (dark ? 'dk' : ''), pick: () => set(x.id) });
+      return {
+        bgOpen: open, bgCls: open ? 'open' : '', bgStr: open ? 'true' : 'false',
+        toggleBg: () => open ? close() : this.setState({ bgFly: true }), closeBg: close,
+        solids: BG.filter(x => x.id[0] === 's').map(sw), grads: BG.filter(x => x.id[0] === 'g').map(sw),
+        noBg: !cur, clearBg: () => set(null)
+      };
+    };
+    const dark = (this.props && this.props.theme) === 'dark';
+    const bgId = st.bg || null;
+    const bgObj = BG.find(x => x.id === bgId);
+    const bmOpen = !!st.bm;
+    const isStar = st.starred !== false;
+    const BNAME = 'Q4 Route Planning';
+    const bdelOk = (st.bdelText || '').trim().toLowerCase() === BNAME.toLowerCase();
+    // full-screen board mode and keyboard shortcuts
+    const fs = !!st.fs;
+    const toggleFs = () => { this.setState({ fs: !fs, menu: null }); say(fs ? 'Full-screen off' : 'Full-screen on · press Esc or Shift + Z to exit'); };
+    const GO = { d: 'Dashboard.dc.html', b: 'Boards.dc.html', n: 'Notifications.dc.html', p: 'People.dc.html', s: 'Settings.dc.html' };
+    const addFirst = () => { const id = 'HF-' + st.seq; this.setState({ seq: st.seq + 1, cards: st.cards.concat([{ id, title: 'New card — click to edit', stage: S[0], pri: 'Medium', label: '', due: 'No date', late: false, comments: 0, ppl: ['LO'] }]), landed: id }); say(id + ' added to ' + S[0]); };
+    const onKey = (e) => {
+      const t = e.target || {};
+      const typing = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+      if (e.key === 'Escape') {
+        if (st.bulk) return this.setState({ bulk: null });
+        if (st.ruleOpen) return this.setState({ ruleOpen: false });
+        if (st.aOpen) return this.setState({ aOpen: false, aDraft: null });
+        if (st.bgFly) return this.setState({ bgFly: false });
+        if (st.bm) return this.setState({ bm: false });
+        if (st.bdel) return this.setState({ bdel: false });
+        if (st.menu) return this.setState({ menu: null });
+        if (st.del) return this.setState({ del: null });
+        if (st.keys) return this.setState({ keys: false });
+        if (typing) return t.blur();
+        if (fs) return toggleFs();
+        return;
+      }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = (e.key || '').toLowerCase();
+      if (this._g) { this._g = false; if (GO[k]) { e.preventDefault(); const a = e.currentTarget.querySelector('a[href="' + GO[k] + '"]'); if (a) a.click(); } return; }
+      if (e.shiftKey && k === 'z') { e.preventDefault(); return toggleFs(); }
+      if (e.key === '?') { e.preventDefault(); return this.setState({ keys: true, menu: null }); }
+      if (e.key === '/') { e.preventDefault(); const i = e.currentTarget.querySelector('.search input'); if (i) i.focus(); return; }
+      if (e.shiftKey) return;
+      if (k === 'g') { this._g = true; clearTimeout(this._gt); this._gt = setTimeout(() => { this._g = false; }, 1200); return; }
+      if (k === 'c') { e.preventDefault(); return addFirst(); }
+      if (k === 'm') return this.setState({ f: { ...f, mine: !f.mine } });
+    };
+    const K = (...keys) => keys.map((k, i) => ({ k, then: keys.length > 1 && i < keys.length - 1 && k !== 'Shift' }));
+    const keyGroups = [
+      { title: 'Anywhere', items: [
+        { what: 'Show keyboard shortcuts', keys: K('?') },
+        { what: 'Search', keys: K('/') },
+        { what: 'Go to Dashboard', keys: K('G', 'D') },
+        { what: 'Go to Your Boards', keys: K('G', 'B') },
+        { what: 'Go to Notifications', keys: K('G', 'N') },
+        { what: 'Go to People', keys: K('G', 'P') },
+        { what: 'Go to Profile & Settings', keys: K('G', 'S') },
+        { what: 'Close a menu, dialog or panel', keys: K('Esc') }
+      ] },
+      { title: 'Board', items: [
+        { what: 'Full-screen board on / off', keys: [{ k: 'Shift', then: false }, { k: 'Z', then: false }] },
+        { what: 'Exit full-screen', keys: K('Esc') },
+        { what: 'New card in the first stage', keys: K('C') },
+        { what: 'Show only my cards', keys: K('M') }
+      ] },
+      { title: 'Open card', items: [
+        { what: 'Post comment', keys: [{ k: 'Ctrl', then: false }, { k: 'Enter', then: false }] },
+        { what: 'Close the card', keys: K('Esc') }
+      ] }
+    ];
+    const move = (id, stage) => {
+      const c = st.cards.find(x => x.id === id);
+      if (!c || c.stage === stage) return this.setState({ drag: null, hot: null });
+      const rest = st.cards.filter(x => x.id !== id);
+      this.setState({ cards: rest.concat([{ ...c, stage }]), drag: null, hot: null, landed: id, toast: id + ' moved to ' + stage + (stage === 'Done' ? ' · marked complete' : '') });
+      clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2600);
+      clearTimeout(this._l); this._l = setTimeout(() => this.setState({ landed: null }), 700);
+    };
+    const visible = (c) => (!f.mine || c.ppl.indexOf('LO') >= 0) && (!f.high || c.pri === 'High') && (!f.late || (c.late && c.stage !== 'Done'));
+
+    // v1.16: About this board, Bulk add, on-leave notice, reminder rule
+    const demoV = (this.props && this.props.demo) || '';
+    const ABOUT0 = {
+      purpose: 'Plan backup freight routes for Q4 2026, so client shipments keep moving if the port strike goes ahead on 15 Dec.',
+      guide: ['Put the lane number at the start of the card title, for example “Lane 7: Penang”.', 'Move a card to Review once the route has a confirmed carrier.', 'Use the Docs label for anything the client will see.', 'Discuss in the card comments, not by email, so the history stays in one place.'],
+      links: [{ t: 'Route planning sheet', u: 'sheets.halcyonfreight.com/q4-routes' }, { t: 'Carrier contacts', u: 'drive.halcyonfreight.com/carriers' }, { t: 'Client SLA document', u: 'docs.halcyonfreight.com/route-sla' }],
+      contact: 'Lena Okafor (board owner). For carrier questions, ask Mei Kwan.'
+    };
+    const about = st.about || ABOUT0;
+    const aOpen = st.aOpen !== undefined ? st.aOpen : demoV === 'about';
+    const ad = st.aDraft;
+    const setAd = (p) => this.setState({ aDraft: { ...ad, ...p } });
+    const bk = st.bulk !== undefined ? st.bulk : (demoV === 'bulk' ? { stage: 'To Do', head: 'Customer portal: tracking page', rows: [{ t: 'Build', d: 'Build the page from the approved design' }, { t: 'Testing', d: 'Test on desktop, tablet and phone' }, { t: 'Performance', d: 'Page loads in under 2 seconds' }] } : null);
+    const setBk = (p) => this.setState({ bulk: { ...bk, ...p } });
+    const bRows = bk ? bk.rows : [];
+    const bHead = bk ? (bk.head || '').trim() : '';
+    const bFull = (t) => bHead ? bHead + ': ' + t.trim() : t.trim();
+    const bN = bRows.filter(r => r.t.trim()).length;
+    const openBulk = (stage) => this.setState({ bulk: { stage, head: '', rows: [{ t: '', d: '' }, { t: '', d: '' }, { t: '', d: '' }] }, menu: null });
+    const rule = st.rule !== undefined ? st.rule : 6;
+    const rd = st.ruleDraft !== undefined ? st.ruleDraft : rule;
+    const ruleOpen = st.ruleOpen !== undefined ? st.ruleOpen : demoV === 'rule';
+    const V16B = {
+      leaveBar: !st.leaveHidden, hideLeave: () => this.setState({ leaveHidden: true }),
+      aboutOpen: aOpen, openAbout: () => this.setState({ aOpen: true, aDraft: null, bm: false, menu: null }), aboutClose: () => this.setState({ aOpen: false, aDraft: null }),
+      aView: !ad, aEditing: !!ad, aCanEditNow: !ad,
+      aPurpose: about.purpose, aContact: about.contact,
+      aGuide: about.guide.map(t => ({ t })),
+      aLinks: about.links.map(l => ({ ...l, go: (e) => { e.preventDefault(); say('Opens ' + l.u + ' in a new tab'); } })),
+      aFootTxt: 'Last edited by ' + (st.about ? 'you just now' : 'Lena Okafor · 2 Dec 2026') + ' · only Workspace Admins can edit',
+      aStartEdit: () => this.setState({ aDraft: { purpose: about.purpose, guide: about.guide.join('\n'), links: about.links.map(l => ({ ...l })), contact: about.contact } }),
+      dPurpose: ad ? ad.purpose : '', dGuide: ad ? ad.guide : '', dContact: ad ? ad.contact : '',
+      tPurpose: (e) => setAd({ purpose: e.target.value }), tGuide: (e) => setAd({ guide: e.target.value }), tContact: (e) => setAd({ contact: e.target.value }),
+      dLinks: ad ? ad.links.map((l, i) => ({ k: i + 1, t: l.t, u: l.u,
+        tt: (e) => setAd({ links: ad.links.map((x, j) => j === i ? { ...x, t: e.target.value } : x) }),
+        tu: (e) => setAd({ links: ad.links.map((x, j) => j === i ? { ...x, u: e.target.value } : x) }),
+        remove: () => setAd({ links: ad.links.filter((x, j) => j !== i) }) })) : [],
+      addLink: () => setAd({ links: ad.links.concat([{ t: '', u: '' }]) }),
+      aCancel: () => this.setState({ aDraft: null }),
+      aSave: () => { this.setState({ about: { purpose: ad.purpose.trim(), guide: ad.guide.split('\n').map(x => x.trim()).filter(Boolean), links: ad.links.filter(l => l.t.trim() && l.u.trim()), contact: ad.contact.trim() }, aDraft: null }); say('About this board saved · everyone on the board can see it'); },
+      bulkOpen: !!bk, bulkClose: () => this.setState({ bulk: null }),
+      bulkStages: S.map(name => ({ name, on: bk && bk.stage === name ? 'true' : 'false', cls: bk && bk.stage === name ? 'on' : '', pick: () => setBk({ stage: name }) })),
+      bulkHead: bk ? bk.head : '', bulkTypeHead: (e) => setBk({ head: e.target.value }),
+      bulkRows: bRows.map((r, i) => ({ k: i + 1, t: r.t, d: r.d, only: bRows.length === 1, hasPreview: !!r.t.trim(), full: bFull(r.t),
+        typeT: (e) => setBk({ rows: bRows.map((x, j) => j === i ? { ...x, t: e.target.value } : x) }),
+        typeD: (e) => setBk({ rows: bRows.map((x, j) => j === i ? { ...x, d: e.target.value } : x) }),
+        remove: () => setBk({ rows: bRows.filter((x, j) => j !== i) }) })),
+      bulkAddRow: () => setBk({ rows: bRows.concat([{ t: '', d: '' }]) }),
+      bulkCountTxt: bN ? (bN === 1 ? '1 card' : bN + ' cards') + ' will be added to ' + (bk ? bk.stage : '') : 'Give at least one row a title',
+      bulkNone: bN === 0, bulkOp: bN ? '1' : '.45', bulkBtn: bN ? 'Create ' + (bN === 1 ? '1 card' : bN + ' cards') : 'Create cards',
+      bulkCreate: () => {
+        if (!bN) return;
+        let seq = st.seq;
+        const made = bRows.filter(r => r.t.trim()).map(r => ({ id: 'HF-' + (seq++), title: bFull(r.t), stage: bk.stage, pri: 'Medium', label: '', due: 'No date', late: false, comments: 0, ppl: ['LO'] }));
+        this.setState({ cards: st.cards.concat(made), seq, bulk: null, landed: made[made.length - 1].id });
+        say(made.length + (made.length === 1 ? ' card' : ' cards') + ' added to ' + bk.stage);
+        clearTimeout(this._l); this._l = setTimeout(() => this.setState({ landed: null }), 700);
+      },
+      ruleOpen, ruleClose: () => this.setState({ ruleOpen: false, ruleDraft: undefined }),
+      ruleOpts: [0, 3, 6, 10, 14].map(n => ({ label: n ? n + ' days' : 'Off', on: rd === n ? 'true' : 'false', cls: rd === n ? 'on' : '', pick: () => this.setState({ ruleDraft: n }) })),
+      ruleHelp: rd ? 'The reminder repeats every ' + rd + ' days until someone updates the card. Users get it by email; Workspace Admins by email and in Notifications. Anyone on the board can also send a reminder by hand from the card.' : 'No automatic reminders on this board. People can still send a reminder by hand from a card.',
+      ruleSave: () => { this.setState({ rule: rd, ruleOpen: false, ruleDraft: undefined }); say(rd ? 'Reminder rule saved · after ' + rd + ' days without activity' : 'Automatic reminders turned off for this board'); }
+    };
+    return {
+      ...V16B,
+      filters: [['mine', 'My cards'], ['high', 'High priority'], ['late', 'Overdue']].map(([k, label]) => ({ label, on: f[k] ? 'true' : 'false', cls: f[k] ? 'on' : '', toggle: () => this.setState({ f: { ...f, [k]: !f[k] } }) })),
+      anyFilter: !!(f.mine || f.high || f.late),
+      clear: () => this.setState({ f: {} }),
+      hasToast: !!st.toast, toast: st.toast || '',
+      closeMenu: () => this.setState({ menu: null }),
+      fs, notFs: !fs, appCls: (fs ? 'fs ' : '') + (dark ? 'dark' : ''),
+      mainCls: bgObj ? 'hasbg' : '', mainBg: bgObj ? (dark ? bgObj.dark : bgObj.light) : (dark ? '#0B1220' : 'transparent'),
+      bmOpen, bmStr: bmOpen ? 'true' : 'false',
+      toggleBm: () => this.setState({ bm: !bmOpen, bgFly: false, menu: null }),
+      closeBm: () => this.setState({ bm: false, bgFly: false }),
+      boardMenu: [{
+        starLabel: isStar ? 'Remove from starred' : 'Add to starred', starFill: isStar ? '#EAB308' : 'none',
+        star: () => { this.setState({ starred: !isStar, bm: false }); say(isStar ? BNAME + ' removed from starred' : BNAME + ' starred'); },
+        ...bgFields(!!st.bgFly, bgId, (id) => { this.setState({ bg: id }); say(id ? 'Board background set' : 'Board background removed'); }, () => this.setState({ bgFly: false }), dark),
+        archive: () => { this.setState({ bm: false }); say(BNAME + ' archived — find it under Your Boards › Archived'); },
+        askDelete: () => this.setState({ bm: false, bgFly: false, bdel: true, bdelText: '' }),
+        stages: stages.length, cards: st.cards.length,
+        about: () => this.setState({ bm: false, bgFly: false, aOpen: true, aDraft: null }),
+        remind: () => this.setState({ bm: false, bgFly: false, ruleOpen: true, ruleDraft: undefined }),
+        ruleTxt: rule ? rule + ' days' : 'Off'
+      }],
+      bdel: !!st.bdel, bdelText: st.bdelText || '', typeBdel: (e) => this.setState({ bdelText: e.target.value }),
+      cancelBdel: () => this.setState({ bdel: false }), bdelNo: !bdelOk, bdelOpacity: bdelOk ? '1' : '.45',
+      doBdel: () => { if (!bdelOk) return; this.setState({ bdel: false }); say(BNAME + ' deleted — restorable for 30 days from Deleted boards'); }, fsOn: fs ? 'true' : 'false',
+      fsLabel: fs ? 'Exit full-screen' : 'Full-screen board', fsTitle: fs ? 'Exit full-screen (Esc)' : 'Full-screen board (Shift + Z)',
+      toggleFs, onKey, keyGroups,
+      keysOpen: !!st.keys, openKeys: () => this.setState({ keys: true, menu: null }), closeKeys: () => this.setState({ keys: false }),
+      delOpen: !!del, delName: del ? del.name : '',
+      delHas: delCards.length > 0, delEmpty: !!del && delCards.length === 0,
+      delCount: delCards.length + (delCards.length === 1 ? ' card' : ' cards'),
+      delBtn: delCards.length ? 'Move cards and delete' : 'Delete stage',
+      delTargets: del ? stages.filter(s => s.name !== del.name).map(s => ({ name: s.name, on: s.name === delTo ? 'true' : 'false', cls: s.name === delTo ? 'on' : '', pick: () => this.setState({ delTo: s.name }) })) : [],
+      cancelDel: () => this.setState({ del: null }),
+      confirmDel: () => {
+        if (!del) return;
+        const n = delCards.length;
+        const { [del.name]: _gone, ...restShut } = shut;
+        this.setState({
+          stages: stages.filter(s => s.name !== del.name),
+          cards: st.cards.map(c => c.stage === del.name ? { ...c, stage: delTo } : c),
+          shut: restShut, del: null
+        });
+        say('Stage “' + del.name + '” deleted' + (n ? ' · ' + n + (n === 1 ? ' card' : ' cards') + ' moved to ' + delTo : ''));
+      },
+      cols: stages.map((sg, si) => {
+        const name = sg.name;
+        const list = st.cards.filter(c => c.stage === name);
+        const others = stages.filter(s => s.name !== name);
+        return {
+          name, isDone: !!sg.done, count: list.length, hot: st.hot === name ? 'hot' : '',
+          shut: !!shut[name], open: !shut[name],
+          toggle: () => this.setState({ shut: { ...shut, [name]: !shut[name] }, menu: null }),
+          menu: st.menu === name, menuOpen: st.menu === name ? 'true' : 'false',
+          openMenu: () => this.setState({ menu: st.menu === name ? null : name }),
+          canLeft: si > 0, canRight: si < stages.length - 1,
+          left: () => reorder(si, si - 1), right: () => reorder(si, si + 1),
+          canDel: !sg.done && stages.length > 1, noDel: !!sg.done || stages.length <= 1,
+          noDelWhy: sg.done ? 'The Done stage can’t be deleted.' : 'A board needs at least one stage.',
+          del: () => this.setState({ menu: null, del: name, delTo: (others[Math.max(0, si - 1)] || others[0]).name }),
+          showSlot: !!st.drag && st.hot === name && !list.some(c => c.id === st.drag),
+          over: (e) => { e.preventDefault(); if (st.hot !== name) this.setState({ hot: name }); },
+          leave: () => {},
+          drop: (e) => { e.preventDefault(); const id = st.drag || (e.dataTransfer && e.dataTransfer.getData('text/plain')); move(id, name); },
+          bulk: () => openBulk(name),
+          add: () => { const id = 'HF-' + st.seq; this.setState({ seq: st.seq + 1, cards: st.cards.concat([{ id, title: 'New card — click to edit', stage: name, pri: 'Medium', label: '', due: 'No date', late: false, comments: 0, ppl: ['LO'] }]) }); },
+          cards: list.filter(visible).map(c => {
+            const done = c.stage === 'Done';
+            return {
+              ...c,
+              cls: (st.drag === c.id ? 'drag ' : '') + (st.landed === c.id ? 'land ' : '') + (done ? 'done' : ''),
+              hasLabel: !!c.label, lbg: c.label ? L[c.label][0] : '', lfg: c.label ? L[c.label][1] : '',
+              dueCls: done ? 'ok' : c.late ? 'late' : '',
+              due: done ? 'Completed' : (c.late ? 'Overdue · ' + c.due : c.due),
+              ppl: c.ppl.map(i => ({ i, bg: P[i][0], fg: P[i][1], cls: i === 'TB' ? 'away' : '', tip: i === 'TB' ? 'Tom Briggs · not available 1–10 Dec' : '' })),
+              canMove: si < S.length - 1,
+              next: () => move(c.id, S[si + 1]),
+              start: (e) => { if (e.dataTransfer) { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; } setTimeout(() => this.setState({ drag: c.id, landed: null }), 0); },
+              end: () => this.setState({ drag: null, hot: null })
+            };
+          })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

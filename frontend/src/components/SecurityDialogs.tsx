@@ -1,0 +1,306 @@
+import { useId, useState, type ReactNode, type SubmitEvent } from 'react'
+import { Button } from './Button'
+import { CodeInput, emptyCode } from './CodeInput'
+import { Dialog } from './Dialog'
+import { ErrorMessage } from './ErrorMessage'
+import { SuccessMessage } from './SuccessMessage'
+import { TextField } from './TextField'
+import { downloadFile } from '../downloadFile'
+import { usePending } from '../hooks/usePending'
+import { adminAuthenticator } from '../text/adminAuthenticator'
+import { adminProfile } from '../text/adminProfile'
+import { common } from '../text/common'
+
+const text = adminProfile.dialogs
+
+interface SecurityDialogProps {
+  title: string
+  submit: string
+  isPending?: boolean
+  onSubmit: () => void
+  onClose: () => void
+  /** Finished: only a Done button is shown. */
+  isDone?: boolean
+  children: ReactNode
+}
+
+function SecurityDialog({ title, submit, isPending, onSubmit, onClose, isDone, children }: SecurityDialogProps) {
+  const titleId = useId()
+
+  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (isDone) onClose()
+    else if (!isPending) onSubmit()
+  }
+
+  return (
+    <Dialog size="sm" labelledBy={titleId} onClose={onClose}>
+      <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-4 px-[18px] py-6 tablet:px-7 tablet:py-[26px]">
+        <h2 id={titleId} className="text-19 font-bold">
+          {title}
+        </h2>
+        {children}
+        <div className="flex flex-col-reverse justify-end gap-2.5 tablet:flex-row">
+          {!isDone && (
+            <Button variant="secondary" size="bar" onClick={onClose}>
+              {text.cancel}
+            </Button>
+          )}
+          <Button type="submit" size="bar" disabled={isPending}>
+            {isDone ? text.done : submit}
+          </Button>
+        </div>
+      </form>
+    </Dialog>
+  )
+}
+
+interface CodeFieldProps {
+  value: readonly string[]
+  error?: string
+  onChange: (value: readonly string[]) => void
+}
+
+function CodeField({ value, error, onChange }: CodeFieldProps) {
+  return (
+    <div className="flex flex-col gap-1.5">
+      <span className="text-13 font-semibold text-label">{text.code}</span>
+      <CodeInput label={text.code} value={value} error={error} onChange={onChange} />
+    </div>
+  )
+}
+
+type VerifyCode = (code: string) => Promise<'success' | 'invalid' | 'locked'>
+
+/** A code box with its error, checked against the signed-in person's authenticator. */
+function useCodeCheck(verifyCode: VerifyCode) {
+  const { isPending, run } = usePending()
+  const [code, setCode] = useState(emptyCode)
+  const [error, setError] = useState<string>()
+
+  return {
+    isPending,
+    field: {
+      value: code,
+      error,
+      onChange: (value: readonly string[]) => {
+        setCode(value)
+        setError(undefined)
+      },
+    },
+    /** True when the code is correct. Otherwise shows the error. */
+    async check() {
+      if (code.includes('')) {
+        setError(common.codeRequired)
+        return false
+      }
+      const result = await run(() => verifyCode(code.join('')))
+      setCode(emptyCode)
+      setError(result === 'success' ? undefined : result === 'locked' ? common.locked : common.codeInvalid)
+      return result === 'success'
+    },
+  }
+}
+
+const emptyPasswords = { current: '', next: '', repeat: '' }
+type PasswordField = keyof typeof emptyPasswords
+
+interface ChangePasswordDialogProps {
+  isAllowed: (password: string, current: string) => boolean
+  onChange: (
+    current: string,
+    next: string,
+    code: string,
+  ) => Promise<'success' | 'invalidPassword' | 'invalidCode' | 'locked'>
+  onClose: () => void
+}
+
+export function ChangePasswordDialog({ isAllowed, onChange, onClose }: ChangePasswordDialogProps) {
+  const { isPending, run } = usePending()
+  const [values, setValues] = useState(emptyPasswords)
+  const [code, setCode] = useState(emptyCode)
+  const [errors, setErrors] = useState<Partial<Record<PasswordField | 'code' | 'form', string>>>({})
+  const [isDone, setIsDone] = useState(false)
+  const words = text.password
+
+  async function submit() {
+    const found: typeof errors = {}
+    if (!values.current) found.current = words.currentRequired
+    if (!isAllowed(values.next, values.current)) found.next = words.invalid
+    if (values.repeat !== values.next) found.repeat = words.mismatch
+    if (code.includes('')) found.code = common.codeRequired
+    setErrors(found)
+    if (Object.keys(found).length > 0) return
+
+    const result = await run(() => onChange(values.current, values.next, code.join('')))
+    if (result === 'success') setIsDone(true)
+    else if (result === 'invalidPassword') setErrors({ current: words.currentInvalid })
+    else if (result === 'invalidCode') setErrors({ code: common.codeInvalid })
+    else setErrors({ form: common.locked })
+  }
+
+  const fieldProps = (name: PasswordField) => ({
+    type: 'password',
+    fieldSize: 'sm' as const,
+    value: values[name],
+    error: errors[name],
+    onChange: (event: { target: { value: string } }) => {
+      setValues({ ...values, [name]: event.target.value })
+      setErrors({ ...errors, [name]: undefined, form: undefined })
+    },
+  })
+
+  return (
+    <SecurityDialog
+      title={words.title}
+      submit={words.submit}
+      isPending={isPending}
+      isDone={isDone}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    >
+      {isDone ? (
+        <SuccessMessage>{words.success}</SuccessMessage>
+      ) : (
+        <>
+          {errors.form && <ErrorMessage>{errors.form}</ErrorMessage>}
+          <TextField {...fieldProps('current')} label={words.current} autoComplete="current-password" />
+          <TextField {...fieldProps('next')} label={words.next} autoComplete="new-password" hint={words.hint} />
+          <TextField {...fieldProps('repeat')} label={words.repeat} autoComplete="new-password" />
+          <CodeField
+            value={code}
+            error={errors.code}
+            onChange={(value) => {
+              setCode(value)
+              setErrors({ ...errors, code: undefined, form: undefined })
+            }}
+          />
+        </>
+      )}
+    </SecurityDialog>
+  )
+}
+
+interface ReplaceDeviceDialogProps {
+  qrPath: string
+  setupKey: string
+  verifyCode: VerifyCode
+  onReplace: () => void
+  onClose: () => void
+}
+
+export function ReplaceDeviceDialog({ qrPath, setupKey, verifyCode, onReplace, onClose }: ReplaceDeviceDialogProps) {
+  const { isPending, field, check } = useCodeCheck(verifyCode)
+  const [step, setStep] = useState<'confirm' | 'scan' | 'done'>('confirm')
+  const words = text.replace
+
+  async function submit() {
+    if (!(await check())) return
+    if (step === 'scan') onReplace()
+    setStep(step === 'confirm' ? 'scan' : 'done')
+  }
+
+  return (
+    <SecurityDialog
+      title={words.title}
+      submit={step === 'confirm' ? words.next : words.submit}
+      isPending={isPending}
+      isDone={step === 'done'}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    >
+      {step === 'done' ? (
+        <SuccessMessage>{words.success}</SuccessMessage>
+      ) : (
+        <>
+          <p className="text-14 leading-[1.55] text-body">{step === 'confirm' ? words.confirm : words.scan}</p>
+          {step === 'scan' && (
+            <>
+              <svg
+                role="img"
+                aria-label={adminAuthenticator.scan.qrLabel}
+                viewBox="0 0 29 29"
+                shapeRendering="crispEdges"
+                className="size-[150px] self-center rounded-panel border border-border bg-qr-background p-2.5"
+              >
+                <path className="fill-qr" d={qrPath} />
+              </svg>
+              <p className="text-center text-13 text-body">
+                {words.key} <span className="font-mono font-medium text-text">{setupKey}</span>
+              </p>
+            </>
+          )}
+          <CodeField key={step} {...field} />
+        </>
+      )}
+    </SecurityDialog>
+  )
+}
+
+interface RecoveryCodesDialogProps {
+  verifyCode: VerifyCode
+  /** Returns the new codes. */
+  onRegenerate: () => readonly string[]
+  onClose: () => void
+}
+
+export function RecoveryCodesDialog({ verifyCode, onRegenerate, onClose }: RecoveryCodesDialogProps) {
+  const { isPending, field, check } = useCodeCheck(verifyCode)
+  const [codes, setCodes] = useState<readonly string[]>()
+  const [copyLabel, setCopyLabel] = useState(adminAuthenticator.codes.copy)
+  const words = text.codes
+  const buttons = adminAuthenticator.codes
+  const codesAsText = codes?.join('\n') ?? ''
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(codesAsText)
+      setCopyLabel(buttons.copied)
+    } catch {
+      setCopyLabel(buttons.copyFailed)
+    }
+  }
+
+  async function submit() {
+    if (await check()) setCodes(onRegenerate())
+  }
+
+  return (
+    <SecurityDialog
+      title={words.title}
+      submit={words.submit}
+      isPending={isPending}
+      isDone={codes !== undefined}
+      onSubmit={() => void submit()}
+      onClose={onClose}
+    >
+      <p className="text-14 leading-[1.55] text-body">{codes ? words.save : words.confirm}</p>
+      {codes ? (
+        <>
+          <ul className="grid grid-cols-2 gap-2 text-center font-mono text-14 font-medium">
+            {codes.map((code) => (
+              <li key={code} className="rounded-control border border-border bg-inset p-2">
+                {code}
+              </li>
+            ))}
+          </ul>
+          <div className="flex gap-2.5">
+            <Button
+              variant="secondary"
+              size="bar"
+              className="flex-1"
+              onClick={() => downloadFile(buttons.fileName, codesAsText, 'text/plain')}
+            >
+              {buttons.download}
+            </Button>
+            <Button variant="secondary" size="bar" className="flex-1" aria-live="polite" onClick={() => void copy()}>
+              {copyLabel}
+            </Button>
+          </div>
+        </>
+      ) : (
+        <CodeField {...field} />
+      )}
+    </SecurityDialog>
+  )
+}

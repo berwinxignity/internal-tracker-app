@@ -1,0 +1,109 @@
+/* Font, sizes and screen widths. Colours are in colors.css. */
+/* Phone or small tablet held sideways: very little height. */
+@custom-variant short (@media (max-height: 500px) and (max-width: 1023px));
+
+@theme {
+  --font-sans: 'Inter Variable', Inter, system-ui, sans-serif;
+  --font-mono: 'JetBrains Mono Variable', monospace;
+
+  --text-*: initial;
+  --text-11: 11px;
+  --text-12: 12px;
+  --text-13: 13px;
+  --text-14: 14px;
+  --text-15: 15px;
+  --text-16: 16px; /* Also inputs on touch screens: iPhones zoom in on smaller text */
+  --text-17: 17px;
+  --text-18: 18px;
+  --text-19: 19px;
+  --text-20: 20px;
+  --text-21: 21px;
+  --text-22: 22px;
+  --text-24: 24px;
+  --text-26: 26px;
+  --text-28: 28px;
+  --text-30: 30px;
+  --text-34: 34px;
+  --text-40: 40px;
+
+  --spacing: 4px;
+
+  --radius-*: initial;
+  --radius-control: 8px; /* Buttons and inputs */
+  --radius-logo: 9px;
+  --radius-panel: 12px; /* QR code, email preview */
+  --radius-icon: 14px; /* Large icon tiles */
+  --radius-card: 16px;
+  --radius-box: 10px; /* Message boxes, code boxes, large buttons and inputs */
+
+  /* Phone: up to 760 px. Tablet: 761-1023 px. Desktop: from 1024 px. */
+  --breakpoint-*: initial;
+  --breakpoint-tablet: 761px;
+  --breakpoint-desktop: 1024px;
+
+  /* Tailwind's built-in shadows contain fixed colours. */
+  --shadow-*: initial;
+  --inset-shadow-*: initial;
+  --drop-shadow-*: initial;
+  --text-shadow-*: initial;
+}
+
+@theme {
+  --animate-card-land: card-land 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25);
+  --animate-full-screen: full-screen 0.3s ease;
+  --animate-slot-in: slot-in 0.2s ease-out;
+
+  /* The board going to full screen */
+  @keyframes full-screen {
+    from {
+      opacity: 0.55;
+      transform: scale(0.985);
+    }
+  }
+
+  /* A card dropped on a stage */
+  @keyframes card-land {
+    0% {
+      transform: translateY(-20px) scale(1.06) rotate(2.5deg);
+      box-shadow: 0 22px 40px var(--color-drawer-shadow);
+      border-color: var(--color-primary);
+    }
+    55% {
+      transform: translateY(4px) scale(0.985) rotate(-0.5deg);
+    }
+    80% {
+      transform: translateY(-1px) scale(1.005);
+    }
+  }
+
+  /* The place where a dragged card will land */
+  @keyframes slot-in {
+    from {
+      height: 0;
+      opacity: 0;
+    }
+  }
+}
+
+@layer base {
+  /* Scroll bars and other browser parts follow the dark theme. */
+  [data-theme='dark'] {
+    color-scheme: dark;
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-text);
+    font-family: var(--font-sans);
+    line-height: normal;
+  }
+
+  button:not(:disabled) {
+    cursor: pointer;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+  }
+}

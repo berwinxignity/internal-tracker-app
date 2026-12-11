@@ -1,0 +1,84 @@
+import { useSyncExternalStore } from 'react'
+import * as data from '../data/cardDetails'
+import { isSameContent, toPlainText, type RichContent } from '../richContent'
+import { useKanban, type Card } from './useKanban'
+import { usePeople } from './usePeople'
+import { useTenant } from './useTenant'
+
+export type { Author, Comment, CommentImage, Pin, Step } from '../data/cardDetails'
+
+const useAllDetails = () => useSyncExternalStore(data.detailsStore.subscribe, data.detailsStore.get)
+
+export function useCommentCount(cardId: string) {
+  const key = data.toDetailsKey(useTenant().tenantId, cardId)
+  useAllDetails()
+  return data.getDetails(key).comments.filter((comment) => !comment.isDeleted).length
+}
+
+/** The description on one line, for the card on the board. */
+export function useDescriptionText(cardId: string) {
+  const key = data.toDetailsKey(useTenant().tenantId, cardId)
+  useAllDetails()
+  return toPlainText(data.getDetails(key).description)
+}
+
+/** Comments, description and activity of one card, and everything that changes them. */
+export function useCard(boardId: string, cardId: string) {
+  const { tenantId } = useTenant()
+  const { cards, stages, updateCard } = useKanban(boardId)
+  const { members, currentPerson } = usePeople()
+  useAllDetails()
+  const key = data.toDetailsKey(tenantId, cardId)
+  const card = cards.find((item) => item.id === cardId)
+  const who = currentPerson.name
+  const findStep = (id: number) => data.getDetails(key).steps.find((step) => step.id === id)
+
+  function update(changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels'>>, action: string, result?: string) {
+    updateCard(cardId, changes)
+    data.addActivity(key, { who, action, result })
+  }
+
+  return {
+    card,
+    stage: stages.find((stage) => stage.id === card?.stageId),
+    details: data.getDetails(key),
+    /** The action and result are shown under Activity. */
+    update,
+    toggleAssignee(memberId: string) {
+      if (!card) return
+      const isAssigned = card.assigneeIds.includes(memberId)
+      updateCard(cardId, {
+        assigneeIds: isAssigned ? card.assigneeIds.filter((id) => id !== memberId) : [...card.assigneeIds, memberId],
+      })
+      const name = members.find((member) => member.id === memberId)?.name ?? ''
+      data.addActivity(key, { who: name, action: isAssigned ? 'was unassigned' : 'was assigned' })
+    },
+    setDescription(description: RichContent) {
+      if (isSameContent(description, data.getDetails(key).description)) return
+      data.setDescription(key, description)
+      data.addActivity(key, { who, action: 'changed the description' })
+    },
+    addStep(text: string) {
+      data.addStep(key, text)
+      data.addActivity(key, { who, action: 'added the step', result: text })
+    },
+    toggleStep(id: number) {
+      const step = findStep(id)
+      if (!step) return
+      data.updateStep(key, id, { isDone: !step.isDone })
+      data.addActivity(key, { who, action: step.isDone ? 'reopened the step' : 'completed the step', result: step.text })
+    },
+    renameStep: (id: number, text: string) => data.updateStep(key, id, { text }),
+    deleteStep(id: number) {
+      const step = findStep(id)
+      data.deleteStep(key, id)
+      data.addActivity(key, { who, action: 'deleted the step', result: step?.text })
+    },
+    addComment: (text: RichContent, replyTo?: number, image?: data.CommentImage) =>
+      data.addComment(key, currentPerson, text, replyTo, image),
+    editComment: (id: number, text: RichContent) => data.editComment(key, id, text),
+    deleteComment: (id: number) => data.deleteComment(key, id),
+    toggleLike: (id: number) => data.toggleLike(key, id, who),
+    toggleReaction: (id: number, emoji: string) => data.toggleReaction(key, id, emoji, who),
+  }
+}

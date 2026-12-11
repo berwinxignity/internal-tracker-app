@@ -1,0 +1,242 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Invitations</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;position:relative}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:24px 32px 40px;display:flex;flex-direction:column;gap:18px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{background:#F8FAFC;color:#0F172A}
+.ptabs{display:flex;gap:22px;border-bottom:1px solid #E2E8F0;flex-wrap:wrap}
+.ptab{height:42px;display:inline-flex;align-items:center;gap:8px;font-size:14px;font-weight:600;color:#64748B;border-bottom:2px solid transparent}
+.ptab:hover{color:#0F172A}
+.ptab.on{color:#0F172A;border-color:#2563EB}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;padding:12px 16px;background:#F8FAFC;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+td{padding:13px 16px;border-bottom:1px solid #F1F5F9;white-space:nowrap;vertical-align:middle}
+.pill{display:inline-flex;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:600}
+.Pending{background:#FEF3C7;color:#92400E}.Accepted{background:#DCFCE7;color:#166534}.Expired{background:#E2E8F0;color:#334155}.Revoked{background:#FEE2E2;color:#991B1B}
+.lnk{background:none;border:0;font:600 13px Inter,sans-serif;color:#2563EB;cursor:pointer;padding:6px 8px;border-radius:6px}
+.lnk:hover{background:#EFF6FF}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:48px 20px}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input{height:42px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A}
+.seg{display:flex;gap:8px}
+.seg button{flex:1;padding:12px;border:1px solid #CBD5E1;border-radius:10px;background:#fff;text-align:left;cursor:pointer;font:inherit;color:inherit}
+.seg button.on{border-color:#2563EB;background:#EFF6FF;box-shadow:0 0 0 1px #2563EB}
+.bchk{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:8px;font-size:14px;cursor:pointer}
+.bchk:hover{background:#F8FAFC}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px;display:flex;gap:10px;align-items:center}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav on" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards and boards" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">LO</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Lena Okafor</b><span style="color: #64748B; font-size: 12px">Workspace Admin</span></span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-wrap: wrap">
+        <div><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">People</h1><p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Manage who’s in Halcyon Freight and which boards they can see.</p></div>
+        <button type="button" class="btn btn-p" onClick="{{ openModal }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M19 8v6M16 11h6"/></svg>Invite people</button>
+      </div>
+      <nav class="ptabs" aria-label="People sections">
+        <a class="ptab" href="People.dc.html">All Members <span style="font-size: 12px; color: #64748B">14</span></a>
+        <a class="ptab on" href="Invitations.dc.html">Invitations <span style="font-size: 12px; color: #64748B">{{ nPending }} pending</span></a>
+        <a class="ptab" href="BoardAccess.dc.html">Board Access</a>
+        <a class="ptab" href="#">Activity Log</a>
+      </nav>
+      <div class="card" style="overflow: hidden">
+        <div style="overflow-x: auto">
+          <table>
+            <thead><tr><th>Email</th><th>Role</th><th>Initial boards</th><th>Status</th><th>Sent</th><th style="text-align: right">Actions</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ invites }}" as="v" hint-placeholder-count="5">
+                <tr>
+                  <td><b style="font-weight: 600; display: block">{{ v.email }}</b><span style="font-size: 12px; color: {{ v.subColor }}">{{ v.sub }}</span></td>
+                  <td>{{ v.role }}</td>
+                  <td style="color: #475569">{{ v.boards }}</td>
+                  <td><span class="pill {{ v.status }}">{{ v.status }}</span></td>
+                  <td style="color: #475569">{{ v.sent }}</td>
+                  <td style="text-align: right"><sc-if value="{{ v.isPending }}" hint-placeholder-val="{{ true }}"><button type="button" class="lnk">Resend</button><button type="button" class="lnk" style="color: #B91C1C">Revoke</button></sc-if><sc-if value="{{ v.isExpired }}" hint-placeholder-val="{{ false }}"><button type="button" class="lnk">Send new invitation</button></sc-if></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <sc-if value="{{ modal }}" hint-placeholder-val="{{ true }}">
+    <div class="overlay">
+      <section role="dialog" aria-modal="true" aria-labelledby="iv" style="width: 100%; max-width: 580px; background: #fff; border-radius: 16px; box-shadow: 0 24px 60px rgba(15,23,42,.3); display: flex; flex-direction: column">
+        <div style="padding: 22px 26px 4px"><h2 id="iv" style="margin: 0; font-size: 20px; font-weight: 700">Invite people</h2><p style="margin: 6px 0 0; color: #64748B; font-size: 14px">They’ll get a 72-hour link to choose a User ID, set a password and set up Microsoft Authenticator.</p></div>
+        <div style="padding: 16px 26px; display: flex; flex-direction: column; gap: 16px">
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px">
+            <label class="field">Email address<input type="email" value="{{ email }}" onChange="{{ typeEmail }}"></label>
+            <label class="field">Name <span style="font-weight: 400; color: #64748B; font-size: 12px; display: inline">(optional)</span><input value="Priya Nair"></label>
+          </div>
+          <sc-if value="{{ outside }}" hint-placeholder-val="{{ true }}">
+            <div style="display: flex; gap: 10px; padding: 12px 14px; background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 10px; font-size: 13px; color: #78350F; line-height: 1.5"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><path d="M12 3l9 16H3z"/><path d="M12 10v4M12 17v.5"/></svg><span>This address is outside <b>halcyonfreight.com</b>. You can still invite them — just check it’s the right person.</span></div>
+          </sc-if>
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; font-weight: 600; color: #334155">Role</span>
+            <div class="seg" role="radiogroup" aria-label="Role">
+              <sc-for list="{{ roles }}" as="r" hint-placeholder-count="2">
+                <button type="button" role="radio" aria-checked="{{ r.on }}" class="{{ r.cls }}" onClick="{{ r.pick }}"><b style="display: block; font-size: 14px">{{ r.label }}</b><span style="font-size: 12px; color: #64748B">{{ r.desc }}</span></button>
+              </sc-for>
+            </div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 6px"><span style="font-size: 13px; font-weight: 600; color: #334155">Initial board access <span style="font-weight: 400; color: #64748B">(optional — none by default)</span></span>
+            <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2px; border: 1px solid #E2E8F0; border-radius: 10px; padding: 6px">
+              <label class="bchk"><input type="checkbox" checked style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #2563EB"></span>Q4 Route Planning</label>
+              <label class="bchk"><input type="checkbox" style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #D97706"></span>Warehouse Ops</label>
+              <label class="bchk"><input type="checkbox" checked style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #7C3AED"></span>Customer Onboarding</label>
+              <label class="bchk"><input type="checkbox" style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #16A34A"></span>Fleet Maintenance</label>
+              <label class="bchk"><input type="checkbox" style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #E11D48"></span>Compliance 2027</label>
+              <label class="bchk"><input type="checkbox" style="width: 17px; height: 17px; accent-color: #2563EB"><span class="bdot" style="background: #0891B2"></span>IT &amp; Systems</label>
+            </div>
+          </div>
+        </div>
+        <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 16px 26px 22px; border-top: 1px solid #F1F5F9">
+          <button type="button" class="btn btn-s" onClick="{{ closeModal }}">Cancel</button>
+          <button type="button" class="btn btn-p" onClick="{{ send }}">Send invitation</button>
+        </div>
+      </section>
+    </div>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}">
+    <div class="toast" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#4ADE80" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>{{ toast }}</div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state;
+    const email = st.email != null ? st.email : 'priya.nair@gmail.com';
+    const role = st.role || 'User';
+    const base = [
+      { email: 'olu@halcyonfreight.com', sub: 'Sent · expires in 49 h', subColor: '#64748B', role: 'User', boards: 'Warehouse Ops', status: 'Pending', sent: '1 Dec 2026' },
+      { email: 'h.tan@halcyonfreight.com', sub: 'Delivery failed — check address', subColor: '#B91C1C', role: 'User', boards: 'None', status: 'Pending', sent: '1 Dec 2026' },
+      { email: 'ravi@halcyonfreight.com', sub: 'Joined as rshah', subColor: '#64748B', role: 'User', boards: '2 boards', status: 'Accepted', sent: '29 Nov 2026' },
+      { email: 'g.lim@halcyonfreight.com', sub: 'Not accepted within 72 h', subColor: '#64748B', role: 'User', boards: 'Fleet Maintenance', status: 'Expired', sent: '25 Nov 2026' },
+      { email: 'contractor@freightpro.io', sub: 'Revoked by Lena Okafor', subColor: '#64748B', role: 'User', boards: 'None', status: 'Revoked', sent: '24 Nov 2026' }
+    ];
+    const list = (st.added || []).concat(base);
+    return {
+      invites: list.map(v => ({ ...v, isPending: v.status === 'Pending', isExpired: v.status === 'Expired' })),
+      nPending: list.filter(v => v.status === 'Pending').length,
+      modal: st.modal !== false,
+      openModal: () => this.setState({ modal: true }),
+      closeModal: () => this.setState({ modal: false }),
+      email, typeEmail: (e) => this.setState({ email: e.target.value }),
+      outside: email.indexOf('@') > 0 && !/@halcyonfreight\.com$/i.test(email.trim()),
+      roles: [['User', 'Sees only the boards they’re given'], ['Workspace Admin', 'Manages people and all boards']].map(([l, d]) => ({ label: l, desc: d, on: l === role ? 'true' : 'false', cls: l === role ? 'on' : '', pick: () => this.setState({ role: l }) })),
+      send: () => { this.setState({ modal: false, added: [{ email: email, sub: 'Sent · expires in 72 h', subColor: '#64748B', role, boards: '2 boards', status: 'Pending', sent: 'Just now' }].concat(st.added || []), toast: 'Invitation sent to ' + email }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2600); },
+      hasToast: !!st.toast, toast: st.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>

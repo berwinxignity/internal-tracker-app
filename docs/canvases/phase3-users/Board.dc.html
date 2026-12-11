@@ -1,0 +1,569 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User – Q4 Route Planning board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;position:relative}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:14px;padding:12px 28px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 220px;max-width:340px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:38px;color:#64748B;background:#fff}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FFEDD5;color:#9A3412;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:8px;font:600 13px Inter,sans-serif;border:1px solid #CBD5E1;background:#fff;color:#0F172A;white-space:nowrap;cursor:pointer}
+.btn.on{background:#EFF6FF;border-color:#93C5FD;color:#1D4ED8}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;font:500 13px Inter,sans-serif;color:#334155;cursor:pointer}
+.chip.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.cols{display:flex;gap:16px;padding:4px 28px 28px;overflow-x:auto;align-items:flex-start;flex:1}
+.col{flex:0 0 280px;background:#EEF1F5;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px;min-height:560px;border:2px solid transparent;transition:border-color .1s,background .1s}
+.col.hot{border-color:#2563EB;background:#E6EEFB}
+.colh{display:flex;align-items:center;gap:8px;padding:2px 4px 4px;font-size:14px;font-weight:700}
+.cnt{font-size:12px;font-weight:600;color:#475569;background:#fff;border-radius:999px;padding:1px 8px}
+.k{background:#fff;border:1px solid #E2E8F0;border-radius:10px;padding:12px;display:flex;flex-direction:column;gap:10px;cursor:grab;box-shadow:0 1px 2px rgba(15,23,42,.04);transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease,opacity .18s ease}
+.k:hover{border-color:#93C5FD;transform:translateY(-2px);box-shadow:0 8px 18px rgba(15,23,42,.10)}
+.k:active{cursor:grabbing}
+.k.drag{opacity:.5;border:2px dashed #93C5FD;background:#F8FAFF;box-shadow:none;transform:scale(.97)}
+.k.land{animation:land .6s cubic-bezier(.2,.9,.3,1.25)}
+@keyframes land{0%{transform:translateY(-20px) scale(1.06) rotate(2.5deg);box-shadow:0 22px 40px rgba(15,23,42,.25);border-color:#2563EB}55%{transform:translateY(4px) scale(.985) rotate(-.5deg)}80%{transform:translateY(-1px) scale(1.005)}100%{transform:none}}
+.slot{height:104px;border:2px dashed #2563EB;border-radius:10px;background:rgba(37,99,235,.07);display:grid;place-items:center;font-size:12px;font-weight:600;color:#1D4ED8;animation:slotIn .2s ease-out}
+@keyframes slotIn{from{height:0;opacity:0}to{height:104px;opacity:1}}
+@media (prefers-reduced-motion: reduce){.k,.k:hover{transition:none;transform:none}.k.land,.slot{animation:none}}
+.k.done .kt{color:#64748B;text-decoration:line-through}
+.kt{font-size:14px;font-weight:600;color:#0F172A;line-height:1.4}
+.kt:hover{color:#1D4ED8}
+.cid{font-family:ui-monospace,Menlo,monospace;font-size:11px;color:#64748B}
+.lab{font-size:11px;font-weight:600;padding:2px 8px;border-radius:999px}
+.pri{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px}
+.High{background:#FEE2E2;color:#991B1B}.Medium{background:#FEF3C7;color:#92400E}.Low{background:#E2E8F0;color:#334155}
+.due{display:inline-flex;align-items:center;gap:4px;font-size:12px;color:#475569}
+.due.late{color:#B91C1C;font-weight:600}.due.ok{color:#166534}
+.mini{width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font-size:9px;font-weight:700;border:2px solid #fff;margin-left:-4px;letter-spacing:-.02em}
+.mv{width:26px;height:26px;border-radius:6px;border:1px solid transparent;background:none;color:#64748B;cursor:pointer;display:grid;place-items:center}
+.mv:hover{border-color:#E2E8F0;color:#0F172A}
+.add{display:flex;align-items:center;gap:8px;padding:10px;border-radius:8px;border:0;background:none;font:500 13px Inter,sans-serif;color:#475569;cursor:pointer}
+.add:hover{background:#E2E8F0;color:#0F172A}
+.mpanel{flex:0 0 300px;background:#fff;border-left:1px solid #E5E7EB;display:flex;flex-direction:column}
+.mrow{display:flex;align-items:center;gap:12px;padding:10px 18px;font-size:14px}
+.mrow .m{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.rtag{font-size:11px;font-weight:600;padding:2px 8px;border-radius:6px}
+.Admin{background:#DBEAFE;color:#1E40AF}.User{background:#F1F5F9;color:#334155}
+.toast{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:12px 18px;border-radius:10px;font-size:14px}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+/* stage collapse (v1.12): Users can collapse and expand stages for themselves; no stage "…" menu */
+.hb{width:28px;height:28px;border-radius:7px;border:1px solid transparent;background:none;color:#475569;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.hb:hover{background:#E2E8F0;color:#0F172A}
+.col.shut{flex:0 0 54px;padding:10px 0;align-items:center;gap:12px}
+.vname{writing-mode:vertical-rl;font-size:14px;font-weight:700;white-space:nowrap;color:#0F172A}
+/* full-screen board mode (Shift+Z / Esc) and keyboard shortcuts (v1.13) */
+.app{outline:none}
+.side{max-width:320px;transition:flex-basis .3s ease,max-width .3s ease,padding .3s ease,opacity .2s ease}
+.top{max-height:240px;transition:max-height .3s ease,padding .3s ease,opacity .2s ease}
+.tbtn{width:36px;height:36px;border-radius:8px;border:1px solid #CBD5E1;background:#fff;color:#334155;cursor:pointer;display:grid;place-items:center;padding:0;flex:none}
+.tbtn:hover{background:#F8FAFC;color:#0F172A}
+.tbtn[aria-pressed="true"]{border-color:#2563EB;color:#1D4ED8;background:#EFF6FF}
+.app.fs{height:100dvh;min-height:0;flex-wrap:nowrap;overflow:hidden}
+.app.fs .side{flex-basis:0;max-width:0;padding-left:0;padding-right:0;opacity:0;overflow:hidden;border-right-width:0}
+.app.fs .top{max-height:0;padding-top:0;padding-bottom:0;opacity:0;overflow:hidden;border-bottom-width:0}
+.app.fs .main{height:100dvh}
+.app.fs .mpanel{display:none}
+.app.fs .cols{align-items:stretch;min-height:0;padding-bottom:16px;animation:fsIn .3s ease}
+.app.fs .col{min-height:0;overflow-y:auto}
+.app.fs .colh{position:sticky;top:-12px;z-index:5;background:#EEF1F5;margin-top:-12px;padding-top:12px}
+.app.fs .col.hot .colh{background:#E6EEFB}
+@keyframes fsIn{from{opacity:.55;transform:scale(.985)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion: reduce){.side,.top{transition:none}.app.fs .cols{animation:none}}
+.kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 7px;border:1px solid #CBD5E1;border-bottom-width:2px;border-radius:6px;background:#F8FAFC;font:600 12px Inter,sans-serif;color:#0F172A}
+.krow{display:flex;align-items:center;gap:10px;padding:7px 0;font-size:14px;color:#334155;border-bottom:1px solid #F1F5F9}
+.mshade{position:absolute;inset:0;background:rgba(15,23,42,.45);z-index:30}
+.modal{position:absolute;top:90px;left:50%;transform:translateX(-50%);width:min(560px,calc(100% - 32px));max-height:calc(100% - 140px);overflow-y:auto;background:#fff;border-radius:14px;box-shadow:0 24px 60px rgba(15,23,42,.3);z-index:31;padding:22px}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+.col.shut{flex-basis:54px}
+.top{max-height:none}
+.app.fs .side,.app.fs .top{display:none}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+/* responsive v1.16 (Phase 3 fixes): members list slides over the board on tablet and phone instead of squeezing it */
+.mshade2{display:none}
+@media (max-width: 1023px){
+div:has(> .mpanel){position:relative;flex-wrap:nowrap!important}
+.mpanel{position:absolute;top:0;right:0;bottom:0;width:min(340px,100%);flex:none!important;z-index:40;border-left:1px solid #E5E7EB!important;border-top:0!important;box-shadow:-16px 0 40px rgba(15,23,42,.18);overflow-y:auto}
+.mshade2{display:block;position:absolute;inset:0;z-index:39;background:rgba(15,23,42,.35)}
+.search{max-width:260px}
+}
+@media (max-width: 760px){
+.crumb{display:none}
+.mstack{display:none!important}
+div[style*="padding: 16px 28px 12px"] > .tbtn{display:none}
+.top .btn{height:38px;padding:0 12px}
+.top h1{margin:0!important}
+}
+/* responsive v1.15: board header and toolbar */
+@media (max-width: 1023px){
+div[style*="padding: 16px 28px 12px"]{padding:12px 24px 10px!important}
+div[style*="padding: 16px 28px 12px"] > span[style*="font-size: 13px"]{display:none}
+.cols{padding-left:24px;padding-right:24px}
+}
+@media (max-width: 760px){
+.top > div[style*="min-width: 2"]{min-width:0!important;flex:1 1 0!important}
+.top > div[style="display: flex; align-items: center"]{display:none}
+.top a.btn.btn-s{font-size:0;gap:0;width:40px;padding:0;justify-content:center}
+.top h1{font-size:18px!important;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+div[style*="padding: 16px 28px 12px"]{padding:10px 16px 8px!important}
+div[style*="padding: 16px 28px 12px"] > .search{flex:1 1 100%;max-width:none}
+.cols{padding:4px 16px 20px}
+.col{min-height:420px}
+}
+/* v1.16: About this board, Bulk add, on-leave notice, reminder rule */
+.btn-p{background:#2563EB;color:#fff;border-color:#2563EB}.btn-p:hover{background:#1D4ED8;color:#fff}
+.leavebar{display:flex;align-items:center;gap:10px;margin:0 28px 12px;padding:9px 14px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:13px;color:#78350F;line-height:1.45}
+.leavebar b{color:#451A03}
+.lnk2{border:0;background:none;padding:4px 6px;border-radius:6px;font:600 13px Inter,sans-serif;color:#92400E;cursor:pointer;flex:none}
+.lnk2:hover{background:#FEF3C7}
+.mini.away{position:relative}
+.mini.away::after{content:"";position:absolute;right:-4px;bottom:-4px;width:10px;height:10px;border-radius:50%;background:#F59E0B;border:2px solid #fff}
+.away{font-size:11px;font-weight:600;color:#92400E;background:#FEF3C7;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.addrow{display:flex;gap:2px}
+.addrow .add:first-child{flex:1}
+.addrow .add + .add{flex:none;color:#64748B}
+.modal.wide{top:56px;width:min(640px,calc(100% - 32px));max-height:calc(100% - 96px);overflow-y:auto}
+.bsub{margin:4px 0 16px;font-size:14px;color:#475569;line-height:1.55}
+.blbl{display:block;font-size:13px;font-weight:600;color:#334155;margin:14px 0 8px}
+.blbl span{font-weight:400;color:#64748B}
+.binput{width:100%;height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.binput:focus{outline:2px solid #93C5FD;outline-offset:0;border-color:#2563EB}
+textarea.binput{height:auto;min-height:44px;padding:9px 12px;resize:vertical;line-height:1.45}
+.brows{display:flex;flex-direction:column;gap:10px}
+.brow{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC}
+.bn{flex:none;width:26px;height:26px;border-radius:50%;background:#E2E8F0;color:#334155;font:700 12px/1 Inter,sans-serif;display:grid;place-items:center;margin-top:7px}
+.bfields{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px}
+.bprev{font-size:12px;color:#64748B}
+.bprev b{color:#0F172A;font-weight:600}
+.bfoot{display:flex;align-items:center;gap:10px;justify-content:flex-end;margin-top:18px;padding-top:16px;border-top:1px solid #E2E8F0;flex-wrap:wrap}
+.bfoot .bcount{margin-right:auto;font-size:13px;color:#475569}
+.ashade{position:fixed;inset:0;z-index:59;background:rgba(15,23,42,.35)}
+.apanel{position:fixed;top:0;right:0;bottom:0;z-index:60;width:min(460px,100%);background:#fff;box-shadow:-20px 0 50px rgba(15,23,42,.2);display:flex;flex-direction:column;animation:apIn .25s ease;color:#0F172A}
+@keyframes apIn{from{transform:translateX(40px);opacity:0}to{transform:none;opacity:1}}
+@media (prefers-reduced-motion: reduce){.apanel{animation:none}}
+.ahead{display:flex;align-items:center;gap:10px;padding:16px 18px;border-bottom:1px solid #E5E7EB}
+.ahead h2{margin:0;font-size:17px;font-weight:700}
+.abody{flex:1;overflow-y:auto;padding:8px 22px 20px}
+.abody h3{margin:18px 0 8px;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748B}
+.abody p{margin:0;font-size:14px;line-height:1.6;color:#1E293B}
+.abody ul{margin:0;padding-left:20px;font-size:14px;line-height:1.6;color:#1E293B}
+.abody li{margin-bottom:4px}
+.alink{display:flex;gap:10px;align-items:center;padding:9px 10px;margin:0 -10px;border-radius:8px;color:#0F172A}
+.alink:hover{background:#F1F5F9;color:#0F172A}
+.alink svg{flex:none;color:#2563EB}
+.alink b{display:block;font-size:14px;font-weight:600}
+.alink span span{font-size:12px;color:#64748B}
+.afoot{display:flex;align-items:center;gap:10px;justify-content:flex-end;padding:14px 18px;border-top:1px solid #E5E7EB;font-size:12px;color:#64748B;flex-wrap:wrap}
+.lkrow{display:flex;gap:8px;margin-bottom:8px}
+.lkrow .binput{flex:1;min-width:0}
+.abtn svg{flex:none}
+.modal.wide .bfoot{position:sticky;bottom:-22px;margin-bottom:-22px;padding-bottom:18px;background:#fff;z-index:2}
+@media (max-width: 1023px){.top .hbtn{font-size:0;gap:0;width:40px;padding:0}.leavebar{margin:0 24px 12px}}
+@media (max-width: 760px){.top .hide-ph{display:none}.top .abtn{font-size:0;gap:0;width:40px;padding:0}.leavebar{margin:0 16px 10px;align-items:flex-start}.brow{padding:10px 8px;gap:8px}.modal.wide{top:12px;max-height:calc(100% - 24px)}}
+</style>
+</helmet>
+<div class="app {{ fsCls }}" tabIndex="-1" onKeyDown="{{ onKey }}">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="MyBoards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>My Boards</a>
+    <div class="sec">Your boards</div>
+    <a class="nav on" href="Board.dc.html"><span class="bdot" style="background: #2563EB"></span>Q4 Route Planning</a>
+    <a class="nav" href="Board.dc.html"><span class="bdot" style="background: #7C3AED"></span>Customer Onboarding</a>
+    <div style="flex: 1; min-height: 24px"></div>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <div style="flex: 1; min-width: 240px">
+        <nav class="crumb" aria-label="Breadcrumb" style="font-size: 12px; color: #64748B"><a href="MyBoards.dc.html">My Boards</a> / Q4 Route Planning</nav>
+        <h1 style="margin: 2px 0 0; font-size: 20px; font-weight: 700">Q4 Route Planning</h1>
+      </div>
+      <button type="button" class="btn abtn" aria-label="About this board" title="About this board" onClick="{{ openAbout }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 7.5h.01"/></svg>About</button>
+      <button type="button" class="btn {{ mBtn }}" aria-expanded="{{ mOpenStr }}" onClick="{{ toggleMembers }}">
+        <span class="mstack" style="display: flex"><span class="mini" style="margin-left: 0; background: #FCE7F3; color: #9D174D">LO</span><span class="mini" style="background: #E0E7FF; color: #3730A3">MK</span><span class="mini away" title="Tom Briggs · not available 1–10 Dec" style="background: #DCFCE7; color: #166534">TB</span></span>
+        Members (6)
+      </button>
+      <a href="Settings.dc.html" aria-label="Profile and settings"><span class="avatar">PN</span></a>
+    </header>
+
+    <div style="display: flex; flex: 1; min-height: 0">
+      <div style="flex: 1; min-width: 0; display: flex; flex-direction: column">
+        <div style="display: flex; gap: 10px; align-items: center; padding: 16px 28px 12px; flex-wrap: wrap">
+          <sc-if value="{{ fs }}" hint-placeholder-val="{{ false }}"><h1 style="margin: 0 8px 0 0; font-size: 18px; font-weight: 700">Q4 Route Planning</h1></sc-if>
+          <label class="search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards" aria-label="Search cards"></label>
+          <sc-for list="{{ filters }}" as="f" hint-placeholder-count="3"><button type="button" class="chip {{ f.cls }}" aria-pressed="{{ f.on }}" onClick="{{ f.toggle }}">{{ f.label }}</button></sc-for>
+          <span style="flex: 1"></span>
+          <span style="font-size: 13px; color: #64748B">Press <span class="kbd" style="height: 20px; min-width: 20px; padding: 0 5px">?</span> for shortcuts</span>
+          <button type="button" class="tbtn" aria-label="Keyboard shortcuts" title="Keyboard shortcuts (?)" onClick="{{ openKeys }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M7 14h10"/></svg></button>
+          <button type="button" class="tbtn" aria-label="{{ fsLabel }}" aria-pressed="{{ fsOn }}" title="{{ fsTitle }}" onClick="{{ toggleFs }}">
+            <sc-if value="{{ notFs }}" hint-placeholder-val="{{ true }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></sc-if>
+            <sc-if value="{{ fs }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></sc-if>
+          </button>
+        </div>
+                <sc-if value="{{ leaveBar }}" hint-placeholder-val="{{ true }}"><div class="leavebar" role="status"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#B45309" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span style="flex: 1; min-width: 0"><b>Tom Briggs is not available from 1 Dec to 10 Dec.</b> His open cards on this board were handed over to Mei Kwan.</span><button type="button" class="lnk2" onClick="{{ hideLeave }}">Dismiss</button></div></sc-if>
+        <div class="cols">
+          <sc-for list="{{ cols }}" as="col" hint-placeholder-count="4">
+            <sc-if value="{{ col.shut }}" hint-placeholder-val="{{ false }}">
+              <section class="col shut {{ col.hot }}" aria-label="{{ col.name }} stage, collapsed, {{ col.count }} cards" onDragOver="{{ col.over }}" onDrop="{{ col.drop }}">
+                <button type="button" class="hb" aria-label="Expand {{ col.name }} stage" title="Expand stage" onClick="{{ col.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18M7 8l-4 4 4 4M17 8l4 4-4 4"/></svg></button>
+                <span class="vname">{{ col.name }}</span>
+                <span class="cnt">{{ col.count }}</span>
+              </section>
+            </sc-if>
+            <sc-if value="{{ col.open }}" hint-placeholder-val="{{ true }}">
+            <section class="col {{ col.hot }}" aria-label="{{ col.name }} stage" onDragOver="{{ col.over }}" onDrop="{{ col.drop }}">
+              <div class="colh"><sc-if value="{{ col.isDone }}" hint-placeholder-val="{{ false }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#16A34A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Done stage"><path d="M5 12l4 4 10-10"/></svg></sc-if>{{ col.name }}<span class="cnt">{{ col.count }}</span><span style="flex: 1"></span><button type="button" class="hb" aria-label="Collapse {{ col.name }} stage" title="Collapse stage" onClick="{{ col.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12h7M6 8l4 4-4 4M22 12h-7M18 8l-4 4 4 4"/></svg></button></div>
+              <sc-for list="{{ col.cards }}" as="c" hint-placeholder-count="3">
+                <article class="k {{ c.cls }}" draggable="true" onDragStart="{{ c.start }}" onDragEnd="{{ c.end }}">
+                  <div style="display: flex; gap: 6px; align-items: center"><span class="cid">{{ c.id }}</span><span style="flex: 1"></span><span class="pri {{ c.pri }}">{{ c.pri }}</span></div>
+                  <a class="kt" href="CardDetail.dc.html">{{ c.title }}</a>
+                  <sc-if value="{{ c.hasLabel }}" hint-placeholder-val="{{ true }}"><div><span class="lab" style="background: {{ c.lbg }}; color: {{ c.lfg }}">{{ c.label }}</span></div></sc-if>
+                  <div style="display: flex; align-items: center; gap: 10px">
+                    <span class="due {{ c.dueCls }}"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>{{ c.due }}</span>
+                    <span style="flex: 1"></span>
+                    <span style="display: flex; padding-left: 6px"><sc-for list="{{ c.ppl }}" as="p" hint-placeholder-count="1"><span class="mini {{ p.cls }}" title="{{ p.tip }}" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.i }}</span></sc-for></span>
+                    <sc-if value="{{ c.canMove }}" hint-placeholder-val="{{ true }}"><button type="button" class="mv" aria-label="Move {{ c.id }} to next stage" onClick="{{ c.next }}"><svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button></sc-if>
+                  </div>
+                </article>
+              </sc-for>
+              <sc-if value="{{ col.showSlot }}" hint-placeholder-val="{{ false }}"><div class="slot" aria-hidden="true">Drop here</div></sc-if>
+              <div class="addrow"><button type="button" class="add" onClick="{{ col.add }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add card</button><button type="button" class="add" title="Add several cards at once" onClick="{{ col.bulk }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="9" width="13" height="11" rx="2"/><path d="M7 6h12a2 2 0 012 2v9"/></svg>Add several</button></div>
+            </section>
+            </sc-if>
+          </sc-for>
+        </div>
+      </div>
+
+      <sc-if value="{{ mOpen }}" hint-placeholder-val="{{ true }}">
+        <div class="mshade2" onClick="{{ toggleMembers }}"></div>
+        <aside class="mpanel" aria-label="Board members">
+          <div style="display: flex; align-items: center; justify-content: space-between; padding: 18px 18px 8px">
+            <h2 style="margin: 0; font-size: 16px; font-weight: 600">Board members <span style="color: #64748B; font-weight: 500">6</span></h2>
+            <button type="button" onClick="{{ toggleMembers }}" aria-label="Close members" style="width: 32px; height: 32px; border: 0; background: none; border-radius: 8px; color: #475569; cursor: pointer"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+          </div>
+          <p style="margin: 0 18px 8px; font-size: 13px; color: #64748B; line-height: 1.5">Everyone who can see this board.</p>
+          <sc-for list="{{ members }}" as="m" hint-placeholder-count="6">
+            <div class="mrow"><span class="m" style="background: {{ m.bg }}; color: {{ m.fg }}">{{ m.i }}</span><span style="flex: 1; min-width: 0"><b style="font-weight: 600">{{ m.name }}</b><sc-if value="{{ m.me }}" hint-placeholder-val="{{ false }}"><span style="color: #64748B"> (you)</span></sc-if><sc-if value="{{ m.away }}" hint-placeholder-val="{{ false }}"><span class="away" style="display: block; width: max-content; margin-top: 3px" title="Not available from 1 Dec to 10 Dec">Away until 10 Dec</span></sc-if></span><span class="rtag {{ m.cls }}">{{ m.role }}</span></div>
+          </sc-for>
+          <div style="margin-top: auto; padding: 14px 18px; font-size: 12px; color: #64748B; background: #F8FAFC; border-top: 1px solid #F1F5F9; line-height: 1.5">Read-only. Ask your workspace admin to add or remove people.</div>
+        </aside>
+      </sc-if>
+    </div>
+  </div>
+  <sc-if value="{{ keysOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ closeKeys }}"></div>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="kst">
+      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px">
+        <h2 id="kst" style="margin: 0; font-size: 18px; font-weight: 700">Keyboard shortcuts</h2>
+        <button type="button" class="hb" aria-label="Close" onClick="{{ closeKeys }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+      </div>
+      <p style="margin: 0 0 8px; font-size: 13px; color: #64748B">Shortcuts don’t fire while you are typing in a field, except Esc.</p>
+      <sc-for list="{{ keyGroups }}" as="g" hint-placeholder-count="3">
+        <h3 style="margin: 14px 0 2px; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: #64748B">{{ g.title }}</h3>
+        <sc-for list="{{ g.items }}" as="k" hint-placeholder-count="3">
+          <div class="krow"><span style="flex: 1">{{ k.what }}</span><sc-for list="{{ k.keys }}" as="x" hint-placeholder-count="1"><span class="kbd">{{ x.k }}</span><sc-if value="{{ x.then }}" hint-placeholder-val="{{ false }}"><span style="font-size: 12px; color: #64748B">then</span></sc-if></sc-for></div>
+        </sc-for>
+      </sc-for>
+    </div>
+  </sc-if>
+  <sc-if value="{{ bulkOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="mshade" onClick="{{ bulkClose }}"></div>
+    <div class="modal wide" role="dialog" aria-modal="true" aria-labelledby="bkt">
+      <div style="display: flex; align-items: center; justify-content: space-between; gap: 10px"><h2 id="bkt" style="margin: 0; font-size: 18px; font-weight: 700">Add several cards</h2><button type="button" class="hb" aria-label="Close" onClick="{{ bulkClose }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <p class="bsub">Each row becomes its own card. The common heading is put in front of every title, so related cards stay together.</p>
+      <div class="blbl" style="margin-top: 0">Add to stage</div>
+      <div role="radiogroup" aria-label="Add to stage" style="display: flex; gap: 8px; flex-wrap: wrap"><sc-for list="{{ bulkStages }}" as="t" hint-placeholder-count="4"><button type="button" role="radio" class="chip {{ t.cls }}" aria-checked="{{ t.on }}" onClick="{{ t.pick }}">{{ t.name }}</button></sc-for></div>
+      <label class="blbl" for="bkh">Common heading <span>(optional)</span></label>
+      <input id="bkh" class="binput" placeholder="e.g. Customer portal: tracking page" value="{{ bulkHead }}" onChange="{{ bulkTypeHead }}">
+      <div class="blbl">Cards</div>
+      <div class="brows">
+        <sc-for list="{{ bulkRows }}" as="r" hint-placeholder-count="3">
+          <div class="brow"><span class="bn">{{ r.k }}</span><div class="bfields"><input class="binput" placeholder="Title, e.g. Build" aria-label="Card {{ r.k }} title" value="{{ r.t }}" onChange="{{ r.typeT }}"><textarea class="binput" rows="2" placeholder="Description (optional)" aria-label="Card {{ r.k }} description" value="{{ r.d }}" onChange="{{ r.typeD }}"></textarea><sc-if value="{{ r.hasPreview }}" hint-placeholder-val="{{ false }}"><div class="bprev">Card title: <b>{{ r.full }}</b></div></sc-if></div><button type="button" class="hb" aria-label="Remove row {{ r.k }}" title="Remove row" disabled="{{ r.only }}" style="margin-top: 6px" onClick="{{ r.remove }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+        </sc-for>
+      </div>
+      <button type="button" class="add" style="margin-top: 8px" onClick="{{ bulkAddRow }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add another row</button>
+      <div class="bfoot"><span class="bcount">{{ bulkCountTxt }}</span><button type="button" class="btn btn-s" onClick="{{ bulkClose }}">Cancel</button><button type="button" class="btn btn-p" disabled="{{ bulkNone }}" style="opacity: {{ bulkOp }}" onClick="{{ bulkCreate }}">{{ bulkBtn }}</button></div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ aboutOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="ashade" onClick="{{ aboutClose }}"></div>
+    <aside class="apanel" role="dialog" aria-modal="true" aria-labelledby="abt">
+      <div class="ahead"><span class="bav" style="background: #2563EB; width: 26px; height: 26px; border-radius: 7px; color: #fff; font-size: 12px; font-weight: 700; display: grid; place-items: center">Q</span><h2 id="abt" style="flex: 1">About this board</h2><sc-if value="{{ aCanEditNow }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-s" style="height: 34px" onClick="{{ aStartEdit }}">Edit</button></sc-if><button type="button" class="hb" aria-label="Close" onClick="{{ aboutClose }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+      <div class="abody">
+        <sc-if value="{{ aView }}" hint-placeholder-val="{{ true }}">
+          <h3>What this board is for</h3><p>{{ aPurpose }}</p>
+          <h3>How we work</h3><ul><sc-for list="{{ aGuide }}" as="g" hint-placeholder-count="4"><li>{{ g.t }}</li></sc-for></ul>
+          <h3>Key links</h3>
+          <sc-for list="{{ aLinks }}" as="l" hint-placeholder-count="3"><a class="alink" href="#" onClick="{{ l.go }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 14a5 5 0 007 0l3-3a5 5 0 00-7-7l-1 1"/><path d="M14 10a5 5 0 00-7 0l-3 3a5 5 0 007 7l1-1"/></svg><span style="min-width: 0"><b>{{ l.t }}</b><span>{{ l.u }}</span></span></a></sc-for>
+          <h3>Who to ask</h3><p>{{ aContact }}</p>
+        </sc-if>
+        <sc-if value="{{ aEditing }}" hint-placeholder-val="{{ false }}">
+          <label class="blbl" for="ab1">What this board is for</label><textarea id="ab1" class="binput" rows="4" value="{{ dPurpose }}" onChange="{{ tPurpose }}"></textarea>
+          <label class="blbl" for="ab2">How we work <span>(one rule per line)</span></label><textarea id="ab2" class="binput" rows="5" value="{{ dGuide }}" onChange="{{ tGuide }}"></textarea>
+          <div class="blbl">Key links</div>
+          <sc-for list="{{ dLinks }}" as="l" hint-placeholder-count="3"><div class="lkrow"><input class="binput" aria-label="Link {{ l.k }} name" placeholder="Name" value="{{ l.t }}" onChange="{{ l.tt }}"><input class="binput" aria-label="Link {{ l.k }} address" placeholder="Address" value="{{ l.u }}" onChange="{{ l.tu }}"><button type="button" class="hb" style="margin-top: 6px" aria-label="Remove link {{ l.k }}" onClick="{{ l.remove }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div></sc-for>
+          <button type="button" class="add" onClick="{{ addLink }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>Add link</button>
+          <label class="blbl" for="ab3">Who to ask</label><input id="ab3" class="binput" value="{{ dContact }}" onChange="{{ tContact }}">
+        </sc-if>
+      </div>
+      <div class="afoot">
+        <sc-if value="{{ aView }}" hint-placeholder-val="{{ true }}"><span style="margin-right: auto">{{ aFootTxt }}</span></sc-if>
+        <sc-if value="{{ aEditing }}" hint-placeholder-val="{{ false }}"><span style="margin-right: auto">Everyone on the board can read this.</span><button type="button" class="btn btn-s" onClick="{{ aCancel }}">Cancel</button><button type="button" class="btn btn-p" onClick="{{ aSave }}">Save</button></sc-if>
+      </div>
+    </aside>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{ toast }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"demo":{"editor":null},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  seed() {
+    return {
+      seq: 170,
+      cards: [
+        { id: 'HF-152', title: 'Map alternative lanes for Malaysia corridor', stage: 'To Do', pri: 'Medium', label: 'Planning', due: '12 Dec', late: false, ppl: ['MK', 'PN'] },
+        { id: 'HF-158', title: 'Draft peak-week staffing plan', stage: 'To Do', pri: 'Medium', label: '', due: 'No date', late: false, ppl: ['PN'] },
+        { id: 'HF-146', title: 'Port strike contingency routes', stage: 'In Progress', pri: 'High', label: 'Planning', due: '9 Dec', late: false, ppl: ['LO', 'MK'] },
+        { id: 'HF-150', title: 'Q4 carrier rate review', stage: 'In Progress', pri: 'Medium', label: 'Carriers', due: '1 Dec', late: true, ppl: ['MK'] },
+        { id: 'HF-149', title: 'Update route SLA document for clients', stage: 'Review', pri: 'Medium', label: 'Docs', due: '5 Dec', late: false, ppl: ['RS'] },
+        { id: 'HF-142', title: 'Route audit Q4', stage: 'Done', pri: 'Medium', label: 'Planning', due: '25 Nov', late: false, ppl: ['LO'] }
+      ]
+    };
+  }
+  renderVals() {
+    const S = ['To Do', 'In Progress', 'Review', 'Done'];
+    const P = { LO: ['#FCE7F3', '#9D174D'], TB: ['#DCFCE7', '#166534'], MK: ['#E0E7FF', '#3730A3'], RS: ['#FEF3C7', '#92400E'], PN: ['#FFEDD5', '#9A3412'], AD: ['#CFFAFE', '#155E75'] };
+    const L = { Planning: ['#DBEAFE', '#1E40AF'], Carriers: ['#EDE9FE', '#5B21B6'], Docs: ['#CFFAFE', '#155E75'] };
+    const st = { ...this.seed(), ...(this.state || {}) };
+    const f = st.f || {};
+    const narrow = typeof window !== 'undefined' && window.matchMedia && window.matchMedia('(max-width: 1023px)').matches;
+    const mOpen = st.mOpen != null ? st.mOpen !== false : !narrow;
+    const move = (id, stage) => {
+      const c = st.cards.find(x => x.id === id);
+      if (!c || c.stage === stage) return this.setState({ drag: null, hot: null });
+      this.setState({ cards: st.cards.filter(x => x.id !== id).concat([{ ...c, stage }]), drag: null, hot: null, landed: id, toast: id + ' moved to ' + stage });
+      clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2400);
+      clearTimeout(this._l); this._l = setTimeout(() => this.setState({ landed: null }), 700);
+    };
+    const say = (msg) => { this.setState({ toast: msg }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2400); };
+    // full-screen board mode and keyboard shortcuts
+    const fs = !!st.fs;
+    const toggleFs = () => { this.setState({ fs: !fs }); say(fs ? 'Full-screen off' : 'Full-screen on · press Esc or Shift + Z to exit'); };
+    const GO = { b: 'MyBoards.dc.html', s: 'Settings.dc.html' };
+    const addFirst = () => { const id = 'HF-' + st.seq; this.setState({ seq: st.seq + 1, cards: st.cards.concat([{ id, title: 'New card — click to edit', stage: S[0], pri: 'Medium', label: '', due: 'No date', late: false, ppl: ['PN'] }]), landed: id }); say(id + ' added to ' + S[0]); };
+    const onKey = (e) => {
+      const t = e.target || {};
+      const typing = t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable;
+      if (e.key === 'Escape') {
+        if (st.bulk) return this.setState({ bulk: null });
+        if (st.aOpen) return this.setState({ aOpen: false });
+        if (st.keys) return this.setState({ keys: false });
+        if (typing) return t.blur();
+        if (fs) return toggleFs();
+        return;
+      }
+      if (typing || e.ctrlKey || e.metaKey || e.altKey) return;
+      const k = (e.key || '').toLowerCase();
+      if (this._g) { this._g = false; if (GO[k]) { e.preventDefault(); const a = e.currentTarget.querySelector('a[href="' + GO[k] + '"]'); if (a) a.click(); } return; }
+      if (e.shiftKey && k === 'z') { e.preventDefault(); return toggleFs(); }
+      if (e.key === '?') { e.preventDefault(); return this.setState({ keys: true }); }
+      if (e.key === '/') { e.preventDefault(); const i = e.currentTarget.querySelector('.search input'); if (i) i.focus(); return; }
+      if (e.shiftKey) return;
+      if (k === 'g') { this._g = true; clearTimeout(this._gt); this._gt = setTimeout(() => { this._g = false; }, 1200); return; }
+      if (k === 'c') { e.preventDefault(); return addFirst(); }
+      if (k === 'm') return this.setState({ f: { ...f, mine: !f.mine } });
+    };
+    const K = (...keys) => keys.map((k, i) => ({ k, then: i < keys.length - 1 }));
+    const keyGroups = [
+      { title: 'Anywhere', items: [
+        { what: 'Show keyboard shortcuts', keys: K('?') },
+        { what: 'Search', keys: K('/') },
+        { what: 'Go to My Boards', keys: K('G', 'B') },
+        { what: 'Go to Profile & Settings', keys: K('G', 'S') },
+        { what: 'Close a menu, dialog or panel', keys: K('Esc') }
+      ] },
+      { title: 'Board', items: [
+        { what: 'Full-screen board on / off', keys: [{ k: 'Shift', then: false }, { k: 'Z', then: false }] },
+        { what: 'Exit full-screen', keys: K('Esc') },
+        { what: 'New card in the first stage', keys: K('C') },
+        { what: 'Show only my cards', keys: K('M') }
+      ] },
+      { title: 'Open card', items: [
+        { what: 'Post comment', keys: [{ k: 'Ctrl', then: false }, { k: 'Enter', then: false }] },
+        { what: 'Close the card', keys: K('Esc') }
+      ] }
+    ];
+    const visible = (c) => (!f.mine || c.ppl.indexOf('PN') >= 0) && (!f.high || c.pri === 'High') && (!f.late || (c.late && c.stage !== 'Done'));
+
+    // v1.16: About this board, Bulk add, on-leave notice
+    const demoV = (this.props && this.props.demo) || '';
+    const ABOUT0 = {
+      purpose: 'Plan backup freight routes for Q4 2026, so client shipments keep moving if the port strike goes ahead on 15 Dec.',
+      guide: ['Put the lane number at the start of the card title, for example “Lane 7: Penang”.', 'Move a card to Review once the route has a confirmed carrier.', 'Use the Docs label for anything the client will see.', 'Discuss in the card comments, not by email, so the history stays in one place.'],
+      links: [{ t: 'Route planning sheet', u: 'sheets.halcyonfreight.com/q4-routes' }, { t: 'Carrier contacts', u: 'drive.halcyonfreight.com/carriers' }, { t: 'Client SLA document', u: 'docs.halcyonfreight.com/route-sla' }],
+      contact: 'Lena Okafor (board owner). For carrier questions, ask Mei Kwan.'
+    };
+    const about = st.about || ABOUT0;
+    const aOpen = st.aOpen !== undefined ? st.aOpen : demoV === 'about';
+    const ad = st.aDraft;
+    const setAd = (p) => this.setState({ aDraft: { ...ad, ...p } });
+    const bk = st.bulk !== undefined ? st.bulk : (demoV === 'bulk' ? { stage: 'To Do', head: 'Customer portal: tracking page', rows: [{ t: 'Build', d: 'Build the page from the approved design' }, { t: 'Testing', d: 'Test on desktop, tablet and phone' }, { t: 'Performance', d: 'Page loads in under 2 seconds' }] } : null);
+    const setBk = (p) => this.setState({ bulk: { ...bk, ...p } });
+    const bRows = bk ? bk.rows : [];
+    const bHead = bk ? (bk.head || '').trim() : '';
+    const bFull = (t) => bHead ? bHead + ': ' + t.trim() : t.trim();
+    const bN = bRows.filter(r => r.t.trim()).length;
+    const openBulk = (stage) => this.setState({ bulk: { stage, head: '', rows: [{ t: '', d: '' }, { t: '', d: '' }, { t: '', d: '' }] }, menu: null });
+    
+    const V16B = {
+      leaveBar: !st.leaveHidden, hideLeave: () => this.setState({ leaveHidden: true }),
+      aboutOpen: aOpen, openAbout: () => this.setState({ aOpen: true, aDraft: null, menu: null }), aboutClose: () => this.setState({ aOpen: false, aDraft: null }),
+      aView: !ad, aEditing: !!ad, aCanEditNow: false,
+      aPurpose: about.purpose, aContact: about.contact,
+      aGuide: about.guide.map(t => ({ t })),
+      aLinks: about.links.map(l => ({ ...l, go: (e) => { e.preventDefault(); say('Opens ' + l.u + ' in a new tab'); } })),
+      aFootTxt: 'Last edited by Lena Okafor · 2 Dec 2026 · only Workspace Admins can edit',
+      aStartEdit: () => this.setState({ aDraft: { purpose: about.purpose, guide: about.guide.join('\n'), links: about.links.map(l => ({ ...l })), contact: about.contact } }),
+      dPurpose: ad ? ad.purpose : '', dGuide: ad ? ad.guide : '', dContact: ad ? ad.contact : '',
+      tPurpose: (e) => setAd({ purpose: e.target.value }), tGuide: (e) => setAd({ guide: e.target.value }), tContact: (e) => setAd({ contact: e.target.value }),
+      dLinks: ad ? ad.links.map((l, i) => ({ k: i + 1, t: l.t, u: l.u,
+        tt: (e) => setAd({ links: ad.links.map((x, j) => j === i ? { ...x, t: e.target.value } : x) }),
+        tu: (e) => setAd({ links: ad.links.map((x, j) => j === i ? { ...x, u: e.target.value } : x) }),
+        remove: () => setAd({ links: ad.links.filter((x, j) => j !== i) }) })) : [],
+      addLink: () => setAd({ links: ad.links.concat([{ t: '', u: '' }]) }),
+      aCancel: () => this.setState({ aDraft: null }),
+      aSave: () => { this.setState({ about: { purpose: ad.purpose.trim(), guide: ad.guide.split('\n').map(x => x.trim()).filter(Boolean), links: ad.links.filter(l => l.t.trim() && l.u.trim()), contact: ad.contact.trim() }, aDraft: null }); say('About this board saved · everyone on the board can see it'); },
+      bulkOpen: !!bk, bulkClose: () => this.setState({ bulk: null }),
+      bulkStages: S.map(name => ({ name, on: bk && bk.stage === name ? 'true' : 'false', cls: bk && bk.stage === name ? 'on' : '', pick: () => setBk({ stage: name }) })),
+      bulkHead: bk ? bk.head : '', bulkTypeHead: (e) => setBk({ head: e.target.value }),
+      bulkRows: bRows.map((r, i) => ({ k: i + 1, t: r.t, d: r.d, only: bRows.length === 1, hasPreview: !!r.t.trim(), full: bFull(r.t),
+        typeT: (e) => setBk({ rows: bRows.map((x, j) => j === i ? { ...x, t: e.target.value } : x) }),
+        typeD: (e) => setBk({ rows: bRows.map((x, j) => j === i ? { ...x, d: e.target.value } : x) }),
+        remove: () => setBk({ rows: bRows.filter((x, j) => j !== i) }) })),
+      bulkAddRow: () => setBk({ rows: bRows.concat([{ t: '', d: '' }]) }),
+      bulkCountTxt: bN ? (bN === 1 ? '1 card' : bN + ' cards') + ' will be added to ' + (bk ? bk.stage : '') : 'Give at least one row a title',
+      bulkNone: bN === 0, bulkOp: bN ? '1' : '.45', bulkBtn: bN ? 'Create ' + (bN === 1 ? '1 card' : bN + ' cards') : 'Create cards',
+      bulkCreate: () => {
+        if (!bN) return;
+        let seq = st.seq;
+        const made = bRows.filter(r => r.t.trim()).map(r => ({ id: 'HF-' + (seq++), title: bFull(r.t), stage: bk.stage, pri: 'Medium', label: '', due: 'No date', late: false, ppl: ['PN'] }));
+        this.setState({ cards: st.cards.concat(made), seq, bulk: null, landed: made[made.length - 1].id });
+        say(made.length + (made.length === 1 ? ' card' : ' cards') + ' added to ' + bk.stage);
+        clearTimeout(this._l); this._l = setTimeout(() => this.setState({ landed: null }), 700);
+      }
+    };
+    return {
+      ...V16B,
+      mOpen, mOpenStr: mOpen ? 'true' : 'false', mBtn: mOpen ? 'on' : '',
+      toggleMembers: () => this.setState({ mOpen: !mOpen }),
+      members: [
+        ['LO', 'Lena Okafor', 'Workspace Admin'], ['AD', 'Ana Duarte', 'Workspace Admin'], ['MK', 'Mei Kwan', 'User'], ['TB', 'Tom Briggs', 'User'], ['RS', 'Ravi Shah', 'User'], ['PN', 'Priya Nair', 'User']
+      ].map(([i, name, role]) => ({ i, name, role, away: i === 'TB', cls: role === 'User' ? 'User' : 'Admin', me: i === 'PN', bg: P[i][0], fg: P[i][1] })),
+      filters: [['mine', 'My cards'], ['high', 'High priority'], ['late', 'Overdue']].map(([k, label]) => ({ label, on: f[k] ? 'true' : 'false', cls: f[k] ? 'on' : '', toggle: () => this.setState({ f: { ...f, [k]: !f[k] } }) })),
+      hasToast: !!st.toast, toast: st.toast || '',
+      fs, notFs: !fs, fsCls: fs ? 'fs' : '', fsOn: fs ? 'true' : 'false',
+      fsLabel: fs ? 'Exit full-screen' : 'Full-screen board', fsTitle: fs ? 'Exit full-screen (Esc)' : 'Full-screen board (Shift + Z)',
+      toggleFs, onKey, keyGroups,
+      keysOpen: !!st.keys, openKeys: () => this.setState({ keys: true }), closeKeys: () => this.setState({ keys: false }),
+      cols: S.map((name, si) => {
+        const list = st.cards.filter(c => c.stage === name);
+        const shut = st.shut || {};
+        return {
+          name, isDone: name === 'Done', count: list.length, hot: st.hot === name ? 'hot' : '',
+          shut: !!shut[name], open: !shut[name],
+          toggle: () => this.setState({ shut: { ...shut, [name]: !shut[name] } }),
+          showSlot: !!st.drag && st.hot === name && !list.some(c => c.id === st.drag),
+          over: (e) => { e.preventDefault(); if (st.hot !== name) this.setState({ hot: name }); },
+          drop: (e) => { e.preventDefault(); const id = st.drag || (e.dataTransfer && e.dataTransfer.getData('text/plain')); move(id, name); },
+          bulk: () => openBulk(name),
+          add: () => { const id = 'HF-' + st.seq; this.setState({ seq: st.seq + 1, cards: st.cards.concat([{ id, title: 'New card — click to edit', stage: name, pri: 'Medium', label: '', due: 'No date', late: false, ppl: ['PN'] }]), landed: id }); },
+          cards: list.filter(visible).map(c => {
+            const done = c.stage === 'Done';
+            return {
+              ...c,
+              cls: (st.drag === c.id ? 'drag ' : '') + (st.landed === c.id ? 'land ' : '') + (done ? 'done' : ''),
+              hasLabel: !!c.label, lbg: c.label ? L[c.label][0] : '', lfg: c.label ? L[c.label][1] : '',
+              dueCls: done ? 'ok' : c.late ? 'late' : '',
+              due: done ? 'Completed' : (c.late ? 'Overdue · ' + c.due : c.due),
+              ppl: c.ppl.map(i => ({ i, bg: P[i][0], fg: P[i][1], cls: i === 'TB' ? 'away' : '', tip: i === 'TB' ? 'Tom Briggs · not available 1–10 Dec' : '' })),
+              canMove: si < S.length - 1,
+              next: () => move(c.id, S[si + 1]),
+              start: (e) => { if (e.dataTransfer) { e.dataTransfer.setData('text/plain', c.id); e.dataTransfer.effectAllowed = 'move'; } setTimeout(() => this.setState({ drag: c.id, landed: null }), 0); },
+              end: () => this.setState({ drag: null, hot: null })
+            };
+          })
+        };
+      })
+    };
+  }
+}
+</script>
+</body>
+</html>

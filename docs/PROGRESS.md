@@ -1,0 +1,489 @@
+# Progress record
+
+Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
+
+## Where we are now (update after every module)
+
+- **Done and approved:** all of Phase 1 (1.1 to 1.8) and Phase 2 (2.1 to 2.12). The user said many things in it still need work, and will say which later.
+- **Built, not yet approved:** 3.1 User sign-in and My Boards, and the Integrations page (Granola; see below).
+- **Top search box:** does nothing yet. The user chose to leave it for later (do not build or remove it until asked). Idea: show matching clients and events under the box.
+- **To revisit:** the phone heading with the Create Workspace button (dashboard and workspace list). The user moved on but is not satisfied with it.
+- **Next:** wait for the review of 3.1. Then 3.2 User board (requirements 4.5). Reuse `BoardPage`; it and the parts in it link to admin addresses (`paths.workspaceBoard`, `paths.workspaceCard`, `paths.boardAbout`), which must become user addresses for Users. `UserLayout` already gives the same context as `WorkspaceLayout`. `BoardAbout` and `BoardBulk` are only wrappers around `Board.dc.html`.
+- **How the user approves:** "go ahead", "proceed" or "next" means the last module is approved and the next one starts. They send screenshots of what to change.
+- **Asked the user, no answer yet (2.4 to 2.7):** a "…" menu on members (Change role, Reset authenticator, Deactivate, Reactivate); delete-card button; rename stage, and filters by person and label; card fields above the comments on phones. Do not build these until they say yes.
+- **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
+- **Sign-in for testing:** see `frontend/README.md`.
+
+## Integrations page (asked by the user, 11 Dec 2026)
+
+- **Page:** http://localhost:5173/t/1001/admin/integrations
+- **Change (same day):** only Granola (AI meeting notes) is listed; Gmail and Outlook are gone. Connect asks for the API key (sample: any key of 12 or more characters). When connected, the page lists the meeting notes (3 samples); for each note the admin chooses a board and Create card adds it to the board's first stage, with the note as the description. Disconnect is on the Granola box. Connecting, disconnecting and each card are in the Activity Log.
+- Understood "nodes" as Granola meeting notes. Not decided yet: sending notes to boards automatically, picking the stage, assignees.
+- Moved Integrations out of Profile & Settings into its own item in the Workspace Admin left menu, below People. Each workspace has its own; Users and Platform Admins have none.
+- Not in the design (the design has it inside Settings). Built from the user's description.
+
+## 3.1 User sign-in and My Boards
+
+- **Date:** 7 Dec 2026
+- **Status:** built, waiting for review
+- **Pages:** http://localhost:5173/t/1001 (sign-in), `/boards`, `/forgot-password`, `/invitation/1` and `/invitation/1/email`
+
+**Built**
+- Sign-in and forgot password of Users. Same code as for Workspace Admins.
+- Invitation email (how it will look; the backend sends it) and the 3 onboarding steps of invited people. They become members and get their boards. The number in the address stands in for the secret link.
+- My Boards, with the side menu and top bar of Users; "no boards yet"; "Page not found" for hidden pages, also for a User who opens an admin page.
+
+**Decisions**
+- Email instead of User ID, as everywhere, so "Forgot your User ID?" is not there.
+- Users sign in at `/t/1001`, Workspace Admins at `/t/1001/admin`. Each page refuses the other's accounts. An admin who is signed in and opens a user page goes to the admin dashboard.
+- The notes about the prototype under the sign-in card and the email are left out.
+- The code step keeps "← email" to go back (the Phase 3 design has no way back).
+- Priya Nair, the User in the design, is now a sample member with two boards and three cards, so she is also on the Phase 2 pages.
+- "Cards assigned to you" counts open cards.
+- The top search box does nothing yet, as in Phase 2.
+- Until 3.4 there is no Sign out for Users: go to `/t/1001` to sign in as someone else.
+
+**Review comments**
+- None yet.
+
+## 2.12 Board analytics
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/boards/q4-route-planning/analytics
+
+**Built**
+- Opened from the Analytics button or the board's "…" menu. Period switch, board health, five totals, two charts, card timeline, member performance.
+- All numbers come from the sample cards, so moving a card to Done changes them. Cards now remember the day they were created and finished.
+
+**Decisions**
+- The sample board has only 9 cards, so the numbers are smaller than in the design.
+- Below 1360 px the two tables are lists, not sideways-scrolling tables (design and requirements 3.11), as the user wants everywhere.
+- The finished-per-week bars show their number on top (requirements: value labels), because touch screens have no hover.
+- The period applies to cards created in it: totals, timeline and members. Open now, Overdue now, health and the charts do not change with it.
+- Numbers are always current; the 15-minute refresh is for the backend.
+- Sample dates of cards, the age of a comment on HF-128 and its reminder were adjusted so they agree with each other.
+
+**Review comments**
+- None yet.
+
+## 2.11 Leave and reminders
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/t/1001/admin/people and `/boards/q4-route-planning`
+
+**Built**
+- People: Set leave / Edit leave under the status. Dates, reason, handing over open cards, End leave now.
+- On leave: notice at the top of the person's boards (Dismiss), yellow dot on their picture, "Away until" in the assignee list and Board Access, and a question before they get a card.
+- Reminder rule in the board's "…" menu. Send reminder box in every card (once a day).
+- Four more notification choices: reminder, leave set, cards handed over, cards given back.
+- All of it is in the Activity Log. The reason for leave never is.
+
+**Decisions**
+- The first day starts at today (the design shows a sample date).
+- The notice says "Their open cards", not "His".
+- The yellow marks only show while the leave lasts (requirements). Leave that starts later only shows as Edit leave.
+- Without the backend: no emails, no automatic reminders, and cards are handed over or given back at once only when leave starts today or is ended by hand, not when a later day comes.
+- Admins set their own leave in People too; the Phase 2 settings design has no Leave section (requirements 3.9 mention one).
+- Not in the design: closing the leave popup asks before changes are lost; "Nobody else is assigned to this card" under a switched-off Send reminder.
+- Archived boards have no leave notice, reminder rule or Send reminder.
+
+**Review comments**
+- None yet.
+
+## 2.10 Image pins
+
+- **Date:** 7 Dec 2026
+- **Status:** built, approved
+- **Page:** http://localhost:5173/t/1001/admin/boards/q4-route-planning/cards/HF-146 (Comments)
+
+**Built**
+- Attach image under the comment box: a large view opens, each click adds a numbered pin with a note (up to 20). Posted with the comment; the words are optional.
+- In a comment: the note shows when hovering a pin; a click opens the picture with all notes and Reply.
+
+**Decisions**
+- The picture button in the toolbar still puts a picture inside the text, without pins. Only Attach image has pins.
+- The sample picture is our own drawing (`frontend/public/samples`), because the design's picture is not in the files.
+- Editing a comment does not change its picture or pins (requirements).
+
+## 2.9 About and add several cards
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/t/1001/admin/boards/q4-route-planning and `/about`
+
+**Built**
+- About this board: panel on the right, opened from the About button or the board's "…" menu. Read and edit.
+- Add several, beside Add card in every stage: up to 50 cards.
+- New cards and changes to About are added to the Activity Log.
+
+**Decisions**
+- Both ask before unsaved typing is lost.
+- Archived boards: About can be read but not edited.
+- A board without About text shows one short line (the design has none).
+- The panel does not open by itself the first time (only "Proposed" in the requirements).
+
+**Review comments**
+- Add several: first choose Common heading (one heading, rows ask only for a description) or Uncommon heading (rows ask for title and description). Changed: with a common heading, every card gets that heading as its title. This differs from the design and requirements 3.4.
+- Cards on the board now show two lines of their description, so cards with the same title can be told apart.
+
+## 2.8 Settings, notifications, activity log
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/t/1001/admin/settings, `/notifications` and `/people/activity`
+
+**Built**
+- Profile & Settings: photo, name, time zones, change password, replace authenticator, sign out other sessions, theme, notification choices, Sign out.
+- Notifications: All, Unread, Read; mark one or all as read. The bell and menu counts are now real.
+- Activity Log (tab of People): search, event type, dates, details popup, CSV. Shares `components/AuditLog.tsx` with the Platform Audit Log. Platform Admins are shown as "Platform Administrator".
+- The log records invitations, board access, archived/deleted/restored boards, removed members and settings changes. The backend must record everything.
+
+**Decisions**
+- No User ID on the profile.
+- Two sample notifications in the design name cards that are not on the sample boards or not assigned to Lena. Replaced with real sample cards, so the links work.
+- No design for the Activity Log, so it copies the Platform one, without the workspace column.
+- The notification choices are the nine in the design. Member added/removed (requirements 3.5) is not in it; leave and reminders come in 2.11.
+- The chosen time zones are saved but dates still use the device's time zone until the backend exists.
+- Read-only fields are grey, as in both designs.
+
+## 2.7 People
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/people
+
+**Built**
+- All Members: list, Manage (board access of one member, in a panel), Remove (open cards can go to someone else).
+- Invitations: list, invite, resend (at most 5 times in 24 hours), revoke.
+- Board Access: choose a board, then who can see it. Asks before unsaved changes are lost.
+- Losing access to a board also takes the person off its cards. Comments of a removed person say "Former member".
+- The people numbers on the dashboard are now real.
+
+**Decisions**
+- No User ID anywhere (client users sign in with email).
+- Leave ("Set leave" in the design) is left for 2.11; Activity Log for 2.8.
+- Cards can only be handed to someone who can see all the boards they are on.
+
+**Open questions**
+- Requirements 3.6 also ask for Change role, Reset MFA, Deactivate and Reactivate, but the design has no buttons for them. Suggested a "…" menu on each member. Until then the remove popup does not mention Deactivate.
+
+**Review comments**
+- Add a search bar to Board Access. Added to the people of a board and to the list of boards.
+
+## 2.6 Board menu
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/boards/q4-route-planning
+
+**Built**
+- Full-screen board: button at the top right, Shift + Z, Esc to leave. Each stage scrolls on its own. Not saved.
+- Keyboard shortcuts (`hooks/useShortcuts.ts`) and their list (press ? or the keyboard button), also in Platform Admin.
+- "…" menu: added About this board and Board analytics. Their pages come in 2.9 and the analytics module. The rest of the menu and the backgrounds were built with 2.3.
+
+**Decisions**
+- C opens the box for a new card in the first stage, instead of adding an unnamed card as the design does.
+- Phones have no keyboard button (no keyboard there).
+- Reminder rule in the menu is left for 2.11.
+
+**Review comments**
+- None yet.
+
+## 2.5 Card details
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/boards/q4-route-planning/cards/HF-146
+
+**Built**
+- The card opens in a large popup over its board (full screen on phones): title, description, stage, assignees, priority, due date, labels, activity.
+- Comments: newest first, reply with quote and jump, like, reactions, edit, delete, @mention.
+
+**Decisions**
+- The design only shows priority, due date and labels. Click them to change them.
+- The description and comments use the Tiptap editor (free, MIT). Text is stored as JSON, not HTML, so it is safe to show.
+- Left for later: image and pins (2.10), reminders and leave (2.11).
+- The number of comments on board cards is now the real number, so it differs from the design.
+
+**Open questions**
+- Requirements 3.4 let Workspace Admins delete a card, but the design has no button for it.
+- On phones the fields (stage, assignees and so on) are below all comments, as in the design. Suggested moving them above.
+
+**Review comments**
+- The user wants the card in a large popup in the middle, like Jira, not in the side panel of the design. Changed.
+- Add a formatting toolbar (bold to redo, from a screenshot) to the description and comments. Added.
+- Add image (PNG or JPG) and file buttons to the toolbar, up to 10 MB each, placed first, before bold. Added. The requirements had other files as an open question; the user wants them. Files last until the page is reloaded (no backend).
+- Priority: show a High / Medium / Low switch instead of a pill that opens a list. Changed.
+- Add a Steps checklist with a progress bar after the description. Added. The requirements leave sub-tasks out of the first version; the user wants this.
+- Show a dark label with the shortcut key when the mouse is on a button, everywhere (`Tooltip`). Added.
+
+## 2.4 Kanban board
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/boards/q4-route-planning
+
+**Built**
+- Stages: add, move left or right, collapse, delete (with moving its cards). Cards: drag and drop, move button, quick add, search, filters.
+- The board's top bar with its "…" menu, and the board background.
+- Archived boards open read-only with Restore. Board list: "…" menu with Edit, Manage access, Archive or Restore.
+
+**Decisions**
+- Move arrow on a card: a mouse click moves it to the next stage (as in the design). On touch, with the keyboard, or in the last stage, any stage can be chosen.
+- Board and dashboard numbers are counted from the sample cards, whose due dates are days from today. So they differ from the design's numbers.
+- Left for later modules: full screen and shortcuts (2.6), About and Add several (2.9), leave notice (2.11), analytics (2.12). Their buttons open the temporary page or are not shown yet.
+
+**Open questions**
+- Requirements 3.4 ask for renaming stages, and filters by assignee and label. The design does not show them.
+
+**Review comments**
+- 7 Dec 2026, phone: dark shadow at the edge, other stages hard to find, scroll bar, empty space. Fixed: no blur on phones, **stage tabs** above the cards (not in the design; the user agreed), hidden scroll bar, stages fill the height.
+
+## 2.3 Boards
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/t/1001/admin/boards and http://localhost:5173/t/1001/admin/boards/new
+
+**Built**
+- Your Boards: search, All / Starred / Archived, sort, star, 12 per page.
+- Create board popup: name, description, members.
+
+**Decisions**
+- Creating a board opens it (since 2.4).
+- The number of members includes the Workspace Admins.
+- The design shows 126 sample boards; ours has 6 active and 2 archived.
+
+**Open question**
+- Edit and Restore are not in the design of the board list. The user agreed to a "…" menu on each board; built with 2.4.
+
+**Review comments**
+- 7 Dec 2026: add a search for people in Create board. Done (name or email).
+
+## 2.2 Workspace layout and dashboard
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/t/1001/admin/dashboard
+
+**Built**
+- Workspace side menu (☰ on tablet and phone) with starred and recent boards, More boards search, and each board's "…" menu: star, add people, background, archive, delete (type the name).
+- Dashboard: card and people numbers, overdue and high priority cards, your boards, members inactive for 7+ days.
+
+**Decisions**
+- The design shows 6 boards on the dashboard but 126 in the menu. There are 6 sample boards everywhere.
+- The design says 5 high priority cards but lists 3, so two were invented. Inactive members show their email, because there are no User IDs.
+- The board background is saved but is only visible once the board page is built (2.4).
+- Other workspaces than 1001 start empty.
+- Pages not built yet show a temporary page with Sign out (it moves to Profile & Settings later).
+
+**Review comments**
+- 7 Dec 2026: admins and users of a workspace need separate addresses. **Workspace Admin (Phase 2): `/t/1001/admin/...`. Users (Phase 3): `/t/1001/...`**. Done for the admin; `/t/1001` is a temporary page until Phase 3. The workspace details page in Xignity Admin shows both links.
+
+## 2.1 Sign-in and onboarding (client workspace)
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/t/1001/admin, http://localhost:5173/t/1001/admin/invitation and http://localhost:5173/t/1001/admin/forgot-password
+- **Sample sign-in:** `pm@halcyonfreight.com` / `correcthorse`, code `730518`
+
+**Built**
+- Sign-in with email and password, then the authenticator code. Forgot password (5 steps, shared with Platform Admin).
+- Invitation: 3 onboarding steps (workspace and details, password and terms, two-step verification).
+
+**Decisions**
+- Client users enter a code at every sign-in (requirements 3.1). The "new device only" rule is for Platform Admins.
+- No design for an expired invitation: made in the same style. To see the expired one: `/t/1001/admin/invitation?link=expired`.
+- Each workspace has its own invitation, accounts and sign-in session; these and newly created workspaces disappear on refresh. Only 1001 starts with a sample account.
+- The terms text is still the design's placeholder; the business owner must supply it.
+- After sign-in there is a temporary page until 2.2.
+
+**Review comments**
+- 7 Dec 2026, addresses and tenants (from the user). The addresses are built; the databases come with the backend:
+  - Xignity Admin (Platform Admin) sign-in: `/login`.
+  - Each workspace is a tenant with its own number and address, such as `/t/1001`, which is the sign-in page for that workspace's users.
+  - The workspace details page shows the workspace's sign-in link (not in the design; the user agreed).
+- 7 Dec 2026: the user wants client users to sign in with **email only, no User ID** (different from the design and requirements 3.1). Done: "Forgot your User ID?" and "Choose a User ID" are removed.
+- Databases, later with the backend: one parent database for the Xignity Admin platform and a separate child database for each workspace, made when the workspace is created. No database work now.
+
+## 1.8 Settings, profile, notifications
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/admin/settings, http://localhost:5173/admin/profile and http://localhost:5173/admin/notifications
+
+**Built**
+- Settings: light, dark and system theme; platform name and logo (shown in the menu and on the admin sign-in pages), time zone, audit retention.
+- Profile: photo, name, time zone, change password, replace authenticator device, new recovery codes, active sessions, notification preferences link, sign out.
+- Notifications: All, Unread, Read and Preferences; the bell number follows.
+
+**Decisions**
+- The profile design says "Only a Super Admin can change email addresses", but Super Admin was removed. It now says "Only another Platform Admin can change your email address" (requirements 2.6).
+- There is no design for the three security popups, so they follow the other popups.
+- The design lists 53 time zones; the requirements want every one, so the browser's full list is added.
+- The theme is remembered in this browser and the sign-in pages stay light. Dark colours are our draft (`colors.css`). Other changes disappear on refresh.
+- Time zone and audit retention are saved but change nothing until the backend exists.
+
+**Review comments**
+- None yet.
+
+## 1.7 Admin users
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/admin/users
+
+**Built**
+- List of admins (cards on phones and tablets), invite popup, resend and revoke invitation, deactivate, reactivate, reset MFA.
+
+**Decisions**
+- Added, not in the design: a confirm popup before Deactivate, Reset MFA and Revoke, and a green message after each action.
+- "Edit" on your own row opens the profile page (module 1.8). You cannot deactivate yourself, so one admin always stays active.
+- Resetting your own MFA shows the QR setup at your next sign-in.
+- Changes disappear on refresh.
+
+**Review comments**
+- None yet.
+
+## 1.6 Audit log
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/admin/audit-log
+
+**Built**
+- Log table with search, workspace, event type and date filters, 50 rows per page, event details, Export CSV (exports the filtered records).
+- Phones and tablets show a list instead of the table. Details open beside the table from 1400 px wide, and in a popup on smaller screens.
+
+**Decisions**
+- The design says 1,284 records; there are 120 sample records, so the counts shown are real. Their times count back from now, so "Today" always works.
+- The design's date box has no choices: Last 7, 30 and 90 days and All time were added.
+- Real recording of actions and the tamper check need the backend.
+- To open the app on a phone on the same Wi-Fi: `npm run dev -- --host`.
+
+**Review comments**
+- Phone: the full-width Create Workspace button was too big, then a small one beside the title looked cramped; a + icon was tried too. The user chose the small button on the right, then asked for less empty space: the intro text is hidden on phones, and the title and button share one row. Audit log filters took too much space, now two per row with Export CSV.
+
+## 1.5 Workspace details
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Page:** http://localhost:5173/admin/workspaces/kestrel-analytics (or click any client)
+
+**Built**
+- Details, invitation history, resend and revoke invitation, deactivate (reason required), reactivate, edit.
+- "Resend" and "View" on the dashboard open the client's page.
+
+**Decisions**
+- No design for these, so they follow the style of the deactivate popup and the red message box: Edit popup, Reactivate button, expired and revoked messages, and a Resend button while an invitation is still valid.
+- The email can be changed only while Pending; that sends a new invitation (requirements).
+- Changes disappear on refresh. Writing them to the Audit Log needs the backend.
+
+**Review comments**
+- Add a contact number when creating a workspace: added (optional), also in Edit and on the details page. It is not in the design or the requirements document.
+
+## 1.4 Workspace list and create
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/admin/workspaces and http://localhost:5173/admin/workspaces/new
+
+**Built**
+- Workspace list: status filter, search, sort, 25 rows per page. "Invitations Needing Attention" on the dashboard opens it filtered by Pending.
+- Create workspace popup: checks required fields, email, domain and duplicates (name, email, domain), then the "Workspace created" message.
+
+**Decisions**
+- The design shows 9 clients but counts 48, so 39 sample clients were added to make the counts and page buttons work.
+- New workspaces disappear on refresh (no backend). The dashboard numbers stay as in the design.
+- Sorting uses the 3 choices in the design. The requirements say "any column"; ask before adding more.
+- Rows and ⋮ open the workspace details page, which is temporary until 1.5.
+
+**Review comments**
+- Fix mobile. The popup was off-screen (a hidden table heading made the page wider than the phone): fixed. Phones and tablets now show workspaces as cards, and phones show the dashboard's inactive users as a list, instead of sideways-scrolling tables. Main buttons and filters are full width on phones. Use the same pattern for later tables.
+- The Sort list went off-screen on phones: replaced with our own dropdown (`components/Select.tsx`).
+
+## 1.3 Admin layout and dashboard
+
+- **Date:** 7 Dec 2026
+- **Status:** approved
+- **Pages:** http://localhost:5173/admin/dashboard and http://localhost:5173/admin/verify
+
+**Built**
+- Side menu, top bar, ☰ menu on tablet and phone, dashboard. Menu pages that are not built yet show a temporary page.
+- Sign out: at the end of the profile page, not in the menu (requirements). The profile page is temporary until 1.8.
+- "Confirm it's you" page for a new device, with "Use a recovery code" (our own design; none existed).
+
+**Decisions**
+- First sign-in: QR setup. Same device again: straight to the dashboard. New device or IP: code page.
+- The front end remembers the device in the browser. It cannot see the IP address; the backend must check that. To test a new device, sign in at `/login?device=new`.
+- A refresh keeps the admin signed in (this browser tab only).
+- The top search box does nothing yet: there is nothing to search until later modules.
+- The user tests the pages; we no longer take screenshots.
+
+**Review comments**
+- None yet.
+
+## 1.2 Authenticator and forgot password
+
+- **Date:** 7 Dec 2026
+- **Status:** approved to move on
+- **Pages:** http://localhost:5173/admin/authenticator (sign in first) and http://localhost:5173/admin/forgot-password
+- **Sample codes:** `482190` or `391742` (from the design)
+
+**Built**
+- Authenticator setup: QR code, setup key, 6-digit code, then 10 recovery codes with download and copy. "Go to dashboard" works only after "I have saved my recovery codes" is ticked.
+- Forgot password in 5 steps: email, check your email, new password, authenticator code, done. The new password really works until the page is refreshed.
+- Code boxes: move on by themselves, accept a pasted code, work with the keyboard.
+- Wrong passwords and wrong codes count together: 5 in a row lock the account for 15 minutes (requirements 6.1).
+- `frontend/README.md`: how to run the app, pages, folders.
+
+**Checked**
+- All 7 screens compared with the design. 1440: no differences except 33 pixels on the recovery codes screen. 768 and 390: the content matches within 2 pixels; the forgot password header is slim, as in 1.1.
+- No sideways scrolling on 9 other sizes, from 280 px to 2560 px wide.
+- All buttons, errors, lock, copy, download, lint, build, no browser console errors.
+
+**Decisions made while building**
+- The "Inbox preview" box is in the design, so it is built. It stands in for the real email and must be removed when the backend sends emails.
+- For an unknown email, the steps look the same but the code is never accepted, so nobody can find out which emails exist.
+- Phone: the line between the two authenticator steps is hidden and the success icon keeps its size (both look broken in the design).
+- Left for the backend: expired reset links, the real data-breach check, refusing a code that was already used.
+
+**Open questions**
+- Contrast. Grey text (`--color-muted`) on the authenticator page background is about 4.3:1, below the 4.5:1 rule. Kept as in the design; fix it with the final palette.
+
+**Review comments**
+- Later sign-ins: ask for the code only on a new device or IP. Recovery code: the user asked us to design it. Both built with 1.3.
+
+## 1.1 Setup and admin login
+
+- **Date:** 7 Dec 2026
+- **Status:** approved on 7 Dec 2026
+- **Page:** http://localhost:5173/login
+- **Sample account:** `alex.morgan@tracker-admin.io` / `correcthorse` (sample values from the design)
+
+**Built**
+- Project setup in `frontend/`: React, TypeScript (strict), Vite, Tailwind, React Router. The Inter font is included in the app, so nothing is loaded from the internet.
+- All colours in `frontend/src/theme/colors.css`; `npm run lint` fails if a colour is written anywhere else.
+- Basic button, input, link and error message.
+- Platform Admin sign-in page, with error messages and a 15-minute lock after 5 wrong tries (resets on refresh).
+
+**Checked**
+- 1440: no pixel differences from the design. 768 and 390: form sizes match; the header differs (question 1).
+- Keyboard use, errors, main colour change test, lint, build, no browser console errors.
+
+**Decisions made while building (user to confirm)**
+- The fields start empty. The email and password shown in the design are sample data.
+- Wording was written for the error messages, because the design has none.
+- "Sign in" and "Forgot password?" lead to a temporary page until module 1.2.
+- The dark colours are a first draft and are not switched on until module 1.8.
+
+**Open questions**
+1. Tablet and phone header. The design file renders the full blue panel above the form. Requirements 6.4 and the design's own code ask for a slim header (the code does not take effect). Built: slim header, 72 px.
+2. Error message look and wording: not in the design. Built: red text under the field, and a red box above the form.
+
+**Review comments**
+- 7 Dec: "Fix the scrolling." Fixed: the page now fits the screen height instead of the fixed 960 px in the design, so there is no scroll bar. Use this on the other full-page screens too.
+- 7 Dec: "Make it properly responsive on all devices." Fixed: everything fits on phones held sideways; inputs use 16 px text on touch screens (stops the iPhone zoom); "Forgot password?" has a 44 px tap area; on phones the form is centred (the design puts it at the top) and lines up with the logo. Apply the same to later screens.
+- 7 Dec: approved. The design is not final and will change later. Everything we do must be properly documented.

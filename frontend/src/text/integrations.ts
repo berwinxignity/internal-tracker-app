@@ -1,0 +1,38 @@
+export const integrations = {
+  title: 'Integrations',
+  intro: 'Connect other apps to this workspace. Only Workspace Admins can see this page.',
+  granola: {
+    name: 'Granola',
+    about: 'AI meeting notes. Turn your meeting notes into cards on a board.',
+    connect: 'Connect',
+    connected: 'Connected',
+    connectedBy: (name: string, date: string, ending: string) => `Connected by ${name} on ${date} · API key ending ${ending}`,
+    disconnect: 'Disconnect',
+    disconnected: 'Granola disconnected',
+  },
+  connectDialog: {
+    title: 'Connect Granola',
+    intro: 'Paste the API key from your Granola account. It is stored securely and only used to read your meeting notes.',
+    key: 'API key',
+    keyRequired: 'Enter the API key.',
+    keyInvalid: 'Granola did not accept this key. Check it and try again.',
+    cancel: 'Cancel',
+    submit: 'Connect',
+    connecting: 'Connecting…',
+    done: 'Granola connected',
+  },
+  notes: {
+    title: 'Granola notes',
+    intro: 'Choose a board for a note to add it as a card in the board’s first stage. The note becomes the card’s description.',
+    count: (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}`,
+    meeting: (date: string, minutes: number, people: number) =>
+      `${date} · ${minutes} min · ${people} ${people === 1 ? 'person' : 'people'}`,
+    board: 'Board',
+    boardFor: (note: string) => `Board for ${note}`,
+    choose: 'Choose a board…',
+    create: 'Create card',
+    created: (cardId: string, board: string) => `${cardId} created on ${board}`,
+    open: 'Open card',
+    noBoards: 'Create a board first.',
+  },
+}

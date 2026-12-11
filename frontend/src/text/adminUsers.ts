@@ -1,0 +1,55 @@
+export const adminUsers = {
+  pageTitle: 'Platform Admin – Admin Users',
+  title: 'Admin Users',
+  intro: 'Everyone here is a Platform Admin with the same access. At least one must always stay active.',
+  invite: 'Invite admin',
+  columns: { name: 'Name', status: 'Status', mfa: 'MFA', lastSignIn: 'Last sign-in', actions: 'Actions' },
+  enrolled: (date: string) => `Enrolled ${date}`,
+  notEnrolled: 'Not enrolled',
+  none: '—',
+  actions: {
+    edit: 'Edit',
+    deactivate: 'Deactivate',
+    reactivate: 'Reactivate',
+    resetMfa: 'Reset MFA',
+    resend: 'Resend',
+    revoke: 'Revoke',
+  },
+  actionFor: (action: string, name: string) => `${action}: ${name}`,
+  cancel: 'Cancel',
+  confirm: {
+    deactivate: {
+      title: (name: string) => `Deactivate ${name}?`,
+      body: 'All their sessions end immediately and they can no longer sign in. You can reactivate them at any time.',
+      submit: 'Deactivate',
+    },
+    resetMfa: {
+      title: (name: string) => `Reset MFA for ${name}?`,
+      body: 'They must set up Microsoft Authenticator again at their next sign-in.',
+      submit: 'Reset MFA',
+    },
+    revoke: {
+      title: (name: string) => `Revoke the invitation for ${name}?`,
+      body: 'Their invitation link stops working and they are removed from this list.',
+      submit: 'Revoke invitation',
+    },
+  },
+  done: {
+    invited: (name: string) => `Invitation sent to ${name}. The link expires in 72 hours.`,
+    resent: (name: string) => `Invitation resent to ${name}. The previous link no longer works.`,
+    reactivate: (name: string) => `${name} is active again.`,
+    deactivate: (name: string) => `${name} was deactivated.`,
+    resetMfa: (name: string) => `MFA was reset for ${name}.`,
+    revoke: (name: string) => `The invitation for ${name} was revoked.`,
+  },
+  inviteDialog: {
+    title: 'Invite a Platform Admin',
+    intro:
+      'They’ll get a single-use link (valid 72 hours) to set a password and enroll Microsoft Authenticator. They’ll have the same access as you.',
+    name: 'Full name',
+    email: 'Work email',
+    submit: 'Send invitation',
+    nameRequired: 'Enter their full name.',
+    duplicate: 'This person is already in the list.',
+  },
+}

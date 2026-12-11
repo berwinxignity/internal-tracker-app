@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Board analytics</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;position:relative}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 28px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 220px;max-width:360px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:38px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:#0F172A}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:36px;padding:0 14px;border-radius:8px;font:600 13px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{background:#F8FAFC;color:#0F172A}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;font:500 13px Inter,sans-serif;color:#334155;cursor:pointer;display:inline-flex;align-items:center;gap:6px}
+.chip.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.btn-p{background:#2563EB;color:#fff}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+.mini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.content{padding:24px 28px 40px;display:flex;flex-direction:column;gap:20px;max-width:1320px;width:100%}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:20px}
+.ch{display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.ch h2{margin:0;font-size:16px;font-weight:700}
+.ch span{font-size:13px;color:#64748B}
+.seg{display:inline-flex;padding:3px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;gap:2px}
+.seg button{height:32px;padding:0 12px;border:0;border-radius:7px;background:none;font:600 13px Inter,sans-serif;color:#475569;cursor:pointer}
+.seg button.on{background:#EFF6FF;color:#1D4ED8}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(170px,100%),1fr));gap:14px}
+.tile{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:16px 18px}
+.tile .k{font-size:13px;color:#475569;font-weight:500}
+.tile .v{font-size:28px;font-weight:700;margin-top:6px;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.tile .s{font-size:12px;color:#64748B;margin-top:4px}
+.health{display:flex;gap:14px;align-items:flex-start;flex-wrap:wrap}
+.hpill{display:inline-flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:700;flex:none}
+.hpill.ok{background:#DCFCE7;color:#166534}.hpill.risk{background:#FEF3C7;color:#92400E}.hpill.stuck{background:#FEE2E2;color:#991B1B}
+.hscale{display:flex;gap:4px 16px;flex-wrap:wrap;font-size:12px;color:#64748B;margin-top:8px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(400px,100%),1fr));gap:20px}
+.hb{display:grid;grid-template-columns:96px 1fr 28px;align-items:center;gap:10px;padding:6px 0;font-size:13px}
+.hb .lab{color:#334155}
+.hb .num{color:#0F172A;font-weight:600;font-variant-numeric:tabular-nums}
+.track{position:relative;height:22px;border-left:1px solid #CBD5E1}
+.bar{position:relative;height:22px;background:#2563EB;border-radius:0 4px 4px 0;outline:none}
+.bar:hover,.bar:focus-visible{background:#1D4ED8}
+.tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;font:500 12px/1.4 Inter,sans-serif;padding:6px 9px;border-radius:7px;white-space:nowrap;z-index:5;pointer-events:none}
+.bar:hover .tip,.bar:focus-visible .tip,.col:hover .tip,.col:focus-visible .tip{display:block}
+.cols{display:flex;align-items:flex-end;gap:10px;height:170px;padding:0 4px;border-bottom:1px solid #CBD5E1;background:repeating-linear-gradient(to top,transparent 0,transparent 41px,#F1F5F9 41px,#F1F5F9 42px)}
+.colw{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;min-width:0}
+.col{position:relative;width:min(34px,100%);background:#2563EB;border-radius:4px 4px 0 0;outline:none}
+.col:hover,.col:focus-visible{background:#1D4ED8}
+.xl{display:flex;gap:10px;padding:6px 4px 0}
+.xl span{flex:1;text-align:center;font-size:11px;color:#64748B;min-width:0}
+.tw{overflow-x:auto;margin:0 -20px -20px;border-top:1px solid #F1F5F9}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#64748B;padding:10px 14px;background:#F8FAFC;border-bottom:1px solid #E5E7EB;white-space:nowrap}
+td{padding:12px 14px;border-bottom:1px solid #F1F5F9;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+.r{text-align:right;font-variant-numeric:tabular-nums}
+.cidm{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#64748B}
+.stg{font-size:12px;font-weight:600;padding:2px 8px;border-radius:999px;background:#F1F5F9;color:#334155;white-space:nowrap}
+.stg.Done{background:#DCFCE7;color:#166534}
+.tl{position:relative;height:14px;min-width:280px;background:repeating-linear-gradient(to right,transparent 0,transparent calc(25% - 1px),#E2E8F0 calc(25% - 1px),#E2E8F0 25%)}
+.tlb{position:absolute;top:2px;height:10px;border-radius:4px;background:#2563EB}
+.tlb.open{background:#fff;border:2px dashed #2563EB;top:1px;height:12px}
+.tlx{display:flex;justify-content:space-between;font-size:11px;font-weight:500;color:#64748B;min-width:280px}
+table.tlt{min-width:1000px}
+table.mpt{min-width:760px}
+td.cardc{min-width:230px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:#475569}
+.legend i{display:inline-block;width:18px;height:10px;border-radius:3px;background:#2563EB;margin-right:6px;vertical-align:-1px}
+.legend i.open{background:#fff;border:2px dashed #2563EB}
+.meter{display:flex;align-items:center;gap:8px;min-width:130px}
+.mtrack{flex:1;height:8px;border-radius:4px;background:#E2E8F0;overflow:hidden}
+.mfill{height:100%;background:#2563EB;border-radius:4px}
+.away{font-size:11px;font-weight:600;color:#92400E;background:#FEF3C7;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.late{font-size:11px;font-weight:600;color:#991B1B;background:#FEE2E2;border-radius:999px;padding:2px 8px;white-space:nowrap}
+.fchip{height:30px;padding:0 12px;border-radius:999px;border:1px solid #CBD5E1;background:#fff;font:500 13px Inter,sans-serif;color:#334155;cursor:pointer}
+.fchip.on{background:#1E3A8A;border-color:#1E3A8A;color:#fff}
+.note{font-size:12px;color:#64748B;line-height:1.5}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+@media (max-width: 760px){
+.top nav[aria-label="Breadcrumb"]{display:none}
+.top .hbtn{font-size:0;gap:0;width:40px;padding:0}
+.content{padding:18px 16px 28px;gap:16px}
+.tiles{grid-template-columns:repeat(2,minmax(0,1fr))}
+.tile .v{font-size:24px}
+.hb{grid-template-columns:84px 1fr 24px}
+.card{padding:16px}
+.tw{margin:0 -16px -16px}
+}
+</style>
+</helmet>
+<div class="app">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl on" href="Board.dc.html" aria-current="page"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <div style="flex: 1; min-width: 0">
+        <nav aria-label="Breadcrumb" style="font-size: 12px; color: #64748B"><a href="Boards.dc.html">Your Boards</a> / <a href="Board.dc.html">Q4 Route Planning</a> / Analytics</nav>
+        <h1 style="margin: 2px 0 0; font-size: 20px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">Q4 Route Planning · Analytics</h1>
+      </div>
+      <a class="btn btn-s hbtn" href="Board.dc.html" aria-label="Back to the board" title="Back to the board"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Back to board</a>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a href="Settings.dc.html" aria-label="Profile"><span class="avatar">LO</span></a>
+    </header>
+
+    <main class="content">
+      <div style="display: flex; justify-content: space-between; align-items: flex-end; gap: 14px; flex-wrap: wrap">
+        <div><h2 style="margin: 0; font-size: 22px; font-weight: 700">Board analytics</h2><p class="note" style="margin: 4px 0 0; font-size: 13px">Only Workspace Admins can see this page · updated 2 Dec 2026, 10:30</p></div>
+        <div class="seg" role="radiogroup" aria-label="Period"><sc-for list="{{ periods }}" as="p" hint-placeholder-count="3"><button type="button" role="radio" class="{{ p.cls }}" aria-checked="{{ p.on }}" onClick="{{ p.pick }}">{{ p.label }}</button></sc-for></div>
+      </div>
+
+      <section class="card health" aria-label="Board health">
+        <span class="hpill {{ hCls }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9L2 18a2 2 0 001.7 3h16.6a2 2 0 001.7-3L13.7 3.9a2 2 0 00-3.4 0z"/></svg>Board health: {{ hLabel }}</span>
+        <div style="flex: 1; min-width: 240px">
+          <div style="font-size: 14px; line-height: 1.55"><b>{{ hIdle }} of {{ hOpen }} open cards</b> have had no activity for 6 days or more ({{ hPct }}). {{ hAdvice }}</div>
+          <div class="hscale"><span>On track: under 10%</span><span>At risk: 10–25%</span><span>Stuck: over 25%</span></div>
+        </div>
+      </section>
+
+      <div class="tiles">
+        <sc-for list="{{ tiles }}" as="t" hint-placeholder-count="5"><div class="tile"><div class="k">{{ t.k }}</div><div class="v">{{ t.v }}</div><div class="s">{{ t.s }}</div></div></sc-for>
+      </div>
+
+      <div class="grid2">
+        <section class="card" aria-labelledby="c1">
+          <div class="ch"><h2 id="c1">Open cards by stage</h2><span>Right now</span></div>
+          <sc-for list="{{ byStage }}" as="s" hint-placeholder-count="3">
+            <div class="hb"><span class="lab">{{ s.name }}</span><div class="track"><div class="bar" tabIndex="0" style="width: {{ s.w }}" aria-label="{{ s.name }}: {{ s.n }} open cards"><span class="tip">{{ s.name }} · {{ s.n }} open cards</span></div></div><span class="num">{{ s.n }}</span></div>
+          </sc-for>
+          <p class="note" style="margin: 12px 0 0">Done is left out. Most open cards sit in {{ topStage }}.</p>
+        </section>
+        <section class="card" aria-labelledby="c2">
+          <div class="ch"><h2 id="c2">Cards finished per week</h2><span>Last 8 weeks</span></div>
+          <div class="cols">
+            <sc-for list="{{ weeks }}" as="w" hint-placeholder-count="8"><div class="colw"><div class="col" tabIndex="0" style="height: {{ w.h }}" aria-label="Week of {{ w.d }}: {{ w.n }} cards finished"><span class="tip">Week of {{ w.d }} · {{ w.n }} finished</span></div></div></sc-for>
+          </div>
+          <div class="xl"><sc-for list="{{ weeks }}" as="w" hint-placeholder-count="8"><span>{{ w.d }}</span></sc-for></div>
+          <p class="note" style="margin: 12px 0 0">Average {{ wAvg }} cards a week. Hover a bar for its number.</p>
+        </section>
+      </div>
+
+      <section class="card" aria-labelledby="c3">
+        <div class="ch"><h2 id="c3">Card timeline</h2>
+          <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center"><sc-for list="{{ tlFilters }}" as="f" hint-placeholder-count="3"><button type="button" class="fchip {{ f.cls }}" aria-pressed="{{ f.on }}" onClick="{{ f.pick }}">{{ f.label }}</button></sc-for></div>
+        </div>
+        <div class="legend" style="margin: -4px 0 12px"><span><i></i>Created → closed</span><span><i class="open"></i>Still open (created → today)</span></div>
+        <div class="tw">
+          <table class="tlt">
+            <thead><tr><th>Card</th><th>Stage</th><th>Created</th><th>Closed</th><th class="r">Time taken</th><th style="min-width: 300px"><div class="tlx"><span>1 Nov</span><span>9 Nov</span><span>17 Nov</span><span>25 Nov</span><span>2 Dec</span></div></th></tr></thead>
+            <tbody>
+              <sc-for list="{{ rows }}" as="r" hint-placeholder-count="8">
+                <tr>
+                  <td class="cardc"><span class="cidm">{{ r.id }}</span><div style="font-weight: 600; margin-top: 2px"><a href="CardDetail.dc.html" style="color: #0F172A">{{ r.title }}</a></div></td>
+                  <td><span class="stg {{ r.stageCls }}">{{ r.stage }}</span></td>
+                  <td style="white-space: nowrap; color: #475569">{{ r.created }}</td>
+                  <td style="white-space: nowrap; color: #475569">{{ r.closedTxt }}</td>
+                  <td class="r" style="white-space: nowrap"><b style="font-weight: 600">{{ r.took }}</b><sc-if value="{{ r.late }}" hint-placeholder-val="{{ false }}"> <span class="late">Overdue</span></sc-if></td>
+                  <td><div class="tl" title="{{ r.tip }}"><span class="tlb {{ r.cls }}" style="left: {{ r.l }}; width: {{ r.w }}"></span></div></td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section class="card" aria-labelledby="c4">
+        <div class="ch"><h2 id="c4">Member performance on this board</h2><span>{{ periodTxt }} · only cards on Q4 Route Planning</span></div>
+        <div class="tw">
+          <table class="mpt">
+            <thead><tr><th>Member</th><th class="r">Assigned</th><th class="r">Completed</th><th class="r">Open</th><th class="r">Overdue</th><th>Completion</th><th class="r">Avg time to finish</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ members }}" as="m" hint-placeholder-count="5">
+                <tr>
+                  <td><div style="display: flex; align-items: center; gap: 10px"><span class="mini" style="background: {{ m.bg }}; color: {{ m.fg }}">{{ m.i }}</span><span><b style="font-weight: 600; display: block">{{ m.name }}</b><sc-if value="{{ m.away }}" hint-placeholder-val="{{ false }}"><span class="away" title="Not available from 1 Dec to 10 Dec; open cards handed over to Mei Kwan">Away until 10 Dec</span></sc-if></span></div></td>
+                  <td class="r">{{ m.a }}</td><td class="r">{{ m.c }}</td><td class="r">{{ m.o }}</td><td class="r">{{ m.l }}</td>
+                  <td><div class="meter" aria-label="{{ m.pct }} completed"><div class="mtrack"><div class="mfill" style="width: {{ m.pct }}"></div></div><span style="font-size: 13px; font-weight: 600; min-width: 38px; text-align: right">{{ m.pct }}</span></div></td>
+                  <td class="r">{{ m.avg }}</td>
+                </tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </div>
+      </section>
+      <p class="note" style="margin: 0">Counts include cards created in the selected period. A card counts for every member assigned to it. Cards handed over during leave count for the person who finishes them.</p>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1500}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const st = this.state || {};
+    const per = st.per || '90';
+    const tf = st.tf || 'all';
+    const D = {
+      '30': { label: 'Last 30 days', total: 14, open: 7, done: 7, avg: '6.2 days', late: 2,
+        mem: [['LO', 6, 4, 2, 1, '5.8 days'], ['MK', 6, 3, 3, 1, '6.1 days'], ['TB', 3, 3, 0, 0, '7.0 days'], ['RS', 2, 1, 1, 0, '5.0 days'], ['AD', 1, 1, 0, 0, '4.0 days']] },
+      '90': { label: 'Last 90 days', total: 38, open: 7, done: 31, avg: '7.4 days', late: 2,
+        mem: [['LO', 14, 11, 3, 1, '6.8 days'], ['MK', 13, 10, 3, 1, '5.9 days'], ['TB', 9, 9, 0, 0, '7.2 days'], ['RS', 6, 5, 1, 0, '8.1 days'], ['AD', 4, 4, 0, 0, '6.5 days']] },
+      'all': { label: 'All time', total: 52, open: 7, done: 45, avg: '8.1 days', late: 2,
+        mem: [['LO', 19, 16, 3, 1, '7.5 days'], ['MK', 17, 14, 3, 1, '6.4 days'], ['TB', 13, 13, 0, 0, '8.0 days'], ['RS', 9, 8, 1, 0, '9.2 days'], ['AD', 5, 5, 0, 0, '6.5 days']] }
+    };
+    const d = D[per];
+    const NM = { LO: ['Lena Okafor', '#FCE7F3', '#9D174D'], MK: ['Mei Kwan', '#E0E7FF', '#3730A3'], TB: ['Tom Briggs', '#DCFCE7', '#166534'], RS: ['Ravi Shah', '#FEF3C7', '#92400E'], AD: ['Ana Duarte', '#CFFAFE', '#155E75'] };
+    const idle = 1, open = d.open, pct = Math.round(idle / open * 100);
+    const h = pct < 10 ? ['ok', 'On track'] : pct <= 25 ? ['risk', 'At risk'] : ['stuck', 'Stuck'];
+    const stages = [['To Do', 3], ['In Progress', 3], ['Review', 1]];
+    const maxS = Math.max(...stages.map(s => s[1]));
+    const W = [['12 Oct', 3], ['19 Oct', 5], ['26 Oct', 2], ['2 Nov', 4], ['9 Nov', 6], ['16 Nov', 3], ['23 Nov', 4], ['30 Nov', 2]];
+    const maxW = 8;
+    // day numbers from 1 Nov (0) to 2 Dec (31) for the timeline column
+    const SPAN = 31;
+    const R = [
+      ['HF-158', 'Draft peak-week staffing plan', 'To Do', '1 Dec', 30, null, false],
+      ['HF-155', 'Collect fuel surcharge quotes from 3 carriers', 'To Do', '30 Nov', 29, null, false],
+      ['HF-152', 'Map alternative lanes for Malaysia corridor', 'To Do', '29 Nov', 28, null, false],
+      ['HF-146', 'Port strike contingency routes', 'In Progress', '27 Nov', 26, null, false],
+      ['HF-149', 'Update route SLA document for clients', 'Review', '24 Nov', 23, null, false],
+      ['HF-150', 'Q4 carrier rate review', 'In Progress', '20 Nov', 19, null, true],
+      ['HF-128', 'Renew customs broker contract', 'In Progress', '14 Nov', 13, null, true],
+      ['HF-142', 'Route audit Q4', 'Done', '10 Nov', 9, 23, false],
+      ['HF-133', 'Choose backup carrier for lane 4', 'Done', '12 Nov', 11, 17, false],
+      ['HF-131', 'Fuel cost model v2', 'Done', '9 Nov', 8, 12, false],
+      ['HF-137', 'Sign Kuala Lumpur cross-dock agreement', 'Done', '3 Nov', 2, 18, false]
+    ];
+    const dateOf = (n) => n <= 29 ? (n + 1) + ' Nov' : (n - 29) + ' Dec';
+    const rows = R.filter(r => tf === 'all' || (tf === 'open' ? r[5] === null : r[5] !== null)).map(([id, title, stage, created, c0, c1, late]) => {
+      const end = c1 === null ? SPAN : c1;
+      const days = end - c0;
+      return { id, title, stage, stageCls: stage === 'Done' ? 'Done' : '', created, closedTxt: c1 === null ? '—' : dateOf(c1),
+        took: c1 === null ? days + (days === 1 ? ' day' : ' days') + ' so far' : days + (days === 1 ? ' day' : ' days'), late,
+        cls: c1 === null ? 'open' : '', l: (c0 / SPAN * 100).toFixed(1) + '%', w: Math.max(2, days / SPAN * 100).toFixed(1) + '%',
+        tip: c1 === null ? 'Created ' + created + ', still open after ' + days + ' days' : 'Created ' + created + ', closed ' + dateOf(c1) + ' (' + days + ' days)' };
+    });
+    return {
+      periods: [['30', 'Last 30 days'], ['90', 'Last 90 days'], ['all', 'All time']].map(([k, label]) => ({ label, on: per === k ? 'true' : 'false', cls: per === k ? 'on' : '', pick: () => this.setState({ per: k }) })),
+      periodTxt: d.label,
+      hCls: h[0], hLabel: h[1], hIdle: idle, hOpen: open, hPct: pct + '%',
+      hAdvice: h[0] === 'ok' ? 'Nothing needs attention.' : 'HF-128 has had no activity for 8 days; its assignee got an automatic reminder on 28 Nov.',
+      tiles: [
+        { k: 'Cards created', v: d.total, s: d.label },
+        { k: 'Open now', v: d.open, s: 'To Do, In Progress and Review' },
+        { k: 'Done', v: d.done, s: Math.round(d.done / d.total * 100) + '% of cards created' },
+        { k: 'Average time to finish', v: d.avg, s: 'From created to Done' },
+        { k: 'Overdue now', v: d.late, s: 'Past their due date' }
+      ],
+      byStage: stages.map(([name, n]) => ({ name, n, w: (n / maxS * 100) + '%' })),
+      topStage: 'To Do and In Progress',
+      weeks: W.map(([dd, n]) => ({ d: dd, n, h: (n / maxW * 100) + '%' })),
+      wAvg: (W.reduce((a, w) => a + w[1], 0) / W.length).toFixed(1),
+      tlFilters: [['all', 'All'], ['open', 'Open'], ['done', 'Done']].map(([k, label]) => ({ label, on: tf === k ? 'true' : 'false', cls: tf === k ? 'on' : '', pick: () => this.setState({ tf: k }) })),
+      rows,
+      members: d.mem.map(([i, a, c, o, l, avg]) => ({ i, name: NM[i][0], bg: NM[i][1], fg: NM[i][2], a, c, o, l, avg, away: i === 'TB', pct: Math.round(c / a * 100) + '%' }))
+    };
+  }
+}
+</script>
+</body>
+</html>

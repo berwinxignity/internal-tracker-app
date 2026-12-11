@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Onboarding</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input{height:46px;border:1px solid #CBD5E1;border-radius:10px;padding:0 14px;font:400 15px Inter,sans-serif;color:#0F172A;background:#fff}
+.field input:focus{outline:2px solid #93C5FD;outline-offset:1px;border-color:#2563EB}
+.hint{font-size:12.5px;font-weight:400;color:#64748B}
+.btn{display:inline-flex;align-items:center;justify-content:center;height:46px;padding:0 22px;border-radius:10px;font:600 15px Inter,sans-serif;border:1px solid transparent;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-p:disabled{background:#93C5FD;cursor:not-allowed}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}
+.st{display:flex;gap:14px;align-items:flex-start;position:relative;padding-bottom:28px}
+.st:last-child{padding-bottom:0}
+.st-n{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:13px;font-weight:700;flex:none;border:1.5px solid #475569;color:#CBD5E1;z-index:1;background:#0F1E3D}
+.st-n.on{background:#fff;border-color:#fff;color:#1E3A8A}
+.st-n.done{background:#22C55E;border-color:#22C55E;color:#fff}
+.st-l{position:absolute;left:14.5px;top:30px;bottom:0;width:1.5px;background:#334A75}
+.ok{display:flex;gap:8px;align-items:center;font-size:13px;color:#166534;font-weight:500}
+.code{font-family:'JetBrains Mono',monospace;font-size:15px;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px}
+.digit{width:52px;height:58px;border:1px solid #CBD5E1;border-radius:10px;text-align:center;font:600 22px Inter,sans-serif}
+.terms{height:150px;overflow:auto;border:1px solid #E2E8F0;border-radius:10px;padding:14px 16px;font-size:13.5px;line-height:1.6;color:#475569;background:#F8FAFC}
+.agree{display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.45;cursor:pointer}
+.note{display:flex;gap:10px;align-items:flex-start;padding:12px 14px;border-radius:10px;background:#EFF6FF;color:#1E3A8A;font-size:13px;line-height:1.5}
+.sep{height:1px;background:#E2E8F0;margin:4px 0}
+/* responsive v1.15 */
+@media (max-width: 1023px){
+aside{flex:1 1 100%!important;max-width:none!important;padding:20px 24px!important;gap:16px!important}
+aside > div:nth-child(2) > span:last-child{display:none}
+aside ol{display:flex;gap:16px;flex-wrap:wrap}
+aside .st-l{display:none}
+aside .st{padding-bottom:0;gap:8px;align-items:center}
+main{padding:32px 24px!important;align-items:flex-start!important}
+}
+@media (max-width: 760px){
+aside{padding:16px!important}
+aside > div:nth-child(2) span[style*="font-size: 22px"]{font-size:18px!important}
+aside ol li span:last-child span{display:none}
+main{padding:24px 16px!important}
+.digit{width:auto;flex:1 1 0;min-width:0;max-width:52px;height:52px;font-size:20px}
+}
+</style>
+</helmet>
+<div style="display: flex; flex-wrap: wrap; min-height: 960px; background: #fff">
+  <aside style="flex: 1 1 340px; max-width: 440px; background: #0F1E3D; color: #CBD5E1; padding: 40px 36px; display: flex; flex-direction: column; gap: 40px">
+    <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px; color: #fff">
+      <span style="width: 32px; height: 32px; border-radius: 8px; background: #2563EB; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
+      Internal Tracker
+    </div>
+    <div style="display: flex; flex-direction: column; gap: 10px">
+      <span style="font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: #93B4F5; font-weight: 600">You’re invited</span>
+      <span style="font-size: 22px; font-weight: 700; color: #fff; line-height: 1.3">Set up the <span style="color: #93C5FD">Halcyon Freight</span> workspace</span>
+      <span style="font-size: 14px; line-height: 1.6">Invited by the platform team as Workspace Admin. This link expires in 61 hours.</span>
+    </div>
+    <ol style="list-style: none; margin: 0; padding: 0">
+      <sc-for list="{{ steps }}" as="s" hint-placeholder-count="3">
+        <li class="st"><sc-if value="{{ s.line }}" hint-placeholder-val="{{ true }}"><span class="st-l"></span></sc-if><span class="st-n {{ s.cls }}">{{ s.mark }}</span><span><b style="display: block; color: #fff; font-size: 15px">{{ s.label }}</b><span style="font-size: 13px">{{ s.desc }}</span></span></li>
+      </sc-for>
+    </ol>
+  </aside>
+
+  <main style="flex: 999 1 560px; min-width: 0; display: flex; align-items: center; justify-content: center; padding: 48px 32px">
+    <div style="width: 100%; max-width: 520px; display: flex; flex-direction: column; gap: 22px">
+      <span style="font-size: 13px; font-weight: 600; color: #64748B">Step {{ num }} of 3</span>
+
+      <sc-if value="{{ s1 }}" hint-placeholder-val="{{ true }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div><h1 style="margin: 0 0 6px; font-size: 26px; font-weight: 700">Your workspace and details</h1><p style="margin: 0; color: #64748B; font-size: 15px">Confirm your workspace name and choose the User ID you’ll sign in with.</p></div>
+          <label class="field">Workspace name<input value="Halcyon Freight" maxlength="60"><span class="hint">Set by the platform team. You can change it now. Everyone in your workspace will see it.</span></label>
+          <div class="sep"></div>
+          <label class="field">Full name<input value="Lena Okafor"></label>
+          <label class="field">Email<input value="pm@halcyonfreight.com" readonly style="background: #F8FAFC; color: #475569"></label>
+          <label class="field">Choose a User ID<input value="lena.okafor"><span class="ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Available · 4–32 characters: letters, numbers, . - _ · can’t be changed later</span></label>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ s2 }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 18px">
+          <div><h1 style="margin: 0 0 6px; font-size: 26px; font-weight: 700">Create a password</h1><p style="margin: 0; color: #64748B; font-size: 15px">Use a long passphrase you don’t use anywhere else.</p></div>
+          <label class="field">Password<input type="password" value="harbour-lantern-copper-41"></label>
+          <div style="display: flex; gap: 6px"><span style="flex: 1; height: 6px; border-radius: 3px; background: #16A34A"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #16A34A"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #16A34A"></span><span style="flex: 1; height: 6px; border-radius: 3px; background: #16A34A"></span></div>
+          <div style="display: flex; flex-direction: column; gap: 8px">
+            <span class="ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>At least 12 characters</span>
+            <span class="ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Not found in known data breaches</span>
+            <span class="ok"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Doesn’t contain your User ID or email</span>
+          </div>
+          <label class="field">Confirm password<input type="password" value="harbour-lantern-copper-41"><span class="ok" style="font-weight: 500"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg>Passwords match</span></label>
+          <div class="sep"></div>
+          <div style="display: flex; flex-direction: column; gap: 10px">
+            <span style="font-size: 13px; font-weight: 600; color: #334155">Terms of use</span>
+            <div class="terms" tabindex="0" aria-label="Terms of use">[TERMS OF USE AND PRIVACY NOTICE TEXT — to be supplied by the business owner. See the open question in section 10 of the requirements.]<br><br>By continuing you agree to use the workspace for your organization’s work, keep your sign-in details private, and follow your organization’s policies on data you add to boards and cards.</div>
+            <label class="agree"><input type="checkbox" checked="{{ agree }}" onChange="{{ toggleAgree }}" style="width: 18px; height: 18px; margin-top: 1px; flex: none; accent-color: #2563EB"><span>I agree to the <a href="#">Terms of use</a> and <a href="#">Privacy notice</a></span></label>
+            <sc-if value="{{ needAgree }}" hint-placeholder-val="{{ true }}"><span class="hint">Tick the box to continue.</span></sc-if>
+          </div>
+        </div>
+      </sc-if>
+
+      <sc-if value="{{ s3 }}" hint-placeholder-val="{{ false }}">
+        <div style="display: flex; flex-direction: column; gap: 20px">
+          <div><h1 style="margin: 0 0 6px; font-size: 26px; font-weight: 700">Set up two-step verification</h1><p style="margin: 0; color: #64748B; font-size: 15px">Every sign-in needs a code from your phone. Open Microsoft Authenticator, tap <b>+</b>, then scan this QR code.</p></div>
+          <div style="display: flex; gap: 22px; align-items: center; flex-wrap: wrap">
+            <svg role="img" aria-label="QR code for authenticator setup" viewBox="0 0 29 29" width="168" height="168" style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px; flex: none" shape-rendering="crispEdges"><path fill="#0F172A" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zM23 1v5h5V1zM24 2h3v3h-3zM0 22h7v7H0zM1 23v5h5v-5zM2 24h3v3H2zM9 1h3v2H9zM14 0h2v3h-2zM17 2h3v2h-3zM10 4h2v3h-2zM13 5h4v2h-4zM18 6h2v1h-2zM1 9h3v2H1zM5 8h2v3H5zM9 9h2v2H9zM12 9h3v3h-3zM16 8h2v2h-2zM20 9h3v1h-3zM24 8h3v3h-3zM0 13h2v3H0zM3 13h3v1H3zM8 13h4v2H8zM14 13h2v4h-2zM18 12h3v2h-3zM23 13h2v3h-2zM26 12h3v1h-3zM2 17h4v2H2zM8 17h3v3H8zM12 18h2v1h-2zM17 16h3v3h-3zM21 17h2v2h-2zM25 17h4v2h-4zM9 22h3v2H9zM13 21h2v3h-2zM16 22h4v1h-4zM22 21h3v3h-3zM9 26h2v3H9zM12 25h4v2h-4zM17 26h3v3h-3zM21 25h2v2h-2zM25 26h4v3h-4z"/></svg>
+            <div style="flex: 1 1 200px; display: flex; flex-direction: column; gap: 8px; font-size: 14px; color: #475569"><b style="color: #0F172A">Can’t scan?</b>Enter this setup key in the app:<span class="code">KRSX G5CT MVRX EZLU</span><span class="hint">Account: lena.okafor · Halcyon Freight</span></div>
+          </div>
+          <div style="display: flex; flex-direction: column; gap: 8px"><span style="font-size: 13px; font-weight: 600; color: #334155">Enter the 6-digit code from the app</span><div style="display: flex; gap: 8px"><input class="digit" aria-label="Digit 1" value="2"><input class="digit" aria-label="Digit 2" value="9"><input class="digit" aria-label="Digit 3" value="4"><input class="digit" aria-label="Digit 4" value="6"><input class="digit" aria-label="Digit 5" value="0"><input class="digit" aria-label="Digit 6" value="3"></div></div>
+          <div class="note"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 1px"><circle cx="12" cy="12" r="9"/><path d="M12 8h.01M11 12h1v4h1"/></svg><span>If you lose your phone, ask another Workspace Admin or the platform team to reset your authenticator.</span></div>
+        </div>
+      </sc-if>
+
+      <div style="display: flex; justify-content: space-between; gap: 10px; margin-top: 6px">
+        <sc-if value="{{ canBack }}" hint-placeholder-val="{{ false }}"><button type="button" class="btn btn-s" onClick="{{ back }}">Back</button></sc-if>
+        <span style="flex: 1"></span>
+        <sc-if value="{{ notLast }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-p" onClick="{{ next }}" disabled="{{ blocked }}">Continue</button></sc-if>
+        <sc-if value="{{ isLast }}" hint-placeholder-val="{{ false }}"><a class="btn btn-p" href="Dashboard.dc.html">Verify &amp; open workspace</a></sc-if>
+      </div>
+    </div>
+  </main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const i = this.state.i || 0;
+    const agree = !!this.state.agree;
+    const defs = [
+      ['Workspace & details', 'Workspace name, your name, User ID'],
+      ['Password & terms', 'Create a password, accept the terms'],
+      ['Two-step verification', 'Scan the QR code in Microsoft Authenticator']
+    ];
+    const blocked = i === 1 && !agree;
+    return {
+      num: i + 1,
+      s1: i === 0, s2: i === 1, s3: i === 2,
+      agree, needAgree: !agree,
+      toggleAgree: () => this.setState({ agree: !agree }),
+      blocked,
+      canBack: i > 0, notLast: i < 2, isLast: i === 2,
+      next: () => { if (!blocked) this.setState({ i: Math.min(2, i + 1) }); },
+      back: () => this.setState({ i: Math.max(0, i - 1) }),
+      steps: defs.map((d, k) => ({ label: d[0], desc: d[1], line: k < 2, cls: k < i ? 'done' : k === i ? 'on' : '', mark: k < i ? '✓' : String(k + 1) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

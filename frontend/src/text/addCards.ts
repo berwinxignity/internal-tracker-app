@@ -1,0 +1,31 @@
+const cards = (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`
+
+export const addCards = {
+  title: 'Add several cards',
+  close: 'Close',
+  intro: {
+    common: 'Each row becomes its own card. All of them get the same heading as their title.',
+    uncommon: 'Each row becomes its own card, with its own title.',
+  },
+  stage: 'Add to stage',
+  mode: 'Heading',
+  modes: { common: 'Common heading', uncommon: 'Uncommon heading' },
+  headingPlaceholder: 'e.g. Customer portal: tracking page',
+  cards: 'Cards',
+  rowTitle: (number: number) => `Card ${number} title`,
+  rowTitlePlaceholder: 'Title, e.g. Build',
+  rowDescription: (number: number) => `Card ${number} description`,
+  description: 'Description',
+  optionalDescription: 'Description (optional)',
+  removeRow: (number: number) => `Remove row ${number}`,
+  removeTooltip: 'Remove row',
+  addRow: 'Add another row',
+  summary: (count: number, stage: string) => `${cards(count)} will be added to ${stage}`,
+  needsHeading: 'Type the common heading',
+  needsDescription: 'Give at least one row a description',
+  needsTitle: 'Give at least one row a title',
+  cancel: 'Cancel',
+  submit: (count: number) => (count > 0 ? `Create ${cards(count)}` : 'Create cards'),
+  added: (count: number, stage: string) => `${cards(count)} added to ${stage}`,
+  unsaved: 'The cards you typed have not been created.',
+}

@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Create board</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;min-height:960px;background:#F7F8FA;position:relative}
+.ghost{background:#E9EDF2;border-radius:10px}
+.overlay{position:absolute;inset:0;background:rgba(15,23,42,.5);display:flex;align-items:flex-start;justify-content:center;padding:56px 20px}
+.modal{width:100%;max-width:640px;background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(15,23,42,.3);display:flex;flex-direction:column}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input,.field textarea{border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.field input{height:42px}
+.field textarea{padding:10px 12px;min-height:72px;resize:vertical}
+.hint{font-weight:400;color:#64748B;font-size:12px}
+.tpl{display:flex;gap:14px;padding:14px;border:2px solid #2563EB;background:#F5F9FF;border-radius:12px;align-items:center}
+.stg{flex:1;background:#fff;border:1px solid #DBE3EF;border-radius:6px;padding:6px;display:flex;flex-direction:column;gap:4px;font-size:10px;font-weight:700;color:#475569}
+.stg i{display:block;height:10px;border-radius:3px;background:#E2E8F0}
+.mem{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:8px;cursor:pointer;font-size:14px}
+.mem:hover{background:#F8FAFC}
+.mini{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;flex:none}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:42px;padding:0 18px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8;color:#fff}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}.btn-s:hover{color:#0F172A}
+.x{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#475569}
+.x:hover{background:#F1F5F9}
+/* responsive v1.15 */
+@media (max-width: 760px){
+.overlay{padding:0;align-items:stretch}
+.modal{max-width:none;border-radius:0;min-height:100%}
+}
+</style>
+</helmet>
+<div class="app">
+  <div style="flex: 0 0 248px; background: #fff; border-right: 1px solid #E5E7EB" aria-hidden="true"></div>
+  <div style="flex: 1; padding: 90px 32px; display: flex; flex-direction: column; gap: 18px" aria-hidden="true">
+    <div class="ghost" style="width: 280px; height: 28px"></div>
+    <div style="display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 18px; margin-top: 20px"><div class="ghost" style="height: 200px; background: #fff"></div><div class="ghost" style="height: 200px; background: #fff"></div><div class="ghost" style="height: 200px; background: #fff"></div><div class="ghost" style="height: 200px; background: #fff"></div><div class="ghost" style="height: 200px; background: #fff"></div></div>
+  </div>
+  <div class="overlay">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="cb">
+      <div style="display: flex; justify-content: space-between; align-items: flex-start; padding: 22px 26px 6px; gap: 16px">
+        <div><h2 id="cb" style="margin: 0; font-size: 20px; font-weight: 700">Create board</h2><p style="margin: 6px 0 0; color: #64748B; font-size: 14px">Workspace Admins always have access to every board.</p></div>
+        <a class="x" href="Boards.dc.html" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+      </div>
+      <form style="padding: 16px 26px 4px; display: flex; flex-direction: column; gap: 18px">
+        <label class="field">Board name<input value="Peak Season 2026"><span class="hint">2–80 characters, unique in this workspace</span></label>
+        <label class="field">Description <span class="hint" style="display: inline">(optional)</span><textarea>Capacity, staffing and carrier plan for December peak.</textarea></label>
+        <div style="display: flex; flex-direction: column; gap: 6px">
+          <span style="font-size: 13px; font-weight: 600; color: #334155; display: flex; justify-content: space-between">Board members <span class="hint">{{ nSel }} selected</span></span>
+          <div style="border: 1px solid #E2E8F0; border-radius: 10px; padding: 4px; max-height: 220px; overflow: auto">
+            <sc-for list="{{ people }}" as="p" hint-placeholder-count="5">
+              <label class="mem"><input type="checkbox" checked="{{ p.on }}" onChange="{{ p.toggle }}" style="width: 18px; height: 18px; accent-color: #2563EB"><span class="mini" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.i }}</span><span style="flex: 1"><b style="font-weight: 600">{{ p.name }}</b> <span style="color: #64748B; font-size: 13px">· {{ p.role }}</span></span></label>
+            </sc-for>
+          </div>
+        </div>
+      </form>
+      <div style="display: flex; justify-content: flex-end; gap: 10px; padding: 18px 26px 22px; border-top: 1px solid #F1F5F9; margin-top: 14px">
+        <a class="btn btn-s" href="Boards.dc.html">Cancel</a>
+        <a class="btn btn-p" href="Board.dc.html">Create board</a>
+      </div>
+    </section>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const base = [
+      { i: 'TB', name: 'Tom Briggs', role: 'User', bg: '#DCFCE7', fg: '#166534' },
+      { i: 'MK', name: 'Mei Kwan', role: 'User', bg: '#E0E7FF', fg: '#3730A3' },
+      { i: 'RS', name: 'Ravi Shah', role: 'User', bg: '#FEF3C7', fg: '#92400E' },
+      { i: 'AD', name: 'Ana Duarte', role: 'User', bg: '#CFFAFE', fg: '#155E75' },
+      { i: 'JP', name: 'Jae Park', role: 'User', bg: '#FFE4E6', fg: '#9F1239' },
+      { i: 'SN', name: 'Sofia Nunes', role: 'User', bg: '#F1F5F9', fg: '#334155' }
+    ];
+    const sel = this.state.sel || { TB: true, MK: true };
+    return {
+      nSel: Object.keys(sel).filter(k => sel[k]).length,
+      people: base.map(p => ({ ...p, on: !!sel[p.i], toggle: () => this.setState({ sel: { ...sel, [p.i]: !sel[p.i] } }) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

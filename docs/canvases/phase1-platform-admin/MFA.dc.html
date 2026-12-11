@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Platform Admin – Authenticator setup</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:wght@500&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.btn-p{display:flex;align-items:center;justify-content:center;height:46px;border-radius:8px;background:#2563EB;color:#fff;font:600 15px Inter,sans-serif;border:0;cursor:pointer;width:100%}
+.btn-p:hover{background:#1D4ED8;color:#fff}
+.digit{width:52px;height:60px;border:1px solid #CBD5E1;border-radius:10px;text-align:center;font:600 24px Inter,sans-serif;color:#0F172A}
+.step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:#64748B}
+.num{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:12px;border:1.5px solid #CBD5E1;color:#64748B}
+.num.on{background:#2563EB;border-color:#2563EB;color:#fff}
+.num.done{background:#DCFCE7;border-color:#86EFAC;color:#166534}
+.code{font-family:'JetBrains Mono',monospace;font-size:15px;padding:10px 12px;background:#F8FAFC;border:1px solid #E2E8F0;border-radius:8px;text-align:center;color:#0F172A}
+/* responsive v1.15 */
+@media (max-width: 760px){
+main{padding:24px 18px!important}
+.digit{width:auto;flex:1 1 0;min-width:0;max-width:52px;height:52px;font-size:20px}
+}
+</style>
+</helmet>
+<div style="min-height: 960px; background: #F1F5F9; display: flex; flex-direction: column; align-items: center; padding: 40px 20px; gap: 28px">
+  <div style="display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 16px">
+    <span style="width: 30px; height: 30px; border-radius: 8px; background: #2563EB; display: grid; place-items: center"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l4 4 10-10"/></svg></span>
+    Internal Tracker <span style="font-weight: 500; color: #64748B">· Platform Admin</span>
+  </div>
+
+  <div style="display: flex; gap: 20px; align-items: center; flex-wrap: wrap; justify-content: center">
+    <span class="step"><span class="num {{s1}}">{{s1n}}</span>Scan QR code</span>
+    <span style="width: 40px; height: 1.5px; background: #CBD5E1"></span>
+    <span class="step"><span class="num {{s2}}">2</span>Save recovery codes</span>
+  </div>
+
+  <main style="width: 100%; max-width: 560px; background: #fff; border: 1px solid #E2E8F0; border-radius: 16px; padding: 36px 40px; display: flex; flex-direction: column; gap: 24px">
+    <sc-if value="{{ isScan }}" hint-placeholder-val="{{ true }}">
+      <div style="display: flex; flex-direction: column; gap: 24px">
+        <div>
+          <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 700">Set up Microsoft Authenticator</h1>
+          <p style="margin: 0; color: #475569; font-size: 15px; line-height: 1.55">Multi-factor authentication is required for every Platform Admin account. Open Microsoft Authenticator, add an account, and scan this code.</p>
+        </div>
+        <div style="display: flex; gap: 24px; align-items: center; flex-wrap: wrap">
+          <svg role="img" aria-label="QR code for authenticator enrollment" viewBox="0 0 29 29" width="168" height="168" style="border: 1px solid #E2E8F0; border-radius: 12px; padding: 10px; background: #fff; flex: none" shape-rendering="crispEdges">
+            <path fill="#0F172A" d="M0 0h7v7H0zM1 1v5h5V1zM2 2h3v3H2zM22 0h7v7h-7zM23 1v5h5V1zM24 2h3v3h-3zM0 22h7v7H0zM1 23v5h5v-5zM2 24h3v3H2zM9 0h2v2H9zM12 1h3v1h-3zM16 0h2v3h-2zM19 2h2v2h-2zM9 4h1v3H9zM11 3h2v2h-2zM14 4h3v2h-3zM18 5h2v2h-2zM0 9h2v1H0zM3 8h3v2H3zM8 9h3v3H8zM12 8h2v2h-2zM15 8h3v1h-3zM19 9h2v3h-2zM22 8h2v2h-2zM25 9h4v1h-4zM1 12h3v2H1zM5 11h2v4H5zM12 12h4v2h-4zM17 11h1v3h-1zM23 12h3v2h-3zM27 11h2v3h-2zM0 16h2v3H0zM3 16h4v1H3zM9 15h3v2H9zM13 16h2v3h-2zM16 15h4v1h-4zM21 16h3v2h-3zM25 15h2v4h-2zM4 19h3v2H4zM8 18h3v1H8zM17 18h3v3h-3zM22 20h2v2h-2zM27 20h2v1h-2zM9 21h3v2H9zM13 21h3v1h-3zM9 24h2v4H9zM12 25h4v1h-4zM14 27h3v2h-3zM18 23h3v2h-3zM22 24h3v1h-3zM26 23h3v3h-3zM19 26h2v3h-2zM23 27h3v2h-3zM16 23h1v2h-1z"/>
+          </svg>
+          <div style="flex: 1 1 220px; display: flex; flex-direction: column; gap: 10px; font-size: 14px; color: #475569; line-height: 1.5">
+            <span><b style="color: #0F172A">Can’t scan?</b> Enter this setup key manually:</span>
+            <span class="code" style="text-align: left">JBSW Y3DP EHPK 3PXP</span>
+            <span>Account: alex.morgan@tracker-admin.io</span>
+          </div>
+        </div>
+        <div style="display: flex; flex-direction: column; gap: 10px">
+          <span style="font-size: 13px; font-weight: 600; color: #334155">Enter the 6-digit code from the app</span>
+          <div style="display: flex; gap: 10px">
+            <input class="digit" aria-label="Digit 1" value="4">
+            <input class="digit" aria-label="Digit 2" value="8">
+            <input class="digit" aria-label="Digit 3" value="2">
+            <input class="digit" aria-label="Digit 4" value="1">
+            <input class="digit" aria-label="Digit 5" value="9">
+            <input class="digit" aria-label="Digit 6" value="0">
+          </div>
+        </div>
+        <button class="btn-p" type="button" onClick="{{ verify }}">Verify and continue</button>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isCodes }}" hint-placeholder-val="{{ false }}">
+      <div style="display: flex; flex-direction: column; gap: 22px">
+        <div style="display: flex; gap: 12px; align-items: center; padding: 12px 14px; background: #F0FDF4; border: 1px solid #BBF7D0; border-radius: 10px; color: #166534; font-size: 14px; font-weight: 500">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M8 12l3 3 5-6"/></svg>
+          Authenticator verified. MFA is now active on your account.
+        </div>
+        <div>
+          <h1 style="margin: 0 0 8px; font-size: 24px; font-weight: 700">Save your recovery codes</h1>
+          <p style="margin: 0; color: #475569; font-size: 15px; line-height: 1.55">Each code works once if you lose your phone. Store them somewhere safe — they won’t be shown again.</p>
+        </div>
+        <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+          <span class="code">7KQ2-M9XD</span><span class="code">P4TN-88VL</span>
+          <span class="code">ZR6W-3HBC</span><span class="code">Y2EF-QJ71</span>
+          <span class="code">L9DS-W6KA</span><span class="code">N3XU-T5PG</span>
+          <span class="code">B8MR-2CZH</span><span class="code">F6VY-K4JE</span>
+          <span class="code">H1QA-7NWT</span><span class="code">U5GL-9RDB</span>
+        </div>
+        <div style="display: flex; gap: 10px; flex-wrap: wrap">
+          <button type="button" style="flex: 1; height: 42px; border: 1px solid #CBD5E1; border-radius: 8px; background: #fff; font: 600 14px Inter, sans-serif; color: #0F172A">Download .txt</button>
+          <button type="button" style="flex: 1; height: 42px; border: 1px solid #CBD5E1; border-radius: 8px; background: #fff; font: 600 14px Inter, sans-serif; color: #0F172A">Copy all</button>
+        </div>
+        <label style="display: flex; gap: 10px; align-items: center; font-size: 14px; color: #334155"><input type="checkbox" checked style="width: 18px; height: 18px; accent-color: #2563EB">I have saved my recovery codes</label>
+        <a class="btn-p" href="Dashboard.dc.html">Go to dashboard</a>
+      </div>
+    </sc-if>
+  </main>
+  <a href="Main.dc.html" style="font-size: 14px">Back to sign in</a>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const codes = this.state.step === 'codes';
+    return {
+      isScan: !codes,
+      isCodes: codes,
+      s1: codes ? 'done' : 'on',
+      s1n: codes ? '✓' : '1',
+      s2: codes ? 'on' : '',
+      verify: () => this.setState({ step: 'codes' })
+    };
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,354 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Client Workspace – Profile &amp; Settings</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;flex-wrap:wrap;min-height:960px;background:#F7F8FA;color:#0F172A}
+.side{flex:1 1 248px;background:#fff;border-right:1px solid #E5E7EB;padding:16px 12px;display:flex;flex-direction:column;gap:2px}
+.wsb{display:flex;align-items:center;gap:10px;padding:8px;border-radius:10px;border:1px solid #E5E7EB;margin-bottom:16px}
+.ws-logo{width:34px;height:34px;border-radius:8px;background:#DBEAFE;color:#1E40AF;font-weight:700;display:grid;place-items:center;font-size:13px;flex:none}
+.nav{display:flex;align-items:center;gap:12px;padding:9px 12px;border-radius:8px;color:#334155;font-size:14px;font-weight:500}
+.nav:hover{background:#F1F5F9;color:#0F172A}
+.nav.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.nav svg{width:18px;height:18px;flex:none}
+.nav .n{margin-left:auto;font-size:12px;background:#2563EB;color:#fff;border-radius:9px;padding:1px 7px;font-weight:600}
+.sec{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:18px 12px 6px}
+.bdot{width:10px;height:10px;border-radius:3px;flex:none}
+.main{flex:999 1 560px;min-width:0;display:flex;flex-direction:column}
+.top{display:flex;align-items:center;gap:16px;padding:12px 32px;background:#fff;border-bottom:1px solid #E5E7EB;flex-wrap:wrap}
+.search{flex:1 1 240px;max-width:420px;display:flex;align-items:center;gap:8px;border:1px solid #E2E8F0;border-radius:8px;padding:0 12px;height:40px;color:#64748B;background:#F8FAFC}
+.search input{border:0;background:transparent;font:400 14px Inter,sans-serif;outline:none;flex:1;min-width:0;color:inherit}
+.icon-btn{position:relative;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;display:grid;place-items:center;color:#334155}
+.badge-dot{position:absolute;top:-6px;right:-6px;min-width:18px;height:18px;border-radius:9px;background:#DC2626;color:#fff;font-size:11px;font-weight:600;display:grid;place-items:center;padding:0 5px}
+.avatar{width:36px;height:36px;border-radius:50%;background:#FCE7F3;color:#9D174D;display:grid;place-items:center;font-weight:600;font-size:13px;flex:none}
+.content{padding:28px 32px 40px;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:20px;align-items:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:38px;padding:0 14px;border-radius:8px;font:600 14px Inter,sans-serif;border:1px solid transparent;white-space:nowrap;cursor:pointer}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}
+.card{background:#fff;border:1px solid #E5E7EB;border-radius:12px;padding:22px;display:flex;flex-direction:column;gap:14px}
+.h2{margin:0;font-size:17px;font-weight:600}
+.desc{margin:2px 0 0;font-size:13px;color:#64748B}
+.field{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:600;color:#334155}
+.field input,.field select{height:40px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;font:400 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.field input[readonly]{background:#F8FAFC;color:#475569}
+.item{display:flex;gap:14px;align-items:center;padding:12px 0;border-top:1px solid #F1F5F9}
+.theme{flex:1 1 130px;border:1px solid #CBD5E1;border-radius:12px;padding:8px;cursor:pointer;background:#fff;font:inherit;color:inherit;text-align:left}
+.theme.on{border-color:#2563EB;box-shadow:0 0 0 2px #2563EB}
+.prev{height:74px;border-radius:8px;display:flex;overflow:hidden;border:1px solid rgba(100,116,139,.25)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:#475569;text-transform:uppercase;letter-spacing:.04em;padding:8px 0;border-bottom:1px solid #E5E7EB}
+td{padding:10px 0;border-bottom:1px solid #F1F5F9}
+.sw{position:relative;width:40px;height:22px;border-radius:11px;border:0;cursor:pointer;padding:0;background:#CBD5E1}
+.sw.on{background:#2563EB}
+.sw span{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#fff;transition:left .15s}
+.sw.on span{left:21px}
+.dark .main{background:#0B1220;color:#E2E8F0}
+.dark .top{background:#0F172A;border-color:#1E293B}
+.dark .search,.dark .icon-btn{background:#111A2E;border-color:#1E293B;color:#94A3B8}
+.dark .card{background:#111A2E;border-color:#1E293B}
+.dark .item,.dark td,.dark th{border-color:#1E293B}
+.dark .desc,.dark th{color:#94A3B8}
+.dark .field{color:#CBD5E1}
+.dark .field input,.dark .field select,.dark .btn-s,.dark .theme{background:#0F172A;border-color:#334155;color:#E2E8F0}
+.dark .theme.on{border-color:#60A5FA;box-shadow:0 0 0 2px #60A5FA}
+.dark .who{color:#E2E8F0}
+.tzbox{position:relative;width:100%}
+.tzbtn{width:100%;height:40px;display:flex;align-items:center;gap:8px;border:1px solid #CBD5E1;border-radius:8px;padding:0 12px;background:#fff;font:400 14px Inter,sans-serif;color:#0F172A;cursor:pointer}
+.tzval{flex:1;text-align:left;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tzpop{position:absolute;z-index:20;top:44px;left:0;right:0;min-width:380px;background:#fff;color:#0F172A;border:1px solid #CBD5E1;border-radius:12px;box-shadow:0 16px 40px rgba(15,23,42,.18);overflow:hidden;font-weight:400}
+.tzs{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #E2E8F0;color:#64748B}
+.tzs input{border:0;outline:none;flex:1;font:400 14px Inter,sans-serif;color:#0F172A;background:transparent;height:auto;padding:0}
+.tzlist{max-height:300px;overflow:auto;padding:6px}
+.tzg{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#64748B;padding:10px 8px 4px}
+.tzo{width:100%;display:flex;align-items:center;gap:10px;padding:8px;border:0;border-radius:6px;background:none;font:400 13px Inter,sans-serif;color:#0F172A;text-align:left;cursor:pointer}
+.tzo:hover{background:#F1F5F9}.tzo.on{background:#EFF6FF;color:#1D4ED8;font-weight:600}
+.tzoff{font-family:ui-monospace,Menlo,monospace;font-size:12px;color:#475569;width:84px;flex:none}
+.tzid{font-size:11px;color:#64748B;font-family:ui-monospace,Menlo,monospace;white-space:nowrap}
+.tzfoot{padding:8px 12px;font-size:12px;color:#64748B;border-top:1px solid #E2E8F0;background:#F8FAFC}
+.dark .tzbtn{background:#0F172A;border-color:#334155;color:#E2E8F0}
+.bav{width:22px;height:22px;border-radius:6px;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;flex:none}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top a span[style*="line-height: 1.3"]{display:none}
+.content{padding:18px 16px 28px}
+[style*="minmax(3"],[style*="minmax(4"],[style*="repeat(2, minmax"]{grid-template-columns:minmax(0,1fr)!important}
+.tzpop{min-width:0}
+.cols{padding:4px 16px 20px;scroll-snap-type:x mandatory}
+.col{flex-basis:86vw;scroll-snap-align:start}
+div:has(> .mpanel){flex-wrap:wrap}
+.mpanel{flex:1 1 100%;border-left:0;border-top:1px solid #E5E7EB}
+}
+/* responsive v1.15: desktop 1024px and up keeps the sidebar; tablet and phone (1023px and below) open it as a drawer from the menu button; phone (760px and below) stacks */
+.navt{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+.burger,.scrim{display:none}
+.app{flex-wrap:nowrap;min-height:max(960px,100vh)}
+.side{flex-grow:0;flex-shrink:0}
+@media (max-width: 1023px){
+.burger{display:grid;place-items:center;width:40px;height:40px;border-radius:8px;border:1px solid #E2E8F0;background:#fff;color:#334155;cursor:pointer;flex:none}
+.burger:hover{background:#F8FAFC;color:#0F172A}
+.navt:focus-visible ~ .main .burger{outline:2px solid #2563EB;outline-offset:2px}
+.side{position:fixed;top:0;left:0;bottom:0;width:min(288px,86vw);max-width:none;z-index:70;overflow-y:auto;transform:translateX(-105%);transition:transform .25s ease;box-shadow:0 0 40px rgba(15,23,42,.25);border-right:0}
+.side{visibility:hidden;box-shadow:none;transition:transform .25s ease,visibility 0s linear .25s}
+.navt:checked ~ .side{transform:none;visibility:visible;box-shadow:0 0 40px rgba(15,23,42,.25);transition:transform .25s ease}
+.navt:checked ~ .scrim{display:block;position:fixed;inset:0;z-index:65;background:rgba(15,23,42,.45);cursor:pointer}
+.side .pop,.side .mpop{position:static;width:auto;margin:4px 0 6px;box-shadow:none}
+.side .bgfly{position:static;width:auto;margin:6px 0;box-shadow:none;padding:12px 12px 0}
+.side .bgfly .bgfoot{margin:0 -12px}
+.kebab{opacity:1}
+.top{padding:10px 24px;gap:12px}
+.content{padding:24px 24px 36px}
+.app.dark .burger{background:#1F2937;border-color:#334155;color:#E2E8F0}
+}
+@media (max-width: 760px){
+.top{padding:10px 16px;gap:10px}
+.top .search{order:9;flex:1 1 100%;max-width:none}
+.content{padding:18px 16px 28px}
+.content > div[style*="justify-content: space-between"]{flex-wrap:wrap;gap:12px}
+[style*="190px, 100%"]{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+.overlay{padding:16px 12px;align-items:flex-start}
+.overlay > *{max-height:calc(100% - 8px);overflow:auto}
+.kv{grid-template-columns:minmax(0,1fr)!important;gap:2px 0!important}
+.kv dd,.kv > :nth-child(2n){margin-bottom:8px}
+th,td{padding:10px 12px}
+h1{font-size:22px!important}
+}
+@media (prefers-reduced-motion: reduce){.side{transition:none}}
+</style>
+</helmet>
+<div class="app {{ mode }}">
+  <input type="checkbox" id="navt" class="navt" aria-label="Show menu">
+  <label for="navt" class="scrim" aria-hidden="true"></label>
+  <nav class="side" aria-label="Main">
+    <div class="wsb"><span class="ws-logo">HF</span><span style="flex: 1; line-height: 1.3"><b style="display: block; font-size: 14px">Halcyon Freight</b><span style="font-size: 12px; color: #64748B">Workspace</span></span></div>
+    <a class="nav" href="Dashboard.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1"/><rect x="14" y="3" width="7" height="5" rx="1"/><rect x="14" y="12" width="7" height="9" rx="1"/><rect x="3" y="16" width="7" height="5" rx="1"/></svg>Dashboard</a>
+    <a class="nav" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="10" y="4" width="5" height="11" rx="1"/><rect x="17" y="4" width="4" height="7" rx="1"/></svg>Your Boards</a>
+    <a class="nav" href="Notifications.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Notifications<span class="n">4</span></a>
+    <a class="nav" href="People.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5M16 4.5a3.5 3.5 0 010 7M18 14.5c2 .6 3.2 2.5 3.5 5.5"/></svg>People</a>
+    <a class="nav on" href="Settings.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>Profile &amp; Settings</a>
+    <div class="sec">Starred</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #2563EB">Q</span>Q4 Route Planning</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #7C3AED">C</span>Customer Onboarding</a>
+    <div class="sec">Recent</div>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #B45309">W</span>Warehouse Ops</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #15803D">F</span>Fleet Maintenance</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #0E7490">I</span>IT &amp; Systems</a>
+    <a class="nav bl" href="Board.dc.html"><span class="bav" style="background: #BE123C">C</span>Compliance 2027</a>
+    <a class="nav bl" href="Boards.dc.html"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h10"/></svg>More boards<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="margin-left: auto; width: 16px; height: 16px"><path d="M9 6l6 6-6 6"/></svg></a>
+  </nav>
+  <div class="main">
+    <header class="top">
+      <label for="navt" class="burger" aria-label="Open menu" title="Menu"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></label>
+      <label class="search"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search cards and boards" aria-label="Search"></label>
+      <div style="flex: 1"></div>
+      <a class="icon-btn" href="Notifications.dc.html" aria-label="Notifications, 4 unread"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg><span class="badge-dot">4</span></a>
+      <a class="who" href="Settings.dc.html" style="display: flex; align-items: center; gap: 10px; color: #0F172A"><span class="avatar">LO</span><span style="font-size: 13px; line-height: 1.3"><b style="display: block">Lena Okafor</b><span style="color: #64748B; font-size: 12px">Workspace Admin</span></span></a>
+    </header>
+    <div style="padding: 28px 32px 0"><h1 style="margin: 0; font-size: 26px; font-weight: 700; letter-spacing: -.01em">Profile &amp; Settings</h1><p class="desc" style="font-size: 14px; margin-top: 6px">Your details, security, appearance and notifications.</p></div>
+    <main class="content">
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <section class="card">
+          <h2 class="h2">Profile</h2>
+          <div style="display: flex; gap: 16px; align-items: center"><span class="avatar" style="width: 64px; height: 64px; font-size: 22px">LO</span><button type="button" class="btn btn-s">Change photo</button></div>
+          <label class="field">Full name<input value="Lena Okafor"></label>
+          <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px">
+            <label class="field">User ID<input value="lena.okafor" readonly></label>
+            <label class="field">Email<input value="pm@halcyonfreight.com" readonly></label>
+          </div>
+          <div class="field"><span>My time zone</span>
+            <div class="tzbox">
+              <button type="button" class="tzbtn" aria-haspopup="listbox" aria-expanded="{{ tzM.expanded }}" onClick="{{ tzM.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="tzval">{{ tzM.label }}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+              <sc-if value="{{ tzM.open }}" hint-placeholder-val="{{ false }}">
+                <div class="tzpop">
+                  <label class="tzs"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search country, city, abbreviation or UTC offset" aria-label="Search time zones" value="{{ tzM.q }}" onChange="{{ tzM.search }}"></label>
+                  <div class="tzlist" role="listbox">
+                    <button type="button" role="option" class="tzo {{ tzM.defaultCls }}" onClick="{{ tzM.pickDefault }}"><span style="flex: 1">{{ tzM.defaultLabel }}</span></button>
+                    <sc-for list="{{ tzM.groups }}" as="g" hint-placeholder-count="3"><div class="tzg">{{ g.name }}</div><sc-for list="{{ g.zones }}" as="z" hint-placeholder-count="4"><button type="button" role="option" class="tzo {{ z.cls }}" onClick="{{ z.pick }}"><span class="tzoff">{{ z.off }}</span><span style="flex: 1; min-width: 0">{{ z.name }}</span><span class="tzid">{{ z.id }}</span></button></sc-for></sc-for>
+                    <sc-if value="{{ tzM.none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #64748B; font-size: 13px">No time zones match.</div></sc-if>
+                  </div>
+                  <div class="tzfoot">Every world time zone is available. Daylight saving is applied automatically.</div>
+                </div>
+              </sc-if>
+            </div>
+          </div>
+          <div style="display: flex; justify-content: flex-end"><button type="button" class="btn btn-p">Save profile</button></div>
+        </section>
+        <section class="card" style="gap: 2px">
+          <h2 class="h2">Security</h2>
+          <p class="desc" style="margin-bottom: 8px">Changes need a current authenticator code.</p>
+          <div class="item"><div style="flex: 1"><b style="font-size: 14px">Password</b><div class="desc">Set 28 Nov 2026</div></div><button type="button" class="btn btn-s">Change</button></div>
+          <div class="item"><div style="flex: 1"><b style="font-size: 14px">Microsoft Authenticator</b> <span style="display: inline-flex; padding: 2px 8px; border-radius: 999px; background: #DCFCE7; color: #166534; font-size: 11px; font-weight: 600">On</span><div class="desc">Required for every sign-in</div></div><button type="button" class="btn btn-s">Replace device</button></div>
+          <div class="item"><div style="flex: 1"><b style="font-size: 14px">Active sessions</b><div class="desc">Chrome on Windows (this device) · Safari on iPhone</div></div><button type="button" class="btn btn-s">Sign out others</button></div>
+          <div class="item"><div style="flex: 1"><b style="font-size: 14px">Automatic sign-out</b><div class="desc">You’ll be signed out after 7 days without using the workspace.</div></div></div>
+        </section>
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap"><div><h2 class="h2">Integrations</h2><p class="desc">Connect your email to the tracker. Planned, details to be discussed.</p></div><span style="display: inline-flex; padding: 3px 10px; border-radius: 6px; background: #FEF3C7; color: #92400E; font-size: 12px; font-weight: 600">To be discussed</span></div>
+          <div class="item"><span style="width: 40px; height: 40px; border-radius: 10px; background: #FEE2E2; color: #B91C1C; display: grid; place-items: center; flex: none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div style="flex: 1"><b style="font-size: 14px">Gmail</b><div class="desc">Turn emails into cards, link threads to cards</div></div><button type="button" class="btn btn-s" disabled style="opacity: .7">Coming soon</button></div>
+          <div class="item"><span style="width: 40px; height: 40px; border-radius: 10px; background: #DBEAFE; color: #1D4ED8; display: grid; place-items: center; flex: none"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg></span><div style="flex: 1"><b style="font-size: 14px">Outlook</b><div class="desc">Turn emails into cards, link threads to cards</div></div><button type="button" class="btn btn-s" disabled style="opacity: .7">Coming soon</button></div>
+        </section>
+      </div>
+      <div style="display: flex; flex-direction: column; gap: 20px">
+        <section class="card">
+          <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap"><div><h2 class="h2">Workspace settings</h2><p class="desc">Applies to everyone in Halcyon Freight.</p></div><span style="display: inline-flex; padding: 3px 10px; border-radius: 6px; background: #DBEAFE; color: #1E40AF; font-size: 12px; font-weight: 600">Workspace Admin only</span></div>
+          <div class="field"><span>Workspace time zone</span>
+            <div class="tzbox">
+              <button type="button" class="tzbtn" aria-haspopup="listbox" aria-expanded="{{ tzW.expanded }}" onClick="{{ tzW.toggle }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.6 3.8 5.6 3.8 9s-1.3 6.4-3.8 9c-2.5-2.6-3.8-5.6-3.8-9S9.5 5.6 12 3z"/></svg><span class="tzval">{{ tzW.label }}</span><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="#475569" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+              <sc-if value="{{ tzW.open }}" hint-placeholder-val="{{ false }}">
+                <div class="tzpop">
+                  <label class="tzs"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg><input placeholder="Search country, city, abbreviation or UTC offset" aria-label="Search time zones" value="{{ tzW.q }}" onChange="{{ tzW.search }}"></label>
+                  <div class="tzlist" role="listbox">
+                    <button type="button" role="option" class="tzo {{ tzW.defaultCls }}" onClick="{{ tzW.pickDefault }}"><span style="flex: 1">{{ tzW.defaultLabel }}</span></button>
+                    <sc-for list="{{ tzW.groups }}" as="g" hint-placeholder-count="3"><div class="tzg">{{ g.name }}</div><sc-for list="{{ g.zones }}" as="z" hint-placeholder-count="4"><button type="button" role="option" class="tzo {{ z.cls }}" onClick="{{ z.pick }}"><span class="tzoff">{{ z.off }}</span><span style="flex: 1; min-width: 0">{{ z.name }}</span><span class="tzid">{{ z.id }}</span></button></sc-for></sc-for>
+                    <sc-if value="{{ tzW.none }}" hint-placeholder-val="{{ false }}"><div style="padding: 16px; color: #64748B; font-size: 13px">No time zones match.</div></sc-if>
+                  </div>
+                  <div class="tzfoot">Every world time zone is available. Daylight saving is applied automatically.</div>
+                </div>
+              </sc-if>
+            </div>
+            <span style="font-weight: 400; font-size: 12px; color: #64748B">Default for members who haven’t chosen their own time zone. Used for due dates and notifications.</span>
+          </div>
+          <div style="display: flex; justify-content: flex-end"><button type="button" class="btn btn-p">Save workspace settings</button></div>
+        </section>
+        <section class="card">
+          <div><h2 class="h2">Appearance</h2><p class="desc">Saved to your account, so it follows you across devices.</p></div>
+          <div style="display: flex; gap: 12px; flex-wrap: wrap" role="radiogroup" aria-label="Theme">
+            <sc-for list="{{ themes }}" as="t" hint-placeholder-count="3">
+              <button type="button" role="radio" aria-checked="{{ t.on }}" class="theme {{ t.cls }}" onClick="{{ t.pick }}">
+                <div class="prev"><div style="width: 30%; background: {{ t.side }}"></div><div style="flex: 1; background: {{ t.bg }}; padding: 8px; display: flex; gap: 5px"><div style="flex: 1; border-radius: 4px; background: {{ t.card }}"></div><div style="flex: 1; border-radius: 4px; background: {{ t.card }}"></div></div></div>
+                <div style="padding: 8px 2px 0; font-size: 14px; font-weight: 600">{{ t.label }}</div>
+              </button>
+            </sc-for>
+          </div>
+        </section>
+        <section class="card">
+          <div><h2 class="h2">Notifications</h2><p class="desc">You’re only notified about boards you can access.</p></div>
+          <table>
+            <thead><tr><th>Event</th><th style="width: 80px">In-app</th><th style="width: 70px">Email</th></tr></thead>
+            <tbody>
+              <sc-for list="{{ prefs }}" as="p" hint-placeholder-count="8">
+                <tr><td>{{ p.label }}</td><td><button type="button" class="sw {{ p.aCls }}" aria-pressed="{{ p.a }}" aria-label="In-app: {{ p.label }}" onClick="{{ p.tA }}"><span></span></button></td><td><button type="button" class="sw {{ p.eCls }}" aria-pressed="{{ p.e }}" aria-label="Email: {{ p.label }}" onClick="{{ p.tE }}"><span></span></button></td></tr>
+              </sc-for>
+            </tbody>
+          </table>
+        </section>
+        <section class="card" style="flex-direction: row; align-items: center; gap: 16px; flex-wrap: wrap">
+          <div style="flex: 1; min-width: 200px"><h2 class="h2">Sign out</h2><p class="desc">Sign out of Internal Tracker on this device.</p></div>
+          <a class="btn btn-s" href="Main.dc.html" style="color: #B91C1C; border-color: #FCA5A5">Sign out</a>
+        </section>
+      </div>
+    </main>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  tzData() {
+    return [
+      ['UTC', 'Etc/UTC', 'UTC+00:00', 'Coordinated Universal Time (UTC)'],
+      ['Asia', 'Asia/Kolkata', 'UTC+05:30', 'India (IST) — Kolkata, Mumbai, New Delhi, Chennai, Bengaluru'],
+      ['Asia', 'Asia/Colombo', 'UTC+05:30', 'Sri Lanka — Colombo'],
+      ['Asia', 'Asia/Kathmandu', 'UTC+05:45', 'Nepal — Kathmandu'],
+      ['Asia', 'Asia/Karachi', 'UTC+05:00', 'Pakistan (PKT) — Karachi'],
+      ['Asia', 'Asia/Dhaka', 'UTC+06:00', 'Bangladesh — Dhaka'],
+      ['Asia', 'Asia/Dubai', 'UTC+04:00', 'Gulf (GST) — Dubai, Abu Dhabi, Muscat'],
+      ['Asia', 'Asia/Riyadh', 'UTC+03:00', 'Arabia — Riyadh, Kuwait, Doha'],
+      ['Asia', 'Asia/Tehran', 'UTC+03:30', 'Iran — Tehran'],
+      ['Asia', 'Asia/Bangkok', 'UTC+07:00', 'Indochina — Bangkok, Hanoi'],
+      ['Asia', 'Asia/Jakarta', 'UTC+07:00', 'Indonesia West (WIB) — Jakarta'],
+      ['Asia', 'Asia/Singapore', 'UTC+08:00', 'Singapore (SGT)'],
+      ['Asia', 'Asia/Kuala_Lumpur', 'UTC+08:00', 'Malaysia — Kuala Lumpur'],
+      ['Asia', 'Asia/Manila', 'UTC+08:00', 'Philippines — Manila'],
+      ['Asia', 'Asia/Shanghai', 'UTC+08:00', 'China (CST) — Beijing, Shanghai'],
+      ['Asia', 'Asia/Hong_Kong', 'UTC+08:00', 'Hong Kong (HKT)'],
+      ['Asia', 'Asia/Tokyo', 'UTC+09:00', 'Japan (JST) — Tokyo'],
+      ['Asia', 'Asia/Seoul', 'UTC+09:00', 'Korea (KST) — Seoul'],
+      ['Americas', 'America/New_York', 'UTC−05:00', 'US Eastern (ET) — New York, Washington DC, Miami'],
+      ['Americas', 'America/Chicago', 'UTC−06:00', 'US Central (CT) — Chicago, Dallas, Houston'],
+      ['Americas', 'America/Denver', 'UTC−07:00', 'US Mountain (MT) — Denver, Salt Lake City'],
+      ['Americas', 'America/Phoenix', 'UTC−07:00', 'US Arizona (MST, no DST) — Phoenix'],
+      ['Americas', 'America/Los_Angeles', 'UTC−08:00', 'US Pacific (PT) — Los Angeles, San Francisco, Seattle'],
+      ['Americas', 'America/Anchorage', 'UTC−09:00', 'US Alaska (AKT) — Anchorage'],
+      ['Americas', 'Pacific/Honolulu', 'UTC−10:00', 'US Hawaii (HST) — Honolulu'],
+      ['Americas', 'America/Toronto', 'UTC−05:00', 'Canada Eastern — Toronto, Ottawa, Montréal'],
+      ['Americas', 'America/Vancouver', 'UTC−08:00', 'Canada Pacific — Vancouver'],
+      ['Americas', 'America/Mexico_City', 'UTC−06:00', 'Mexico — Mexico City'],
+      ['Americas', 'America/Bogota', 'UTC−05:00', 'Colombia — Bogotá'],
+      ['Americas', 'America/Sao_Paulo', 'UTC−03:00', 'Brazil (BRT) — São Paulo, Rio de Janeiro'],
+      ['Americas', 'America/Argentina/Buenos_Aires', 'UTC−03:00', 'Argentina — Buenos Aires'],
+      ['Europe', 'Europe/London', 'UTC+00:00', 'UK (GMT/BST) — London, Edinburgh'],
+      ['Europe', 'Europe/Dublin', 'UTC+00:00', 'Ireland — Dublin'],
+      ['Europe', 'Europe/Lisbon', 'UTC+00:00', 'Portugal — Lisbon'],
+      ['Europe', 'Europe/Paris', 'UTC+01:00', 'Central Europe (CET) — Paris, Brussels'],
+      ['Europe', 'Europe/Berlin', 'UTC+01:00', 'Central Europe (CET) — Berlin, Amsterdam, Vienna'],
+      ['Europe', 'Europe/Madrid', 'UTC+01:00', 'Spain — Madrid'],
+      ['Europe', 'Europe/Rome', 'UTC+01:00', 'Italy — Rome, Milan'],
+      ['Europe', 'Europe/Athens', 'UTC+02:00', 'Eastern Europe (EET) — Athens, Bucharest'],
+      ['Europe', 'Europe/Helsinki', 'UTC+02:00', 'Eastern Europe (EET) — Helsinki, Kyiv'],
+      ['Europe', 'Europe/Istanbul', 'UTC+03:00', 'Türkiye — Istanbul'],
+      ['Europe', 'Europe/Moscow', 'UTC+03:00', 'Russia (MSK) — Moscow'],
+      ['Africa', 'Africa/Casablanca', 'UTC+01:00', 'Morocco — Casablanca'],
+      ['Africa', 'Africa/Lagos', 'UTC+01:00', 'West Africa (WAT) — Lagos'],
+      ['Africa', 'Africa/Cairo', 'UTC+02:00', 'Egypt — Cairo'],
+      ['Africa', 'Africa/Johannesburg', 'UTC+02:00', 'South Africa (SAST) — Johannesburg'],
+      ['Africa', 'Africa/Nairobi', 'UTC+03:00', 'East Africa (EAT) — Nairobi'],
+      ['Oceania', 'Australia/Perth', 'UTC+08:00', 'Australia Western (AWST) — Perth'],
+      ['Oceania', 'Australia/Adelaide', 'UTC+09:30', 'Australia Central (ACST) — Adelaide'],
+      ['Oceania', 'Australia/Brisbane', 'UTC+10:00', 'Australia Eastern (AEST) — Brisbane'],
+      ['Oceania', 'Australia/Sydney', 'UTC+10:00', 'Australia Eastern (AEST) — Sydney, Melbourne, Canberra'],
+      ['Oceania', 'Pacific/Auckland', 'UTC+12:00', 'New Zealand (NZST) — Auckland, Wellington'],
+      ['Oceania', 'Pacific/Fiji', 'UTC+12:00', 'Fiji — Suva']
+    ];
+  }
+  tz(key, def, dflt) {
+    const st = this.state || {};
+    const TZ = this.tzData();
+    const cur = st[key] !== undefined ? st[key] : def;
+    const open = st.tzOpen === key;
+    const qRaw = st.tzQ || '';
+    const q = qRaw.toLowerCase().replace('-', '−').trim();
+    const z = TZ.find(x => x[1] === cur);
+    const label = cur === 'default' ? dflt : (z ? '(' + z[2] + ') ' + z[3] : cur);
+    const match = (x) => !q || (x[1] + ' ' + x[2] + ' ' + x[3]).toLowerCase().indexOf(q) >= 0;
+    const groups = ['UTC', 'Asia', 'Americas', 'Europe', 'Africa', 'Oceania'].map(r => ({ name: r, zones: TZ.filter(x => x[0] === r && match(x)).map(x => ({ id: x[1], off: x[2], name: x[3], cls: x[1] === cur ? 'on' : '', pick: () => this.setState({ [key]: x[1], tzOpen: null, tzQ: '' }) })) })).filter(g => g.zones.length);
+    return {
+      label, open, expanded: open ? 'true' : 'false', q: qRaw, groups, none: groups.length === 0,
+      toggle: () => this.setState({ tzOpen: open ? null : key, tzQ: '' }),
+      search: (e) => this.setState({ tzQ: e.target.value }),
+      hasDefault: !!dflt, defaultLabel: dflt || '', defaultCls: cur === 'default' ? 'on' : '',
+      pickDefault: () => this.setState({ [key]: 'default', tzOpen: null, tzQ: '' })
+    };
+  }
+  renderVals() {
+    const st = this.state;
+    const wsCur = st.tzWs !== undefined ? st.tzWs : 'Asia/Singapore';
+    const wsZone = this.tzData().find(x => x[1] === wsCur);
+    const wsLabel = wsCur === 'default' ? '(UTC+08:00) Singapore — platform default' : (wsZone ? '(' + wsZone[2] + ') ' + wsZone[3] : wsCur);
+    const cur = st.theme || 'Light';
+    const P = st.p || { 'Card assigned to me': [1, 1], 'Mentioned in a comment': [1, 1], 'Card due soon (24 h)': [1, 0], 'Card overdue': [1, 1], 'High priority change': [1, 0], 'Comment on my card': [1, 0], 'Reply to my comment': [1, 0], 'Board access granted/removed': [1, 0], 'Board created/updated/archived': [1, 0] };
+    const flip = (k, i) => { const np = { ...P, [k]: P[k].slice() }; np[k][i] = np[k][i] ? 0 : 1; this.setState({ p: np }); };
+    const T = [
+      { label: 'Light', side: '#FFFFFF', bg: '#F7F8FA', card: '#E2E8F0' },
+      { label: 'Dark', side: '#0F172A', bg: '#0B1220', card: '#1E293B' },
+      { label: 'System', side: 'linear-gradient(180deg,#FFFFFF 50%,#0F172A 50%)', bg: 'linear-gradient(90deg,#F7F8FA 50%,#0B1220 50%)', card: 'linear-gradient(90deg,#E2E8F0 50%,#1E293B 50%)' }
+    ];
+    return {
+      tzW: this.tz('tzWs', 'Asia/Singapore', 'Use platform default — (UTC+08:00) Singapore'),
+      tzM: this.tz('tzMine', 'default', 'Use workspace default — ' + wsLabel),
+      mode: cur === 'Dark' ? 'dark' : '',
+      themes: T.map(t => ({ ...t, on: t.label === cur ? 'true' : 'false', cls: t.label === cur ? 'on' : '', pick: () => this.setState({ theme: t.label }) })),
+      prefs: Object.keys(P).map(k => ({ label: k, a: P[k][0] ? 'true' : 'false', e: P[k][1] ? 'true' : 'false', aCls: P[k][0] ? 'on' : '', eCls: P[k][1] ? 'on' : '', tA: () => flip(k, 0), tE: () => flip(k, 1) }))
+    };
+  }
+}
+</script>
+</body>
+</html>

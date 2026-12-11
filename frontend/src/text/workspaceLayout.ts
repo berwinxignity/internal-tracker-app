@@ -1,0 +1,85 @@
+import type { BoardBackground } from '../hooks/useBoards'
+
+export const workspaceLayout = {
+  workspace: 'Workspace',
+  role: 'Workspace Admin',
+  mainMenu: 'Main',
+  openMenu: 'Open menu',
+  search: 'Search',
+  searchPlaceholder: 'Search cards and boards',
+  unread: (count: number) => `Notifications, ${count} unread`,
+  menu: {
+    dashboard: 'Dashboard',
+    boards: 'Your Boards',
+    notifications: 'Notifications',
+    people: 'People',
+    integrations: 'Integrations',
+    settings: 'Profile & Settings',
+  },
+  starred: 'Starred',
+  noStarred: 'Star a board from its “…” menu to pin it here.',
+  recent: 'Recent',
+  more: {
+    open: 'More boards',
+    title: 'Boards',
+    close: 'Close',
+    searchLabel: 'Search all boards',
+    placeholder: (total: number) => `Search all ${total} boards`,
+    none: (query: string) => `No boards match “${query}”.`,
+    extra: (count: number) => `${count} more — keep typing to narrow down`,
+    viewAll: (total: number) => `View all boards (${total})`,
+  },
+  comingSoon: 'This page is built in a later module',
+}
+
+const backgroundNames: Record<BoardBackground, string> = {
+  s1: 'Grey',
+  s2: 'Lavender',
+  s3: 'Blue',
+  s4: 'Sky',
+  s5: 'Mint',
+  s6: 'Pink',
+  g1: 'Grey gradient',
+  g2: 'Purple gradient',
+  g3: 'Blue gradient',
+  g4: 'Teal gradient',
+  g5: 'Green gradient',
+  g6: 'Pink gradient',
+}
+
+export const boardMenu = {
+  actions: (name: string) => `Actions for ${name}`,
+  star: 'Add to starred',
+  unstar: 'Remove from starred',
+  addPeople: 'Add people',
+  about: 'About this board',
+  analytics: 'Board analytics',
+  setBackground: 'Set board background',
+  background: {
+    title: 'Board background',
+    close: 'Close board background',
+    solid: 'Solid colors',
+    gradient: 'Gradients',
+    remove: 'Remove background',
+    names: backgroundNames,
+  },
+  archive: 'Archive board',
+  delete: 'Delete board',
+  kind: 'Kanban board',
+  counts: (stages: number, cards: number) => `${stages} stages · ${cards} cards`,
+  messages: {
+    starred: (name: string) => `${name} starred`,
+    unstarred: (name: string) => `${name} removed from starred`,
+    backgroundSet: (name: string) => `${name} background set`,
+    backgroundRemoved: (name: string) => `${name} background removed`,
+    archived: (name: string) => `${name} archived — find it under Your Boards › Archived`,
+    deleted: (name: string) => `${name} deleted — restorable for 30 days`,
+  },
+  confirmDelete: {
+    title: (name: string) => `Delete “${name}”?`,
+    intro:
+      'The board, its cards and comments move to Deleted boards and are removed for good after 30 days. Archive it instead if you might need it again.',
+    label: 'Type the board name to confirm',
+    cancel: 'Cancel',
+  },
+}

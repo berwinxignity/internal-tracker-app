@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>User – Card HF-146</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:Inter,system-ui,sans-serif;color:#0F172A}
+*{box-sizing:border-box}
+a{color:#2563EB;text-decoration:none}a:hover{color:#1D4ED8}
+.app{display:flex;min-height:960px;background:#F7F8FA;position:relative;overflow:hidden}
+.ghost-side{flex:0 0 248px;background:#fff;border-right:1px solid #E5E7EB}
+.ghost{flex:1;padding:80px 28px;display:flex;gap:16px}
+.gcol{flex:0 0 280px;background:#EEF1F5;border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.gk{height:110px;background:#fff;border-radius:10px;border:1px solid #E2E8F0}
+.scrim{position:absolute;inset:0;background:rgba(15,23,42,.45)}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(820px,100%);background:#fff;box-shadow:-20px 0 50px rgba(15,23,42,.2);display:flex;flex-direction:column}
+.dh{display:flex;align-items:center;gap:10px;padding:16px 24px;border-bottom:1px solid #E5E7EB}
+.cid{font-family:ui-monospace,Menlo,monospace;font-size:13px;color:#475569;background:#F1F5F9;padding:3px 8px;border-radius:6px}
+.x{width:36px;height:36px;border-radius:8px;display:grid;place-items:center;color:#475569;border:0;background:none;cursor:pointer}
+.x:hover{background:#F1F5F9;color:#0F172A}
+.body{display:flex;flex-wrap:wrap;flex:1;overflow:auto}
+.left{flex:999 1 460px;min-width:0;padding:22px 26px;display:flex;flex-direction:column;gap:22px}
+.right{flex:1 1 230px;padding:22px;background:#FAFBFC;border-left:1px solid #F1F5F9;display:flex;flex-direction:column;gap:18px}
+.lbl{font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#64748B;margin-bottom:8px}
+.sel{height:38px;width:100%;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:500 14px Inter,sans-serif;color:#0F172A;background:#fff}
+.mini{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font-size:12px;font-weight:700;flex:none}
+.person{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 0}
+.person .mini{width:28px;height:28px;font-size:10px}
+.lab{font-size:12px;font-weight:600;padding:3px 10px;border-radius:999px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 14px;border-radius:8px;font:600 13px Inter,sans-serif;border:1px solid transparent;cursor:pointer;white-space:nowrap}
+.btn-p{background:#2563EB;color:#fff}.btn-p:hover{background:#1D4ED8}
+.btn-s{background:#fff;color:#0F172A;border-color:#CBD5E1}
+.btn-d{background:#DC2626;color:#fff}
+textarea{width:100%;min-height:64px;border:1px solid #CBD5E1;border-radius:10px;padding:10px 12px;font:400 14px Inter,sans-serif;color:#0F172A;resize:vertical}
+.composer{display:flex;gap:12px;padding:14px 0 6px}
+.replybar{display:flex;align-items:center;gap:10px;padding:8px 10px;margin-bottom:8px;border-radius:8px;background:#EFF6FF;border:1px solid #BFDBFE;font-size:13px}
+.replybar .qbar{width:3px;align-self:stretch;border-radius:2px;background:#2563EB}
+.cm{display:flex;gap:14px;padding:16px 10px;border-radius:12px;transition:background .4s}
+.cm.flash{background:#FEF9C3}
+.meta{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap}
+.meta b{font-size:15px}
+.t{font-size:13px;color:#64748B}
+.txt{margin:8px 0 0;font-size:15px;line-height:1.55;color:#1E293B;white-space:pre-wrap}
+.txt.del{color:#64748B;font-style:italic}
+.quote{display:flex;flex-direction:column;gap:2px;width:100%;max-width:520px;margin-top:8px;padding:8px 12px;border:0;border-radius:8px;background:#F1F5F9;text-align:left;cursor:pointer;font:inherit;color:inherit;box-shadow:inset 3px 0 0 #2563EB}
+.quote:hover{background:#E2E8F0}
+.quote b{font-size:12px;color:#1D4ED8}
+.quote span{font-size:13px;color:#475569;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.acts{display:flex;align-items:center;gap:6px;margin-top:10px}
+.ib{height:32px;min-width:32px;padding:0 7px;border-radius:8px;border:0;background:none;color:#475569;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:5px;font:600 13px Inter,sans-serif}
+.ib:hover{background:#F1F5F9;color:#0F172A}
+.ib.on{color:#1D4ED8}
+.ib.danger:hover{background:#FEF2F2;color:#B91C1C}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}
+.chip{height:28px;padding:0 9px;border-radius:999px;border:1px solid #E2E8F0;background:#fff;font:600 13px Inter,sans-serif;color:#334155;cursor:pointer}
+.chip.on{border-color:#93C5FD;background:#EFF6FF;color:#1D4ED8}
+.picker{display:inline-flex;gap:2px;margin-top:6px;padding:4px;border:1px solid #E2E8F0;border-radius:999px;background:#fff;box-shadow:0 8px 20px rgba(15,23,42,.12)}
+.picker button{width:34px;height:34px;border:0;border-radius:50%;background:none;font-size:18px;cursor:pointer}
+.picker button:hover{background:#F1F5F9}
+.confirm{display:flex;align-items:center;gap:10px;margin-top:10px;padding:10px 12px;border-radius:10px;background:#FEF2F2;border:1px solid #FECACA;font-size:13px;color:#7F1D1D;flex-wrap:wrap}
+.toast{position:absolute;bottom:24px;left:50%;transform:translateX(-50%);background:#0F172A;color:#fff;padding:10px 16px;border-radius:10px;font-size:14px}
+/* v1.16: image pins, reminders, on-leave notice */
+.attach{display:inline-flex;align-items:center;gap:6px;height:34px;padding:0 10px;border:1px solid #CBD5E1;border-radius:8px;background:#fff;font:600 13px Inter,sans-serif;color:#334155;cursor:pointer}
+.attach:hover{background:#F8FAFC;color:#0F172A}
+.lnk{border:0;background:none;padding:0;font:600 12px Inter,sans-serif;color:#2563EB;cursor:pointer}
+.shot{position:relative;display:block;width:100%;max-width:520px;margin-top:10px;padding:0;border:1px solid #E2E8F0;border-radius:10px;background:#F8FAFC;cursor:zoom-in}
+.shot img{display:block;width:100%;height:auto;border-radius:9px}
+.shot.sm{max-width:300px;margin-top:8px}
+.pin{position:absolute;width:24px;height:24px;margin:-12px 0 0 -12px;border-radius:50%;background:#2563EB;color:#fff;font:700 12px/1 Inter,sans-serif;display:grid;place-items:center;border:2px solid #fff;box-shadow:0 2px 6px rgba(15,23,42,.35);cursor:default}
+.pin .pnote{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);width:max-content;max-width:220px;background:#0F172A;color:#fff;font:500 12px/1.45 Inter,sans-serif;padding:6px 9px;border-radius:7px;text-align:left;z-index:6;pointer-events:none}
+.pin:hover,.pin:focus-visible{z-index:5;outline:none}
+.pin:hover .pnote,.pin:focus-visible .pnote,.pin.hl .pnote{display:block}
+.pin.hl{background:#1D4ED8;box-shadow:0 0 0 4px rgba(37,99,235,.35);z-index:5}
+.pinhint{font-size:12px;color:#64748B;margin-top:6px}
+.lb{position:absolute;inset:0;z-index:80;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:24px}
+.lbox{background:#fff;border-radius:14px;width:min(1160px,100%);max-height:calc(100% - 8px);display:flex;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.4)}
+.lpic{flex:1 1 auto;min-width:0;background:#1E293B;display:flex;align-items:center;justify-content:center;padding:28px;overflow:auto}
+.lstage{position:relative;width:100%;max-width:760px;border-radius:8px;user-select:none}
+.lstage img{display:block;width:100%;height:auto;border-radius:8px}
+.lstage.adding{cursor:crosshair}
+.lside{flex:0 0 330px;display:flex;flex-direction:column;border-left:1px solid #E2E8F0;min-height:0}
+.lhead{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid #E2E8F0}
+.llist{flex:1;overflow:auto;padding:8px 10px}
+.lrow{display:flex;gap:10px;align-items:flex-start;padding:10px 8px;border-radius:8px}
+.lrow:hover,.lrow.hl{background:#EFF6FF}
+.lnum{flex:none;width:24px;height:24px;border-radius:50%;background:#2563EB;color:#fff;font:700 12px/1 Inter,sans-serif;display:grid;place-items:center}
+.lrow input{flex:1;min-width:0;height:34px;border:1px solid #CBD5E1;border-radius:8px;padding:0 10px;font:400 14px Inter,sans-serif}
+.lprompt{margin:6px 0 8px;padding:12px;border:1px dashed #93C5FD;border-radius:10px;background:#F8FAFF;font-size:13px;font-weight:600;color:#1D4ED8;text-align:center}
+.lfoot{display:flex;gap:10px;justify-content:flex-end;padding:14px 16px;border-top:1px solid #E2E8F0}
+.rem{padding:12px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;display:flex;flex-direction:column;gap:10px;font-size:13px;color:#475569;line-height:1.5}
+.remok{display:flex;gap:8px;align-items:flex-start;padding:8px 10px;border-radius:8px;background:#F0FDF4;color:#166534;font-size:13px}
+.apick{margin-top:6px;border:1px solid #E2E8F0;border-radius:10px;background:#fff;box-shadow:0 8px 20px rgba(15,23,42,.10);padding:4px}
+.apick button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 8px;border:0;border-radius:6px;background:none;font:500 14px Inter,sans-serif;color:#0F172A;cursor:pointer;text-align:left}
+.apick button:hover{background:#F1F5F9}
+.apick .mini{width:26px;height:26px;font-size:10px}
+.away{font-size:11px;font-weight:600;color:#92400E;background:#FEF3C7;border-radius:999px;padding:2px 8px;margin-left:auto;white-space:nowrap}
+.leavewarn{margin-top:6px;padding:10px 12px;border-radius:10px;background:#FFFBEB;border:1px solid #FDE68A;font-size:13px;color:#78350F;line-height:1.5}
+@media (max-width: 1023px){.lbox{flex-direction:column}.lside{flex:1 1 auto;border-left:0;border-top:1px solid #E2E8F0}.lpic{flex:none;padding:14px}}
+@media (max-width: 760px){.lb{padding:0;align-items:stretch}.lbox{border-radius:0;max-height:none}}
+/* responsive v1.15 */
+@media (max-width: 760px){
+.ghost-side,.ghost{display:none}
+.dh{padding:12px 16px;flex-wrap:wrap}
+.left{padding:18px 16px}
+.right{flex:1 1 100%;border-left:0;border-top:1px solid #F1F5F9;padding:18px 16px}
+.cm{padding:14px 4px;gap:10px}
+}
+</style>
+</helmet>
+<div class="app">
+  <div class="ghost-side" aria-hidden="true"></div>
+  <div class="ghost" aria-hidden="true">
+    <div class="gcol"><div class="gk"></div><div class="gk"></div></div>
+    <div class="gcol"><div class="gk" style="outline: 2px solid #2563EB"></div><div class="gk"></div></div>
+    <div class="gcol"><div class="gk"></div></div>
+  </div>
+  <a class="scrim" href="Board.dc.html" aria-label="Close card and return to board"></a>
+
+  <section class="drawer" role="dialog" aria-modal="true" aria-labelledby="ct">
+    <div class="dh">
+      <span class="cid">HF-146</span>
+      <span style="font-size: 13px; color: #64748B">Q4 Route Planning</span>
+      <span style="flex: 1"></span>
+      <a class="x" href="Board.dc.html" aria-label="Close"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></a>
+    </div>
+    <div class="body">
+      <div class="left">
+        <h2 id="ct" style="margin: 0; font-size: 22px; font-weight: 700; line-height: 1.3">Port strike contingency routes</h2>
+        <div>
+          <div class="lbl">Description</div>
+          <div style="font-size: 14px; line-height: 1.65; color: #334155">
+            <p style="margin: 0 0 8px">If the port workers’ strike goes ahead on 15 Dec, we need ready-to-go routes for the top 12 lanes.</p>
+            <ul style="margin: 0; padding-left: 20px"><li>Shortlist two alternative ports per lane</li><li>Confirm trucking capacity with Kestrel and Atlas</li><li>Draft client notice for affected shipments</li></ul>
+          </div>
+        </div>
+        <div>
+          <h3 style="margin: 0; padding-bottom: 10px; border-bottom: 1px solid #E2E8F0; font-size: 15px; font-weight: 600">Comments ({{ nComments }})</h3>
+          <div class="composer">
+            <span class="mini" style="background: #FFEDD5; color: #9A3412">PN</span>
+            <div style="flex: 1; min-width: 0">
+              <sc-if value="{{ replying }}" hint-placeholder-val="{{ false }}">
+                <div class="replybar"><span class="qbar"></span><span style="flex: 1; min-width: 0"><b style="color: #1D4ED8; font-size: 12px; display: block">Replying to {{ rWho }}</b><span style="color: #475569; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap">{{ rText }}</span></span><button type="button" class="ib" aria-label="Cancel reply" onClick="{{ cancelReply }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+              </sc-if>
+              <textarea aria-label="Write a comment" placeholder="Write a comment… use @ to mention a board member" value="{{ draft }}" onChange="{{ type }}"></textarea>
+              <sc-if value="{{ hasDraftImg }}" hint-placeholder-val="{{ false }}">
+                    <div class="shot sm" role="button" tabIndex="0" aria-label="Add or edit pins" onClick="{{ editPins }}"><img src="{{ dImgSrc }}" alt="Image to attach"><sc-for list="{{ dPins }}" as="p" hint-placeholder-count="2"><span class="pin" style="left: {{ p.x }}; top: {{ p.y }}">{{ p.k }}<span class="pnote">{{ p.n }}</span></span></sc-for></div>
+                    <div class="pinhint">{{ dPinText }} · <button type="button" class="lnk" onClick="{{ editPins }}">Add or edit pins</button> · <button type="button" class="lnk" onClick="{{ dropImg }}">Remove image</button></div>
+                  </sc-if>
+                  <div style="display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-top: 8px; flex-wrap: wrap">
+                    <span style="display: inline-flex; align-items: center; gap: 10px; flex-wrap: wrap"><sc-if value="{{ noDraftImg }}" hint-placeholder-val="{{ true }}"><button type="button" class="attach" onClick="{{ attach }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 16l-5-5-9 9"/></svg>Attach image</button></sc-if><span class="t" style="font-size: 12px">PNG or JPG, up to 10 MB</span></span>
+                    <button type="button" class="btn btn-p" onClick="{{ post }}">{{ postLabel }}</button>
+                  </div>
+            </div>
+          </div>
+
+          <sc-for list="{{ list }}" as="c" hint-placeholder-count="4">
+            <article id="{{ c.domId }}" class="cm {{ c.flashCls }}">
+              <span class="mini" style="background: {{ c.bg }}; color: {{ c.fg }}">{{ c.i }}</span>
+              <div style="flex: 1; min-width: 0">
+                <div class="meta"><b>{{ c.who }}</b><span class="t" title="{{ c.full }}">{{ c.time }}</span><sc-if value="{{ c.edited }}" hint-placeholder-val="{{ false }}"><span class="t">· edited</span></sc-if></div>
+                <sc-if value="{{ c.hasQuote }}" hint-placeholder-val="{{ false }}"><button type="button" class="quote" onClick="{{ c.jump }}" aria-label="Go to the comment by {{ c.qWho }}"><b>{{ c.qWho }}</b><span>{{ c.qText }}</span></button></sc-if>
+                <sc-if value="{{ c.isDeleted }}" hint-placeholder-val="{{ false }}"><p class="txt del">This comment was deleted</p></sc-if>
+                <sc-if value="{{ c.showText }}" hint-placeholder-val="{{ true }}"><p class="txt">{{ c.text }}</p></sc-if>
+                    <sc-if value="{{ c.hasImg }}" hint-placeholder-val="{{ false }}">
+                      <div class="shot" role="button" tabIndex="0" aria-label="Open the image and its {{ c.pinCount }}" onClick="{{ c.openImg }}"><img src="{{ c.imgSrc }}" alt="Image attached by {{ c.who }}"><sc-for list="{{ c.pins }}" as="p" hint-placeholder-count="3"><span class="pin" tabIndex="0" style="left: {{ p.x }}; top: {{ p.y }}" aria-label="Pin {{ p.k }}: {{ p.n }}">{{ p.k }}<span class="pnote">{{ p.n }}</span></span></sc-for></div>
+                      <div class="pinhint">{{ c.pinCount }} · click the picture to see the notes</div>
+                    </sc-if>
+                <sc-if value="{{ c.isEditing }}" hint-placeholder-val="{{ false }}">
+                  <div style="margin-top: 8px"><textarea aria-label="Edit comment" value="{{ c.editText }}" onChange="{{ c.typeEdit }}"></textarea><div style="display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px"><button type="button" class="btn btn-s" onClick="{{ c.cancelEdit }}">Cancel</button><button type="button" class="btn btn-p" onClick="{{ c.saveEdit }}">Save</button></div></div>
+                </sc-if>
+                <sc-if value="{{ c.hasChips }}" hint-placeholder-val="{{ false }}"><div class="chips"><sc-for list="{{ c.chips }}" as="r" hint-placeholder-count="1"><button type="button" class="chip {{ r.cls }}" title="{{ r.who }}" onClick="{{ r.toggle }}">{{ r.e }} {{ r.n }}</button></sc-for></div></sc-if>
+                <sc-if value="{{ c.showActions }}" hint-placeholder-val="{{ true }}">
+                  <div class="acts">
+                    <button type="button" class="ib" aria-label="Reply" title="Reply" onClick="{{ c.reply }}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 016 6v3"/></svg></button>
+                    <button type="button" class="ib {{ c.likeCls }}" aria-label="Like" aria-pressed="{{ c.liked }}" title="{{ c.likeWho }}" onClick="{{ c.like }}"><svg viewBox="0 0 24 24" width="19" height="19" fill="{{ c.likeFill }}" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 10v11H4V10z"/><path d="M7 10l4-7a2 2 0 012 2v4h5.5a2 2 0 012 2.3l-1.3 7a2 2 0 01-2 1.7H7"/></svg><sc-if value="{{ c.hasLikes }}" hint-placeholder-val="{{ false }}">{{ c.likeN }}</sc-if></button>
+                    <button type="button" class="ib" aria-label="Add reaction" title="React" onClick="{{ c.togglePicker }}"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="13" r="8"/><path d="M8 15s1.2 1.5 3 1.5 3-1.5 3-1.5M8.5 11h.01M13.5 11h.01M19 1v5M16.5 3.5h5"/></svg></button>
+                    <sc-if value="{{ c.mine }}" hint-placeholder-val="{{ false }}"><button type="button" class="ib" aria-label="Edit" title="Edit" onClick="{{ c.edit }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></svg></button><button type="button" class="ib danger" aria-label="Delete" title="Delete" onClick="{{ c.askDelete }}"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg></button></sc-if>
+                  </div>
+                </sc-if>
+                <sc-if value="{{ c.pickerOpen }}" hint-placeholder-val="{{ false }}"><div class="picker" role="group" aria-label="Reactions"><sc-for list="{{ c.picks }}" as="p" hint-placeholder-count="6"><button type="button" aria-label="React {{ p.e }}" onClick="{{ p.pick }}">{{ p.e }}</button></sc-for></div></sc-if>
+                <sc-if value="{{ c.confirming }}" hint-placeholder-val="{{ false }}"><div class="confirm"><span style="flex: 1">Delete this comment? This can’t be undone.</span><button type="button" class="btn btn-s" onClick="{{ c.cancelDelete }}">Cancel</button><button type="button" class="btn btn-d" onClick="{{ c.doDelete }}">Delete</button></div></sc-if>
+              </div>
+            </article>
+          </sc-for>
+        </div>
+      </div>
+
+      <aside class="right" aria-label="Card fields">
+        <div><div class="lbl">Stage</div><select class="sel" aria-label="Stage"><option>To Do</option><option selected>In Progress</option><option>Review</option><option>Done</option></select></div>
+        <div><div class="lbl">Assignees</div>
+          <sc-for list="{{ asg }}" as="a" hint-placeholder-count="2"><div class="person"><span class="mini" style="background: {{ a.bg }}; color: {{ a.fg }}">{{ a.i }}</span>{{ a.name }}<sc-if value="{{ a.away }}" hint-placeholder-val="{{ false }}"><span class="away" title="{{ a.awayFull }}">Away until {{ a.until }}</span></sc-if></div></sc-for>
+          <button type="button" aria-expanded="{{ apStr }}" onClick="{{ toggleAp }}" style="background: none; border: 0; padding: 4px 0; font: 600 13px Inter, sans-serif; color: #2563EB; cursor: pointer">+ Add assignee</button>
+          <sc-if value="{{ apOpen }}" hint-placeholder-val="{{ false }}"><div class="apick" role="listbox" aria-label="Board members"><sc-for list="{{ apList }}" as="p" hint-placeholder-count="3"><button type="button" role="option" onClick="{{ p.pick }}"><span class="mini" style="background: {{ p.bg }}; color: {{ p.fg }}">{{ p.i }}</span>{{ p.name }}<sc-if value="{{ p.away }}" hint-placeholder-val="{{ false }}"><span class="away">Away until {{ p.until }}</span></sc-if></button></sc-for></div></sc-if>
+          <sc-if value="{{ leaveAsk }}" hint-placeholder-val="{{ false }}"><div class="leavewarn" role="alert"><b>{{ leaveMsg }}</b><br>Assign the card anyway, or pick someone else?<div style="display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap"><button type="button" class="btn btn-s" onClick="{{ leaveCancel }}">Pick someone else</button><button type="button" class="btn btn-p" onClick="{{ leaveOk }}">Assign anyway</button></div></div></sc-if>
+          <div style="font-size: 12px; color: #64748B">Only this board’s members can be assigned.</div>
+        </div>
+        <div><div class="lbl">Reminders</div>
+          <div class="rem">
+            <div>Board rule: assignees get a reminder after <b>6 days</b> without activity. Last activity on this card: {{ lastAct }}.</div>
+            <sc-if value="{{ remIdle }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-s" style="width: 100%" onClick="{{ remOpen }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4z"/><path d="M10 21h4"/></svg>Send reminder</button></sc-if>
+            <sc-if value="{{ remAsk }}" hint-placeholder-val="{{ false }}"><div style="color: #0F172A">Send a reminder to <b>{{ remToTxt }}</b>? Users get it by email; Workspace Admins also see it in Notifications.</div><div style="display: flex; gap: 8px; justify-content: flex-end"><button type="button" class="btn btn-s" onClick="{{ remCancel }}">Cancel</button><button type="button" class="btn btn-p" onClick="{{ remSend }}">Send</button></div></sc-if>
+            <sc-if value="{{ remDone }}" hint-placeholder-val="{{ false }}"><div class="remok" role="status"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex: none; margin-top: 2px"><path d="M5 12l4 4 10-10"/></svg><span>Reminder sent to {{ remToTxt }} just now. You can send another one tomorrow.</span></div></sc-if>
+          </div>
+        </div>
+        <div><div class="lbl">Priority</div><select class="sel" aria-label="Priority"><option>Low</option><option>Medium</option><option selected>High</option></select></div>
+        <div><div class="lbl">Due date</div><div style="font-size: 14px">Wed, 9 Dec 2026</div><div style="font-size: 12px; color: #92400E; margin-top: 4px">Due in 7 days</div></div>
+        <div><div class="lbl">Labels</div><div style="display: flex; gap: 6px; flex-wrap: wrap"><span class="lab" style="background: #DBEAFE; color: #1E40AF">Planning</span><span class="lab" style="background: #FEF3C7; color: #92400E">Risk</span></div></div>
+        <div style="margin-top: auto; font-size: 12px; color: #64748B; line-height: 1.6; padding-top: 14px; border-top: 1px solid #E2E8F0">Created by Lena Okafor · 27 Nov 2026</div>
+      </aside>
+    </div>
+  </section>
+  <sc-if value="{{ lbOpen }}" hint-placeholder-val="{{ false }}">
+    <div class="lb" onClick="{{ lbClose }}">
+      <div class="lbox" role="dialog" aria-modal="true" aria-label="Image with pins" onClick="{{ stop }}">
+        <div class="lpic"><div class="lstage {{ lbAddCls }}" onClick="{{ lbClick }}"><img src="{{ lbSrc }}" alt="{{ lbAlt }}" draggable="false"><sc-for list="{{ lbPins }}" as="p" hint-placeholder-count="3"><span class="pin {{ p.hl }}" style="left: {{ p.x }}; top: {{ p.y }}" onMouseEnter="{{ p.hover }}" onMouseLeave="{{ unhover }}">{{ p.k }}<span class="pnote">{{ p.note }}</span></span></sc-for></div></div>
+        <div class="lside">
+          <div class="lhead"><span class="mini" style="width: 32px; height: 32px; font-size: 11px; background: {{ lbBg }}; color: {{ lbFg }}">{{ lbI }}</span><div style="flex: 1; min-width: 0"><b style="display: block; font-size: 14px">{{ lbWho }}</b><span style="font-size: 12px; color: #64748B">{{ lbSub }}</span></div><button type="button" class="x" aria-label="Close" onClick="{{ lbClose }}"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+          <div class="llist">
+            <sc-if value="{{ lbEdit }}" hint-placeholder-val="{{ false }}"><div class="lprompt">Click the picture to add a pin</div></sc-if>
+            <sc-if value="{{ lbEmpty }}" hint-placeholder-val="{{ false }}"><p style="margin: 8px; font-size: 13px; color: #64748B">No pins yet.</p></sc-if>
+            <sc-for list="{{ lbPins }}" as="p" hint-placeholder-count="3">
+              <div class="lrow {{ p.hl }}" onMouseEnter="{{ p.hover }}" onMouseLeave="{{ unhover }}"><span class="lnum">{{ p.k }}</span>
+                <sc-if value="{{ p.view }}" hint-placeholder-val="{{ true }}"><span style="flex: 1; font-size: 14px; line-height: 1.5; color: #1E293B">{{ p.n }}</span></sc-if>
+                <sc-if value="{{ p.edit }}" hint-placeholder-val="{{ false }}"><input aria-label="Note for pin {{ p.k }}" placeholder="What should change here?" value="{{ p.n }}" onChange="{{ p.type }}"><button type="button" class="ib danger" aria-label="Remove pin {{ p.k }}" onClick="{{ p.remove }}"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></sc-if>
+              </div>
+            </sc-for>
+          </div>
+          <div class="lfoot">
+            <sc-if value="{{ lbView }}" hint-placeholder-val="{{ true }}"><button type="button" class="btn btn-s" onClick="{{ lbReply }}">Reply</button><button type="button" class="btn btn-p" onClick="{{ lbClose }}">Close</button></sc-if>
+            <sc-if value="{{ lbEdit }}" hint-placeholder-val="{{ false }}"><span style="margin-right: auto; align-self: center; font-size: 12px; color: #64748B">Pins post with your comment</span><button type="button" class="btn btn-p" onClick="{{ lbClose }}">Done</button></sc-if>
+          </div>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+  <sc-if value="{{ hasToast }}" hint-placeholder-val="{{ false }}"><div class="toast" role="status">{{ toast }}</div></sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"demo":{"editor":null},"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  seed() {
+    return [
+      { id: 1, i: 'MK', who: 'Mei Kwan', time: '20 hours ago', full: '1 Dec 2026, 15:10', text: 'Atlas can cover lanes 3, 7 and 9 from Penang. Waiting on Kestrel for the rest.', likes: ['Lena Okafor'], rx: { '👀': ['Tom Briggs'] } },
+      { id: 2, i: 'LO', who: 'Lena Okafor', time: '2 hours ago', full: '2 Dec 2026, 09:05', text: 'Great — please confirm Kestrel by Thursday so we can lock the routes.', replyTo: 1, likes: ['Mei Kwan'], rx: {} },
+      { id: 3, i: 'PN', who: 'Priya Nair', time: '1 hour ago', full: '2 Dec 2026, 09:50', text: 'I can take the Malaysia lanes and have a draft by Friday.', replyTo: 2, likes: ['Lena Okafor'], rx: { '🎉': ['Mei Kwan'] } },
+      { id: 4, i: 'MK', who: 'Mei Kwan', time: '35 minutes ago', full: '2 Dec 2026, 10:25', text: 'Draft route map for the strike plan. I pinned the three spots I am not sure about.', img: { k: 'map', pins: [{ x: 30, y: 40, n: 'Penang: Atlas confirmed, 2 trucks a day' }, { x: 51.9, y: 62, n: 'Port Klang is the fallback if Penang fills up. Check the cost.' }, { x: 71.9, y: 79, n: 'Singapore lane not covered yet. Who can call Kestrel?' }] }, likes: [], rx: {} }
+    ];
+  }
+  renderVals() {
+    const st = this.state || {};
+    const ME = 'Priya Nair';
+    const C = { LO: ['#FCE7F3', '#9D174D'], MK: ['#E0E7FF', '#3730A3'], TB: ['#DCFCE7', '#166534'], PN: ['#FFEDD5', '#9A3412'] };
+    const all = st.cm || this.seed();
+    const seq = st.seq || 5;
+    const save = (cm, extra) => this.setState({ cm, ...(extra || {}) });
+    const upd = (id, fn) => all.map(c => c.id === id ? fn({ ...c }) : c);
+    const toast = (t) => { this.setState({ toast: t }); clearTimeout(this._t); this._t = setTimeout(() => this.setState({ toast: null }), 2000); };
+    const byId = (id) => all.find(c => c.id === id);
+    const snippet = (c) => c.deleted ? 'Original comment was deleted' : c.text.split('\n')[0];
+    const EMO = ['👍', '❤️', '😂', '🎉', '👀', '✅'];
+    const r = st.replyTo ? byId(st.replyTo) : null;
+
+    // v1.16: image comments with numbered pins (lightbox), Send reminder, assignee picker with on-leave warning
+    const IMG = { map: '/_blob/bad93e4c1d3c51115f5fc998d03fb1a9', page: '/_blob/3fddd8c4e56e9350ee932567e4ff9891' };
+    const MEI = 'PN';
+    const PC = { LO: ['#FCE7F3', '#9D174D'], MK: ['#E0E7FF', '#3730A3'], TB: ['#DCFCE7', '#166534'], RS: ['#FEF3C7', '#92400E'], AD: ['#CFFAFE', '#155E75'], PN: ['#FFEDD5', '#9A3412'] };
+    const PEOPLE = { LO: 'Lena Okafor', AD: 'Ana Duarte', MK: 'Mei Kwan', TB: 'Tom Briggs', RS: 'Ravi Shah', PN: 'Priya Nair' };
+    const AWAY = { TB: { until: '10 Dec', full: 'Tom Briggs is not available from 1 Dec to 10 Dec.' } };
+    const plural = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const demo = (this.props && this.props.demo) || '';
+    const lb = st.lb !== undefined ? st.lb : (demo === 'lightbox' ? { m: 'v', id: 4 } : demo === 'pins' ? { m: 'e' } : null);
+    const dimg = st.dimg !== undefined ? st.dimg : (demo === 'pins' ? { k: 'page', pins: [{ x: 7, y: 21, n: 'Use the new logo here' }, { x: 50, y: 74, n: 'Add the strike dates to this table' }] } : null);
+    const pinView = (pins) => pins.map((p, i) => ({ k: i + 1, x: p.x + '%', y: p.y + '%', n: p.n || 'No note yet' }));
+    const imgFields = (c) => c.img ? { hasImg: true, imgSrc: IMG[c.img.k], pins: pinView(c.img.pins), pinCount: plural(c.img.pins.length, 'pin'), openImg: () => this.setState({ lb: { m: 'v', id: c.id }, hl: null }) } : { hasImg: false, imgSrc: '', pins: [], pinCount: '', openImg: () => {} };
+    const lbC = lb && lb.m === 'v' ? all.find(x => x.id === lb.id) : null;
+    const lbEdit = !!lb && lb.m === 'e' && !!dimg;
+    const lbImg = lbEdit ? dimg : (lbC && lbC.img) || null;
+    const setPins = (pins) => this.setState({ dimg: { ...dimg, pins } });
+    const asg = st.asg || ['LO', 'MK'];
+    const remTo = asg.filter(i => i !== MEI).map(i => PEOPLE[i]);
+    const V16 = {
+      lbOpen: !!lbImg, lbEdit, lbView: !lbEdit, lbAddCls: lbEdit ? 'adding' : '',
+      lbSrc: lbImg ? IMG[lbImg.k] : '', lbAlt: lbEdit ? 'Your image, click to add pins' : 'Image attached by ' + (lbC ? lbC.who : ''),
+      lbWho: lbEdit ? 'Your image' : (lbC ? lbC.who : ''), lbI: lbEdit ? MEI : (lbC ? lbC.i : MEI),
+      lbBg: PC[lbEdit || !lbC ? MEI : lbC.i][0], lbFg: PC[lbEdit || !lbC ? MEI : lbC.i][1],
+      lbSub: lbImg ? plural(lbImg.pins.length, 'pin') + (lbEdit ? ' · not posted yet' : ' · ' + (lbC ? lbC.time : '')) : '',
+      lbEmpty: !!lbImg && lbImg.pins.length === 0,
+      lbPins: lbImg ? lbImg.pins.map((p, i) => ({ k: i + 1, x: p.x + '%', y: p.y + '%', n: p.n, note: p.n || 'No note yet', hl: st.hl === i ? 'hl' : '', edit: lbEdit, view: !lbEdit,
+        hover: () => { if (st.hl !== i) this.setState({ hl: i }); },
+        type: (e) => setPins(dimg.pins.map((q, j) => j === i ? { ...q, n: e.target.value } : q)),
+        remove: (e) => { if (e && e.stopPropagation) e.stopPropagation(); setPins(dimg.pins.filter((q, j) => j !== i)); this.setState({ hl: null }); } })) : [],
+      unhover: () => this.setState({ hl: null }),
+      lbClose: () => this.setState({ lb: null, hl: null }),
+      stop: (e) => e.stopPropagation(),
+      lbClick: (e) => {
+        if (!lbEdit) return;
+        if (e.target && e.target.closest && e.target.closest('.pin')) return;
+        const r = e.currentTarget.getBoundingClientRect();
+        const x = Math.round((e.clientX - r.left) / r.width * 1000) / 10, y = Math.round((e.clientY - r.top) / r.height * 1000) / 10;
+        if (x < 0 || x > 100 || y < 0 || y > 100 || dimg.pins.length >= 20) return;
+        setPins(dimg.pins.concat([{ x, y, n: '' }]));
+      },
+      lbReply: () => this.setState({ lb: null, hl: null, replyTo: lbC ? lbC.id : null }),
+      hasDraftImg: !!dimg, noDraftImg: !dimg, dImgSrc: dimg ? IMG[dimg.k] : '', dPins: dimg ? pinView(dimg.pins) : [],
+      dPinText: dimg ? (dimg.pins.length ? plural(dimg.pins.length, 'pin') : 'No pins yet') : '',
+      attach: () => this.setState({ dimg: { k: 'page', pins: [] }, lb: { m: 'e' } }),
+      editPins: () => this.setState({ lb: { m: 'e' } }),
+      dropImg: () => this.setState({ dimg: null, lb: null }),
+      asg: asg.map(i => ({ i, name: PEOPLE[i], bg: PC[i][0], fg: PC[i][1], away: !!AWAY[i], until: AWAY[i] ? AWAY[i].until : '', awayFull: AWAY[i] ? AWAY[i].full : '' })),
+      apOpen: !!st.ap, apStr: st.ap ? 'true' : 'false', toggleAp: () => this.setState({ ap: !st.ap, leaveAsk: null }),
+      apList: Object.keys(PEOPLE).filter(i => asg.indexOf(i) < 0).map(i => ({ i, name: PEOPLE[i], bg: PC[i][0], fg: PC[i][1], away: !!AWAY[i], until: AWAY[i] ? AWAY[i].until : '',
+        pick: () => AWAY[i] ? this.setState({ leaveAsk: i, ap: false }) : this.setState({ asg: asg.concat([i]), ap: false }) })),
+      leaveAsk: !!st.leaveAsk, leaveMsg: st.leaveAsk && AWAY[st.leaveAsk] ? AWAY[st.leaveAsk].full : '',
+      leaveCancel: () => this.setState({ leaveAsk: null, ap: true }),
+      leaveOk: () => { const i = st.leaveAsk; this.setState({ asg: asg.concat([i]), leaveAsk: null }); toast(PEOPLE[i] + ' assigned · they are away until ' + AWAY[i].until); },
+      lastAct: '1 hour ago',
+      remIdle: !st.rem && !st.remAsk, remAsk: !!st.remAsk && !st.rem, remDone: !!st.rem,
+      remToTxt: remTo.length ? remTo.join(' and ') : 'the assignees',
+      remOpen: () => this.setState({ remAsk: true }), remCancel: () => this.setState({ remAsk: false }),
+      remSend: () => { this.setState({ rem: true, remAsk: false }); toast('Reminder sent'); }
+    };
+    const list = all.slice().sort((a, b) => b.id - a.id).map(c => {
+      const q = c.replyTo ? byId(c.replyTo) : null;
+      const mine = c.who === ME;
+      const liked = c.likes.indexOf(ME) >= 0;
+      const chips = Object.keys(c.rx).filter(e => c.rx[e].length).map(e => ({ e, n: c.rx[e].length, who: c.rx[e].join(', '), cls: c.rx[e].indexOf(ME) >= 0 ? 'on' : '', toggle: () => save(upd(c.id, x => { const rx = { ...x.rx }; const l = rx[e] || []; rx[e] = l.indexOf(ME) >= 0 ? l.filter(n => n !== ME) : l.concat([ME]); x.rx = rx; return x; })) }));
+      const editing = st.editing === c.id;
+      return {
+        ...c, ...imgFields(c), bg: C[c.i][0], fg: C[c.i][1], domId: 'c-' + c.id, flashCls: st.flash === c.id ? 'flash' : '',
+        edited: !!c.edited && !c.deleted, mine: mine && !c.deleted,
+        hasQuote: !!q, qWho: q ? q.who : '', qText: q ? snippet(q) : '',
+        jump: () => { const el = document.getElementById('c-' + c.replyTo); if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' }); this.setState({ flash: c.replyTo }); clearTimeout(this._f); this._f = setTimeout(() => this.setState({ flash: null }), 1600); },
+        isDeleted: !!c.deleted, isEditing: editing, showText: !c.deleted && !editing && !!c.text, showActions: !c.deleted && !editing,
+        editText: st.editText != null ? st.editText : c.text,
+        typeEdit: (e) => this.setState({ editText: e.target.value }),
+        edit: () => this.setState({ editing: c.id, editText: c.text, picker: null, confirm: null }),
+        cancelEdit: () => this.setState({ editing: null, editText: null }),
+        saveEdit: () => { const t = (st.editText != null ? st.editText : c.text).trim(); if (!t) return; save(upd(c.id, x => { x.text = t; x.edited = true; return x; }), { editing: null, editText: null }); },
+        liked: liked ? 'true' : 'false', likeCls: liked ? 'on' : '', likeFill: liked ? '#DBEAFE' : 'none',
+        hasLikes: c.likes.length > 0, likeN: c.likes.length, likeWho: c.likes.length ? 'Liked by ' + c.likes.join(', ') : 'Like',
+        like: () => save(upd(c.id, x => { x.likes = liked ? x.likes.filter(n => n !== ME) : x.likes.concat([ME]); return x; })),
+        hasChips: chips.length > 0 && !c.deleted, chips,
+        pickerOpen: st.picker === c.id,
+        togglePicker: () => this.setState({ picker: st.picker === c.id ? null : c.id }),
+        picks: EMO.map(e => ({ e, pick: () => save(upd(c.id, x => { const rx = { ...x.rx }; const l = rx[e] || []; if (l.indexOf(ME) < 0) rx[e] = l.concat([ME]); x.rx = rx; return x; }), { picker: null }) })),
+        reply: () => this.setState({ replyTo: c.id, picker: null }),
+        confirming: st.confirm === c.id,
+        askDelete: () => this.setState({ confirm: c.id, picker: null }),
+        cancelDelete: () => this.setState({ confirm: null }),
+        doDelete: () => { save(upd(c.id, x => { x.deleted = true; x.likes = []; x.rx = {}; return x; }), { confirm: null }); toast('Comment deleted'); }
+      };
+    });
+    return {
+      ...V16,
+      list, nComments: all.filter(c => !c.deleted).length,
+      replying: !!r, rWho: r ? r.who : '', rText: r ? snippet(r) : '',
+      cancelReply: () => this.setState({ replyTo: null }),
+      postLabel: r ? 'Reply' : 'Comment',
+      draft: st.draft || '',
+      type: (e) => this.setState({ draft: e.target.value }),
+      post: () => { const t = (st.draft || '').trim(); if (!t && !dimg) return; save(all.concat([{ id: seq, i: 'PN', who: ME, time: 'Just now', full: '2 Dec 2026', text: t, img: dimg || null, replyTo: st.replyTo || null, likes: [], rx: {} }]), { seq: seq + 1, draft: '', replyTo: null, dimg: null, lb: null }); },
+      hasToast: !!st.toast, toast: st.toast || ''
+    };
+  }
+}
+</script>
+</body>
+</html>
