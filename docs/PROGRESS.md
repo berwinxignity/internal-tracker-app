@@ -20,11 +20,19 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - The popup asks for the board (active boards only) and the stage (first stage by default). Assignees with no access to the new board are taken off the card; the popup warns about it first. Comments, steps and activity move with the card; the card keeps its number.
 - After the move the card opens on its new board, with a short message. The card's Activity and the Activity Log record it.
 - Old links to the card (notifications, leave, Granola) open it on its new board.
-- Admins only; not on archived boards. Not in the design: built from the user's description.
+- Not on archived boards (they are read-only). Not in the design: built from the user's description.
+
+**Why only Workspace Admins can move a card to another board (the user's decision)**
+- **They see every board.** A User sees only the boards they were added to, so they cannot pick the right board, and could move a card to a board nobody on their team can see.
+- **It changes who can see the card.** Everyone on the old board loses the card, and assignees with no access to the new board are taken off it. That is a decision about access, and access to boards is managed by Workspace Admins (People and Board Access pages).
+- **It changes another team's work.** The card lands in someone else's board and counts in that board's analytics and reminders. The admin is responsible for how work is split between boards.
+- **It is recorded.** Each move is in the card's Activity and in the Activity Log with who did it, from which board and to which board, so the admin can trace it later.
+- Users can still move cards between the stages of their own board. When Users' board pages are built (3.2), they will not get the Move to another board link.
 
 ## Integrations page (asked by the user, 11 Dec 2026)
 
 - **Page:** http://localhost:5173/t/1001/admin/integrations
+- **What it is (general):** a page where a Workspace Admin connects other apps to their own workspace, so work from those apps can come into the boards. Each workspace has its own connections. Only Workspace Admins see it, because connecting an app gives it access to the workspace's data. The user will explain the details later; what is built now is a first version.
 - **Change (same day):** only Granola (AI meeting notes) is listed; Gmail and Outlook are gone. Connect asks for the API key (sample: any key of 12 or more characters). When connected, the page lists the meeting notes (3 samples); for each note the admin chooses a board and Create card adds it to the board's first stage, with the note as the description. Disconnect is on the Granola box. Connecting, disconnecting and each card are in the Activity Log.
 - Understood "nodes" as Granola meeting notes. Not decided yet: sending notes to boards automatically, picking the stage, assignees.
 - Moved Integrations out of Profile & Settings into its own item in the Workspace Admin left menu, below People. Each workspace has its own; Users and Platform Admins have none.
