@@ -1,5 +1,6 @@
 /** Stand-in for the backend that talks to Granola (AI meeting notes). Kept in memory. */
 import { createStore } from './createStore'
+export { findCardBoard as findCardBoardId } from './kanban'
 
 export interface GranolaNote {
   id: string

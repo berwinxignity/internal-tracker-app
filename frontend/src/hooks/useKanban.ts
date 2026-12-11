@@ -39,6 +39,44 @@ export function useAddCard() {
   }
 }
 
+/** The board a card is on now. Saved links (notifications, leave) keep the board the card was on then. */
+export function useCardBoard(cardId: string) {
+  const { tenantId } = useTenant()
+  useAllKanbans()
+  return data.findCardBoard(tenantId, cardId)
+}
+
+interface MoveTarget {
+  id: string
+  name: string
+  memberIds: readonly string[]
+}
+
+/** Moves a card to another board. Assignees without access to that board are taken off the card. */
+export function useMoveCardToBoard() {
+  const { tenantId } = useTenant()
+  const { currentPerson } = usePeople()
+  const record = useRecordEvent()
+
+  return (card: data.Card, from: MoveTarget, to: MoveTarget, stageId: string) => {
+    const assigneeIds = card.assigneeIds.filter((id) => to.memberIds.includes(id))
+    const stage = getKanban(data.kanbanStore.get(), tenantId, to.id).stages.find(({ id }) => id === stageId)?.name ?? ''
+    data.moveCardToBoard(data.toKanbanKey(tenantId, from.id), data.toKanbanKey(tenantId, to.id), card.id, stageId, assigneeIds)
+    addActivity(toDetailsKey(tenantId, card.id), {
+      who: currentPerson.name,
+      action: `moved the card from ${from.name} to`,
+      result: `${to.name} · ${stage}`,
+    })
+    record({
+      name: 'Card moved to another board',
+      id: 'card.moved_board',
+      category: 'Card activity',
+      target: `${card.id} · ${card.title}`,
+      change: `${from.name} → ${to.name} · ${stage}`,
+    })
+  }
+}
+
 /** Stages and cards of one board. */
 export function useKanban(boardId: string) {
   const { tenantId } = useTenant()

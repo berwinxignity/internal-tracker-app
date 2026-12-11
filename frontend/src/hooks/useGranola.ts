@@ -29,7 +29,8 @@ export function useGranola() {
     /** The card made from a note, if it still exists. */
     getCard(noteId: string) {
       const saved = connection?.cards[noteId]
-      const board = boards.find(({ id }) => id === saved?.boardId)
+      const boardId = saved && (data.findCardBoardId(tenantId, saved.cardId) ?? saved.boardId)
+      const board = boards.find(({ id }) => id === boardId)
       const card = board && getKanban(kanbans, tenantId, board.id).cards.find(({ id }) => id === saved?.cardId)
       return board && card ? { board, card } : undefined
     },

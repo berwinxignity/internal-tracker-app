@@ -29,7 +29,7 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/boards` | Board list | 2.3 |
 | `/t/1001/admin/boards/new` | Create board popup | 2.3 |
 | `/t/1001/admin/boards/q4-route-planning` | Kanban board | 2.4 |
-| `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | Card details | 2.5 |
+| `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | Card details (Workspace Admins can also move it to another board) | 2.5 |
 | `/t/1001/admin/boards/q4-route-planning/about` | About this board (Add several cards is on the board) | 2.9 |
 | `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | A card with a picture and pins in its comments | 2.10 |
 | `/t/1001/admin/boards/q4-route-planning/analytics` | Board analytics | 2.12 |

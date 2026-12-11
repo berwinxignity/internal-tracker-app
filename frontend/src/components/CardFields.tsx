@@ -11,6 +11,7 @@ import { AwayTag } from './AwayTag'
 import { Button } from './Button'
 import { CardReminder } from './CardReminder'
 import { CloseIcon } from './icons'
+import { MoveCardDialog } from './MoveCardDialog'
 import { PersonAvatar } from './PersonAvatar'
 import { Select } from './Select'
 
@@ -27,6 +28,7 @@ const removeButton = 'ml-auto grid size-7 flex-none place-items-center rounded-[
 
 interface CardFieldsProps {
   boardId: string
+  boardName: string
   /** Reminder rule of the board. 0 is off. */
   reminderDays: number
   card: Card
@@ -35,17 +37,27 @@ interface CardFieldsProps {
 }
 
 /** Right column of an open card. */
-export function CardFields({ boardId, reminderDays, card, people, isReadOnly }: CardFieldsProps) {
+export function CardFields({ boardId, boardName, reminderDays, card, people, isReadOnly }: CardFieldsProps) {
   const { stages, moveCard } = useKanban(boardId)
   const { stage, details } = useCard(boardId, card.id)
   const created = details.activity.at(-1)
   const updated = details.activity[0]
+  const [isMoving, setIsMoving] = useState(false)
 
   return (
     <aside
       aria-label={text.fields}
       className="flex flex-col gap-[18px] px-4 py-[18px] max-tablet:border-t max-tablet:border-divider max-tablet:bg-row-hover tablet:relative tablet:w-[260px] tablet:flex-none tablet:overflow-y-auto tablet:pt-3 tablet:pr-8 tablet:pb-6 tablet:pl-1 desktop:w-[400px]"
     >
+      <Field label={text.board}>
+        <div className="text-14 wrap-anywhere">{boardName}</div>
+        {!isReadOnly && (
+          <button type="button" onClick={() => setIsMoving(true)} className={addButton}>
+            {text.move.open}
+          </button>
+        )}
+        {isMoving && <MoveCardDialog boardId={boardId} card={card} onClose={() => setIsMoving(false)} />}
+      </Field>
       <Field label={text.stage}>
         {isReadOnly ? (
           <span className="text-14">{stage?.name}</span>

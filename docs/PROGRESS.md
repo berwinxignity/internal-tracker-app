@@ -5,7 +5,7 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 ## Where we are now (update after every module)
 
 - **Done and approved:** all of Phase 1 (1.1 to 1.8) and Phase 2 (2.1 to 2.12). The user said many things in it still need work, and will say which later.
-- **Built, not yet approved:** 3.1 User sign-in and My Boards, and the Integrations page (Granola; see below).
+- **Built, not yet approved:** 3.1 User sign-in and My Boards, the Integrations page (Granola) and Move a card to another board (see below).
 - **Top search box:** does nothing yet. The user chose to leave it for later (do not build or remove it until asked). Idea: show matching clients and events under the box.
 - **To revisit:** the phone heading with the Create Workspace button (dashboard and workspace list). The user moved on but is not satisfied with it.
 - **Next:** wait for the review of 3.1. Then 3.2 User board (requirements 4.5). Reuse `BoardPage`; it and the parts in it link to admin addresses (`paths.workspaceBoard`, `paths.workspaceCard`, `paths.boardAbout`), which must become user addresses for Users. `UserLayout` already gives the same context as `WorkspaceLayout`. `BoardAbout` and `BoardBulk` are only wrappers around `Board.dc.html`.
@@ -13,6 +13,14 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet (2.4 to 2.7):** a "…" menu on members (Change role, Reset authenticator, Deactivate, Reactivate); delete-card button; rename stage, and filters by person and label; card fields above the comments on phones. Do not build these until they say yes.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
+
+## Move a card to another board (asked by the user, 11 Dec 2026, Phase 2)
+
+- **Where:** open any card as Workspace Admin, e.g. http://localhost:5173/t/1001/admin/boards/q4-route-planning/cards/HF-146. The right column starts with **Board** and a **Move to another board** link.
+- The popup asks for the board (active boards only) and the stage (first stage by default). Assignees with no access to the new board are taken off the card; the popup warns about it first. Comments, steps and activity move with the card; the card keeps its number.
+- After the move the card opens on its new board, with a short message. The card's Activity and the Activity Log record it.
+- Old links to the card (notifications, leave, Granola) open it on its new board.
+- Admins only; not on archived boards. Not in the design: built from the user's description.
 
 ## Integrations page (asked by the user, 11 Dec 2026)
 

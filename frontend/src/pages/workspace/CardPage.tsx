@@ -11,7 +11,7 @@ import { RichTextEditor } from '../../components/RichTextEditor'
 import { formatTime } from '../../dates'
 import { useBoards, type Board } from '../../hooks/useBoards'
 import { useCard } from '../../hooks/useCard'
-import type { Card } from '../../hooks/useKanban'
+import { useCardBoard, type Card } from '../../hooks/useKanban'
 import { usePeople, type Member } from '../../hooks/usePeople'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
@@ -25,7 +25,9 @@ export function CardPage() {
   const { boards, archived } = useBoards()
   const { card } = useCard(boardId, cardId)
   const board = [...boards, ...archived].find((item) => item.id === boardId)
+  const movedTo = useCardBoard(cardId)
 
+  if (!card && movedTo && movedTo !== boardId) return <Navigate to={paths.workspaceCard(tenantId, movedTo, cardId)} replace />
   if (!board || !card) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
   return <CardPopup key={card.id} board={board} card={card} />
 }
@@ -101,6 +103,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
           </div>
           <CardFields
             boardId={board.id}
+            boardName={board.name}
             reminderDays={board.reminderDays}
             card={card}
             people={people}

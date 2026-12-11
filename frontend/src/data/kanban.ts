@@ -187,6 +187,25 @@ export function moveCard(key: string, cardId: string, stageId: string, beforeId:
   })
 }
 
+/**
+ * Takes a card off one board and puts it at the end of a stage of another board.
+ * Comments, steps and activity stay with the card: they are kept by card ID.
+ */
+export function moveCardToBoard(fromKey: string, toKey: string, cardId: string, stageId: string, assigneeIds: readonly string[]) {
+  const moved = (kanbanStore.get()[fromKey] ?? newKanban).cards.find((item) => item.id === cardId)
+  if (!moved || fromKey === toKey) return
+  change(fromKey, ({ cards }) => ({ cards: cards.filter((item) => item.id !== cardId) }))
+  change(toKey, ({ stages, cards }) => ({ cards: [...cards, putInStage({ ...moved, assigneeIds }, stageId, stages)] }))
+}
+
+/** The board a card is on now, for links saved before it was moved. */
+export function findCardBoard(tenantId: string, cardId: string) {
+  const found = Object.entries(kanbanStore.get()).find(
+    ([key, kanban]) => key.startsWith(`${tenantId}/`) && kanban.cards.some((item) => item.id === cardId),
+  )
+  return found?.[0].slice(tenantId.length + 1)
+}
+
 /** @param replacementId Gets the cards that are not done. null gives them to nobody. */
 export function replaceAssignee(key: string, memberId: string, replacementId: string | null) {
   change(key, ({ stages, cards }) => {
