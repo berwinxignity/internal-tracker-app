@@ -48,7 +48,8 @@ Start at "Where we are now" at the top of `docs/PROGRESS.md`. To save tokens, re
 - **Tenants:** Xignity Admin signs in at `/login`. Each client workspace is a tenant with its own number: Workspace Admin pages (Phase 2) sit under `/t/:tenantId/admin` (sample `/t/1001/admin`), user pages (Phase 3) under `/t/:tenantId`; all are inside `TenantRoute` and use `useTenant`. Later the backend gives each one its own database.
 - **Client users sign in with email, not a User ID** (the user's decision; the designs and requirements still say User ID).
 - Build the front end inside `frontend/`. "src" in the build plan means `frontend/src`.
-- **Front end only:** no API, backend or database. Production-quality code.
+- **Front end** (`frontend/`) still uses sample data until the user asks to connect it. Production-quality code.
+- **Backend** (`backend/`, started 2026-12-11): Node + Fastify + PostgreSQL, one admin database plus one database per client. Read `backend/README.md` first. Change tables only with a new numbered file in `backend/migrations/`, never by editing one that has run. Never write a database password in code or docs; it lives in `backend/.env`.
 - **All colours come from `frontend/src/theme/colors.css`.** The palette is not final: the user must be able to change every page's colours from that one file. `npm run lint` fails if a colour is written anywhere else.
 
 ## Commands (run inside `frontend/`)
