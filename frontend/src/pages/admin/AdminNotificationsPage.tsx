@@ -9,6 +9,7 @@ import {
 } from '../../hooks/useAdminNotifications'
 import { paths } from '../../paths'
 import { adminNotifications as text } from '../../text/adminNotifications'
+import { tabTitle } from '../../text/common'
 
 type Tab = keyof typeof text.tabs
 const tabs: Tab[] = ['all', 'unread', 'read', 'preferences']
@@ -22,7 +23,7 @@ export function AdminNotificationsPage() {
 
   return (
     <main className="flex w-full max-w-[980px] flex-col gap-[18px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <div className="flex min-h-9 items-center justify-between gap-3 tablet:items-end">
         <div>
           <h1 className="text-18 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>

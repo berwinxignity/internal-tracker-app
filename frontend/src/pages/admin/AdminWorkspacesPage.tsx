@@ -10,6 +10,7 @@ import { formatDate } from '../../formatDate'
 import { useWorkspaces, type Workspace, type WorkspaceStatus } from '../../hooks/useWorkspaces'
 import { paths } from '../../paths'
 import { adminWorkspaces as text } from '../../text/adminWorkspaces'
+import { tabTitle } from '../../text/common'
 
 const ROWS_PER_PAGE = 25
 const statuses: WorkspaceStatus[] = ['Pending', 'Active', 'Inactive']
@@ -52,7 +53,7 @@ export function AdminWorkspacesPage() {
 
   return (
     <main className="flex flex-col gap-5 px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <PageHeading
         title={text.title}
         intro={text.intro}

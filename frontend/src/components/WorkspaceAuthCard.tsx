@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { usePlatformSettings } from '../hooks/usePlatformSettings'
 import { BrandTile } from './BrandTile'
+import { tabTitle } from '../text/common'
 
 interface WorkspaceAuthCardProps {
   pageTitle: string
@@ -19,7 +20,7 @@ export function WorkspaceAuthCard({ pageTitle, hasBackground, widthClass, footer
 
   return (
     <div className="relative flex min-h-dvh flex-col items-center justify-center gap-6 overflow-hidden bg-auth-page px-4 py-8 tablet:px-5 short:gap-3 short:py-3">
-      <title>{pageTitle}</title>
+      <title>{tabTitle(pageTitle)}</title>
       {hasBackground && <FaintBoard />}
       <div className="relative flex items-center gap-2.5 text-17 font-bold">
         <BrandTile iconSize={19} className="size-[34px] rounded-logo" />

@@ -1,5 +1,9 @@
 /** Stand-in for the backend that holds personal and workspace settings. Kept in memory. */
+import { api } from '../api'
+import { setTimeZone } from '../dates'
 import { createStore } from './createStore'
+import { reloadKanban } from './kanban'
+import { platformSettings } from './platformSettings'
 
 export interface NotificationPreference {
   label: string
@@ -24,8 +28,8 @@ const preference = (label: string, email: boolean): NotificationPreference => ({
 const newProfile: WorkspaceProfile = {
   photo: null,
   timeZone: '',
-  passwordSet: '2026-11-28',
-  otherDevices: ['Safari on iPhone'],
+  passwordSet: new Date().toISOString().slice(0, 10),
+  otherDevices: [],
   preferences: [
     preference('Card assigned to me', true),
     preference('Mentioned in a comment', true),
@@ -49,11 +53,40 @@ export const profileStore = createStore<Readonly<Record<string, WorkspaceProfile
 export const toProfileKey = (tenantId: string, email: string) => `${tenantId}/${email}`
 export const getProfile = (key: string) => profileStore.get()[key] ?? newProfile
 
-export const updateProfile = (key: string, changes: Partial<WorkspaceProfile>) =>
+const putProfile = (key: string, changes: Partial<WorkspaceProfile>) =>
   profileStore.set({ ...profileStore.get(), [key]: { ...getProfile(key), ...changes } })
 
-/** Time zone of each workspace. Empty: use the platform default. */
-export const workspaceZoneStore = createStore<Readonly<Record<string, string>>>({ '1001': 'Asia/Singapore' })
+export function updateProfile(key: string, changes: Partial<WorkspaceProfile>) {
+  const { timeZone } = changes
+  const isNewZone = timeZone !== undefined && timeZone !== getProfile(key).timeZone
+  putProfile(key, changes)
+  if (isNewZone) saveTimeZones({ own: timeZone }, key)
+}
 
-export const setWorkspaceZone = (tenantId: string, timeZone: string) =>
+/** Time zone of each workspace. Empty: use the platform default. */
+export const workspaceZoneStore = createStore<Readonly<Record<string, string>>>({})
+
+const putWorkspaceZone = (tenantId: string, timeZone: string) =>
   workspaceZoneStore.set({ ...workspaceZoneStore.get(), [tenantId]: timeZone })
+
+export function setWorkspaceZone(tenantId: string, timeZone: string) {
+  putWorkspaceZone(tenantId, timeZone)
+  saveTimeZones({ workspace: timeZone }, `${tenantId}/`)
+}
+
+/** The signed-in person's chosen time zone and the workspace's, from the backend. */
+export async function reloadTimeZones(tenantId: string) {
+  const saved = await api<{ own: string; workspace: string; email: string }>('GET', '/workspace/time-zone')
+  setTimeZone(saved.own || saved.workspace || platformSettings.get().timeZone)
+  putProfile(toProfileKey(tenantId, saved.email), { timeZone: saved.own })
+  putWorkspaceZone(tenantId, saved.workspace)
+}
+
+/** The screen has changed already; if saving fails, what is really saved is shown again. */
+function saveTimeZones(changes: { own?: string; workspace?: string }, key: string) {
+  const tenantId = key.slice(0, key.indexOf('/'))
+  api('PATCH', '/workspace/time-zone', changes)
+    .catch(() => reloadTimeZones(tenantId))
+    .then(reloadKanban)
+    .catch(() => undefined)
+}

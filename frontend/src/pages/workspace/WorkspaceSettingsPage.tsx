@@ -8,12 +8,14 @@ import { TimeZoneSelect } from '../../components/TimeZoneSelect'
 import { UploadButton } from '../../components/UploadButton'
 import { formatDate } from '../../formatDate'
 import { usePeople } from '../../hooks/usePeople'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useShowMessage } from '../../hooks/useShowMessage'
 import { useTheme, type Theme } from '../../hooks/useTheme'
 import { useWorkspaceSession } from '../../hooks/useWorkspaceAuth'
 import { useWorkspaceProfile, useWorkspaceSettings } from '../../hooks/useWorkspaceProfile'
 import { workspaceSettings as text } from '../../text/workspaceSettings'
 import { findTimeZone } from '../../timeZones'
+import { tabTitle } from '../../text/common'
 
 const card = 'flex min-w-0 flex-col gap-3.5 rounded-panel border border-card-border bg-surface p-[18px] tablet:p-[22px]'
 const heading = 'text-17 font-semibold'
@@ -21,18 +23,20 @@ const description = 'mt-0.5 text-13 text-muted'
 const badge = 'inline-flex rounded-[6px] px-2.5 py-[3px] text-12 font-semibold'
 
 export function WorkspaceSettingsPage() {
+  const loaded = String(useIsWorkspaceLoaded())
+
   return (
     <main className="px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.title}</title>
+      <title>{tabTitle(text.title)}</title>
       <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
       <p className="mt-1.5 text-14 text-muted">{text.intro}</p>
       <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-5 tablet:mt-6 desktop:mt-7">
         <div className="flex min-w-0 flex-col gap-5">
-          <Profile />
+          <Profile key={loaded} />
           <Security />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <WorkspaceSection />
+          <WorkspaceSection key={loaded} />
           <Appearance />
           <Notifications />
           <SignOut />

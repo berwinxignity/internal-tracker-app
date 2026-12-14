@@ -4,7 +4,7 @@ import { AdminAuthCard } from '../../components/AdminAuthCard'
 import { Button } from '../../components/Button'
 import { CodeInput, emptyCode } from '../../components/CodeInput'
 import { TextField } from '../../components/TextField'
-import { useAdminSession } from '../../hooks/useAdminSession'
+import { useAdminSession, type SignedInUser } from '../../hooks/useAdminSession'
 import { usePending } from '../../hooks/usePending'
 import { paths } from '../../paths'
 import { adminVerify as text } from '../../text/adminVerify'
@@ -13,16 +13,18 @@ import { common } from '../../text/common'
 /** Extra check when signing in from a new device: authenticator code, or a recovery code. */
 export function AdminVerifyPage() {
   const navigate = useNavigate()
-  const { session, completeSignIn } = useAdminSession()
+  const { session } = useAdminSession()
   const [method, setMethod] = useState<'code' | 'recovery'>('code')
 
   if (!session) return <Navigate to={paths.adminSignIn} replace />
   if (session.stage === 'setup') return <Navigate to={paths.adminAuthenticator} replace />
   if (session.stage === 'signedIn') return <Navigate to={paths.adminDashboard} replace />
 
-  function finish() {
-    completeSignIn()
-    navigate(paths.adminDashboard, { replace: true })
+  // The backend decides the role from the email; this page only follows it.
+  function finish(user: SignedInUser) {
+    if (user.role === 'platform_admin') return navigate(paths.adminDashboard, { replace: true })
+    const tenantId = String(user.tenantRef)
+    navigate(user.role === 'tenant_admin' ? paths.workspaceDashboard(tenantId) : paths.userBoards(tenantId), { replace: true })
   }
 
   return (
@@ -45,8 +47,9 @@ export function AdminVerifyPage() {
   )
 }
 
-function CodeForm({ onVerified }: { onVerified: () => void }) {
-  const { verifyCode } = useAdminSession()
+function CodeForm({ onVerified }: { onVerified: (user: SignedInUser) => void }) {
+  const navigate = useNavigate()
+  const { confirmSignIn } = useAdminSession()
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -57,10 +60,11 @@ function CodeForm({ onVerified }: { onVerified: () => void }) {
     if (isPending) return
     if (code.includes('')) return setError(common.codeRequired)
 
-    const result = await run(() => verifyCode(code.join('')))
-    if (result === 'success') return onVerified()
+    const outcome = await run(() => confirmSignIn(code.join('')))
+    if (outcome.result === 'success') return onVerified(outcome.user)
+    if (outcome.result === 'expired') return navigate(paths.adminSignIn, { replace: true }) // the 5 minutes ran out
 
-    setError(result === 'locked' ? common.locked : common.codeInvalid)
+    setError({ locked: common.locked, error: common.serverError, invalid: common.codeInvalid }[outcome.result])
     setCode(emptyCode)
     firstBoxRef.current?.focus()
   }
@@ -88,8 +92,9 @@ function CodeForm({ onVerified }: { onVerified: () => void }) {
   )
 }
 
-function RecoveryForm({ onVerified }: { onVerified: () => void }) {
-  const { verifyRecoveryCode } = useAdminSession()
+function RecoveryForm({ onVerified }: { onVerified: (user: SignedInUser) => void }) {
+  const navigate = useNavigate()
+  const { confirmSignIn } = useAdminSession()
   const { isPending, run } = usePending()
   const [code, setCode] = useState('')
   const [error, setError] = useState<string>()
@@ -102,9 +107,10 @@ function RecoveryForm({ onVerified }: { onVerified: () => void }) {
     if (!code.trim()) {
       setError(text.recovery.required)
     } else {
-      const result = await run(() => verifyRecoveryCode(code))
-      if (result === 'success') return onVerified()
-      setError(result === 'locked' ? common.locked : text.recovery.invalid)
+      const outcome = await run(() => confirmSignIn(code))
+      if (outcome.result === 'success') return onVerified(outcome.user)
+      if (outcome.result === 'expired') return navigate(paths.adminSignIn, { replace: true })
+      setError({ locked: common.locked, error: common.serverError, invalid: text.recovery.invalid }[outcome.result])
     }
     inputRef.current?.focus()
   }

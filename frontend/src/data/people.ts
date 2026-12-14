@@ -1,4 +1,6 @@
 /** Stand-in for the backend that holds the members of each workspace. Kept in memory. */
+import { toDay } from '../dates'
+import { api } from '../api'
 import { createStore } from './createStore'
 
 export interface Member {
@@ -16,20 +18,7 @@ export interface Member {
   photo?: string | null
 }
 
-const samples: Omit<Member, 'tenantId'>[] = [
-  { id: 'lena', name: 'Lena Okafor', email: 'pm@halcyonfreight.com', role: 'Workspace Admin', status: 'Active', color: 8, joined: '2026-11-28' },
-  { id: 'tom', name: 'Tom Briggs', email: 'tom@halcyonfreight.com', role: 'User', status: 'Active', color: 3, joined: '2026-11-29' },
-  { id: 'mei', name: 'Mei Kwan', email: 'mei@halcyonfreight.com', role: 'User', status: 'Active', color: 7, joined: '2026-11-29' },
-  { id: 'ravi', name: 'Ravi Shah', email: 'ravi@halcyonfreight.com', role: 'User', status: 'Active', color: 6, joined: '2026-11-30' },
-  { id: 'ana', name: 'Ana Duarte', email: 'ana@halcyonfreight.com', role: 'Workspace Admin', status: 'Active', color: 5, joined: '2026-11-30' },
-  { id: 'jae', name: 'Jae Park', email: 'jae@halcyonfreight.com', role: 'User', status: 'Active', color: 2, joined: '2026-12-01' },
-  { id: 'sofia', name: 'Sofia Nunes', email: 'sofia@halcyonfreight.com', role: 'User', status: 'Active', color: 1, joined: '2026-12-01' },
-  { id: 'priya', name: 'Priya Nair', email: 'priya.nair@halcyonfreight.com', role: 'User', status: 'Active', color: 6, joined: '2026-12-02' },
-  { id: 'carl', name: 'Carl Webb', email: 'carl@halcyonfreight.com', role: 'User', status: 'Inactive', color: 4, joined: '2026-11-29' },
-]
-
-/** Only the sample workspace has members besides its first admin. */
-export const memberStore = createStore<readonly Member[]>(samples.map((sample) => ({ ...sample, tenantId: '1001' })))
+export const memberStore = createStore<readonly Member[]>([])
 
 const COLORS = 8
 
@@ -43,4 +32,10 @@ export function addMember(values: Pick<Member, 'tenantId' | 'name' | 'email' | '
 
 export function removeMember(tenantId: string, id: string) {
   memberStore.set(memberStore.get().filter((member) => member.tenantId !== tenantId || member.id !== id))
+}
+
+/** The people of the signed-in person's workspace, from the backend. */
+export async function reloadPeople() {
+  const members = await api<Member[]>('GET', '/workspace/people')
+  memberStore.set(members.map((member) => ({ ...member, joined: toDay(member.joined) })))
 }

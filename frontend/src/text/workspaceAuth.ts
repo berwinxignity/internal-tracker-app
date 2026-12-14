@@ -1,27 +1,5 @@
 import { adminForgotPassword } from './adminForgotPassword'
 
-export const workspaceSignIn = {
-  pageTitle: 'Sign in',
-  title: 'Sign in to your workspace',
-  intro: 'Enter your work email and password.',
-  email: 'Email address',
-  password: 'Password',
-  forgotPassword: 'Forgot password?',
-  submit: 'Continue',
-  haveInvitation: 'Have an invitation?',
-  help: 'Trouble signing in? Contact your workspace admin.',
-  errors: {
-    passwordRequired: 'Enter your password.',
-    invalid: 'The email or password is incorrect.',
-  },
-  code: {
-    title: 'Enter your authenticator code',
-    intro: 'Open Microsoft Authenticator on your phone.',
-    submit: 'Verify and sign in',
-    lostPhone: 'Lost your phone? Ask your Workspace Admin to reset your authenticator.',
-  },
-}
-
 export const workspaceForgotPassword = (workspaceName: string): typeof adminForgotPassword => ({
   ...adminForgotPassword,
   pageTitle: 'Reset password',

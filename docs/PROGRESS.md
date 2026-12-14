@@ -4,6 +4,8 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 
 ## Where we are now (update after every module)
 
+- **2026-12-11, backend started (not yet approved):** `backend/` (Fastify + PostgreSQL, one admin database plus one per client; read `backend/README.md`). One sign-in for everyone at `/login`: the API decides Platform Admin, Tenant Admin or Tenant User from the email. Connected so far: **sign-in** (password, then authenticator or recovery code) and the **Platform Admin dashboard** (real numbers). Everything else still uses sample data and is connected module by module, deleting its sample data as it goes. Decisions: the tenant number leaves the address after sign-in (not done yet; the `/t/1001/...` screens still use it and a temporary bridge, `adoptSignedInUser` in `data/workspaceAuth.ts`); the code is asked at **every** sign-in (the design asked only on a new device). Not recorded by the schema, so shown as 0 or empty: failed invitations, and "Inactive 7+ days". **Sample data cleared (2026-12-11):** every file in `frontend/src/data/` is now empty (boards, cards, people, invitations, audit log, admin users, notifications, leave, Granola notes, board About, profile sample values). The code that makes the pages work is kept. The workspace list comes from the backend (`GET /api/admin/workspaces`); a client person who signs in gets their own workspace and "me" added by `adoptSignedInUser`. Pages that save (create board, add card, invite, create workspace...) still only change memory and are lost on refresh until each module is connected. Sample values left on purpose: the design samples on the old authenticator setup page and the onboarding page (no longer reachable by signing in), and the platform name/time zone defaults. **Create Workspace is real (2026-12-11):** it saves the client, creates its database, and emails the first admin a link to `/invite/<token>` (SMTP, see `backend/README.md`). The link opens the onboarding screens (details, password, QR code and authenticator code) and signs the new admin in. Added columns on admin `tenants`: workspace_name, domain, phone, contact_name, contact_email (migration 0003). Still sample/local only: resend, revoke, edit, deactivate and reactivate on the workspace page. **Boards and cards are real (2026-12-11):** people, boards (create, rename, archive, delete, star, background, reminder days, who has access), stages (add, reorder, delete) and cards (add, edit, move, move to another board) save through the backend and load after sign-in (`data/workspaceData.ts`). Screens unchanged. Still browser-only: Board About, leave, reminders, notifications, Activity Log, people/invitations. The front end keeps its stores as a cache and saves in the background; if a save fails, the real data is loaded again. **Card details are real (2026-12-11):** description, steps, comments (replies, edit, delete, likes, reactions, picture with pinned notes) and the activity list save through the backend and load after sign-in. **Flaws fixed (2026-12-14):** workspace edit, resend, revoke, deactivate and reactivate now save; signing out or an expired session goes to `/login` with a full reload (nothing stays in memory); client pages opened while signed out go to `/login`; saves are sent one at a time in order and a failed one shows a message (`src/notice.ts`); a card can only be assigned to people with access to its board; server errors no longer expose internal messages. Still open: forgot password (both pages only pretend), a new comment's text is lost if its save fails, and other people's changes appear only after a refresh. Old sample admin account `alex.morgan@tracker-admin.io` no longer signs in; create real ones with `npm run admin:create` in `backend/`.
+
 - **Done and approved:** all of Phase 1 (1.1 to 1.8) and Phase 2 (2.1 to 2.12). The user said many things in it still need work, and will say which later.
 - **Built, not yet approved:** 3.1 User sign-in and My Boards, the Integrations page (Granola) and Move a card to another board (see below).
 - **Top search box:** does nothing yet. The user chose to leave it for later (do not build or remove it until asked). Idea: show matching clients and events under the box.
@@ -13,6 +15,62 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet (2.4 to 2.7):** a "…" menu on members (Change role, Reset authenticator, Deactivate, Reactivate); delete-card button; rename stage, and filters by person and label; card fields above the comments on phones. Do not build these until they say yes.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
+
+## Granola connected for real (asked by the user, 14 Dec 2026)
+
+- Settles the Integrations page: the key is checked with Granola and stored encrypted (migration client `0006`, `backend/src/granola.ts`, `routes/granola.ts`). The page lists the 20 newest notes, has Refresh, and remembers which note became which card.
+- Granola shares only notes with a generated summary. Keys: Granola desktop app, Connect → Personal API keys (https://docs.granola.ai/introduction).
+- A key entered before today was never saved: connect again. **Not tested against Granola** (no key in development).
+- **Review comment:** show the notes the way Granola does. The panel now starts with them (headings and points); transcript and talk time open with a button.
+- **Meeting details** (same day): a panel per note with attendees, planned and estimated actual length, organiser, note and calendar IDs, talk time per speaker and the transcript. Read live, never stored; Workspace Admins only. Real names only when Granola identified the speaker. Cards made from a note carry its note ID. `npm test` in `backend/`.
+- Open: add notes to a board automatically; older notes than the newest 20.
+
+## Site audit retest (14 Dec 2026)
+
+- F4: card created and finished days, and "joined", were UTC days; now worked out in the chosen zone. `npm test` checks the date helpers with a zone unlike the device's (the screens themselves are not covered).
+- N1 column titles wrap instead of being cut. N2 not-found pages use the saved theme. N3 the sign-in context is in its own file, so editing code no longer breaks it in development.
+- F9 nothing changed: the design has both the "Inactive 7+ days" tile and the panel.
+- N4 nothing changed: boards created before the log existed are not in it. **Open:** ask the user whether to add them.
+
+## Site audit fixes, F1 to F18 (asked by the user, 14 Dec 2026)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Lint and both builds pass; not tested in the browser.
+
+- F1 refresh on a board stays there (waits for the boards); unknown board shows "Board not found".
+- F2 top-bar search finds boards and cards (Workspace Admin pages only; the Users search still does nothing).
+- F3 the Activity Log is read from the database (`backend/src/audit.ts`, `GET /api/workspace/activity`). Board, stage and card changes are recorded from now on. Invites, leave, integrations and settings are still browser-only, so they are not in it.
+- F4 dates use the chosen time zone (personal, else workspace, else platform: Singapore). The choice is saved in the database (migration client `0005`, `GET/PATCH /api/workspace/time-zone`), so it stays on every device. The platform default is still browser-only.
+- F5 invite popup returns to its tab. F6, F7 board fits the window, columns shrink. F8 analytics empty state.
+- F9 six people tiles in one grid (the Inactive panel was kept). F10 Add a card and Create Board share one row, Create Board is secondary.
+- F11 to F13 empty log inside the table, better empty notifications, larger toggles. F14, F15 not-found pages.
+- F16 side menu says "Internal Tracker workspace". F17 tab titles. F18 loading text and dark start.
+- **Not done:** the automated tests of the areas the report lists as not tested.
+
+## Colourful board columns (asked by the user, 14 Dec 2026)
+
+- To look unique: each column has its own colour and its cards pick it up (tint and a stripe). Open stages take blue, amber, purple, pink, cyan, orange in turn; Done is green. Light and dark themes. Colours: `--color-column-*` in `theme/colors.css`. Differs from the design.
+- Four whole-app colour sets (teal, plum, sunset, sand) were tried and turned down; removed.
+
+## Shortcut keys (asked by the user, 14 Dec 2026)
+
+- Going to a page is one key now, not G and then a key (this differs from the design): **D** Dashboard, **B** Boards, **N** Notifications, **P** People, **S** Profile & Settings. Platform Admin: **D**, **W** Workspaces, **A** Audit Log, **S**. Users: **B**, **S**.
+- As before, keys do nothing while typing or while a popup is open. **?** lists them.
+
+## One sign-in page (asked by the user, 14 Dec 2026)
+
+- Everyone signs in at http://localhost:5173/login. The sample sign-in pages of Workspace Admins and Users (`/t/1001/admin`, `/t/1001`) were removed; those addresses now send the person on. This differs from the Phase 2 and 3 designs.
+- The wording of the sign-in and reset pages no longer says "Platform Admin". New wording, not from a design: waiting for the user's OK.
+- **Open:** "Forgot password" still only pretends.
+
+## Add a card popup on the dashboard (asked by the user, 14 Dec 2026, Phase 2)
+
+- **Page:** http://localhost:5173/t/1001/admin/dashboard (button **Add a card**, or press C).
+- Built from the user's reference screenshot, not from the design: board, title (required), "More options" (stage, assignee, priority, due date), Details with formatting, "Add the card". "Stage" is used where the reference says "column".
+- Defaults: first board, first stage, assigned to yourself, Medium priority.
+- **Review comment:** the button belongs in the top-left corner. It is there on the dashboard and on each board (not on archived boards); C opens it. **Review comment:** no adding inside the columns. **Add card** and **Add several** were removed from every column (this differs from the design); **Add several** is now next to the corner button.
+- Pasting or dropping a picture now works in every formatted text box.
+- **Open:** pictures and files in Details or descriptions are not stored by the backend yet, so they are lost on refresh.
+- **Integrations reported blank:** the sample Granola notes were cleared on 11 Dec and Granola is not really connected, so the notes box was empty. It now says "No meeting notes yet". Waiting for the user to confirm this is what they saw.
 
 ## Move a card to another board (asked by the user, 11 Dec 2026, Phase 2)
 

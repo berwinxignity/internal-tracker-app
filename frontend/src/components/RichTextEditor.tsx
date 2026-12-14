@@ -1,7 +1,7 @@
 import { Placeholder } from '@tiptap/extensions'
 import { EditorContent, useEditor, useEditorState, type Editor } from '@tiptap/react'
 import type { SuggestionProps } from '@tiptap/suggestion'
-import { useImperativeHandle, useRef, useState, type ReactNode, type Ref, type SubmitEvent } from 'react'
+import { useImperativeHandle, useRef, useState, type ReactNode, type Ref, type SubmitEvent, type SyntheticEvent } from 'react'
 import type { Member } from '../hooks/usePeople'
 import type { RichContent } from '../richContent'
 import { richTextEditor as text } from '../text/richTextEditor'
@@ -69,6 +69,7 @@ export function RichTextEditor({
   onSubmit,
 }: RichTextEditorProps) {
   const [mentions, setMentions] = useState<MentionList>()
+  const [error, setError] = useState('')
   const [extensions] = useState(() => [
     ...getRichTextExtensions(createSuggestion(people, setMentions)),
     Placeholder.configure({ placeholder }),
@@ -89,8 +90,30 @@ export function RichTextEditor({
   })
   useImperativeHandle(ref, () => editor, [editor])
 
+  function addImage(file: File, position?: number) {
+    if (!imageTypes.includes(file.type) || file.size > FILE_LIMIT_BYTES) return setError(text.imageError)
+    setError('')
+    const chain = editor.chain().focus()
+    if (position !== undefined) chain.setTextSelection(position)
+    // Files stay in this browser tab until there is a backend to store them.
+    chain.setImage({ src: URL.createObjectURL(file), alt: file.name }).run()
+  }
+
+  /** Pasted or dropped pictures. Anything with text is left to the editor. */
+  function takeImages(event: SyntheticEvent, data: DataTransfer, position?: number) {
+    const images = [...data.files].filter((file) => file.type.startsWith('image/'))
+    if (images.length === 0 || data.types.includes('text/plain')) return
+    event.preventDefault()
+    event.stopPropagation()
+    for (const file of images) addImage(file, position)
+  }
+
   return (
     <div
+      onPasteCapture={(event) => takeImages(event, event.clipboardData)}
+      onDropCapture={(event) =>
+        takeImages(event, event.dataTransfer, editor.view.posAtCoords({ left: event.clientX, top: event.clientY })?.pos)
+      }
       onKeyDownCapture={(event) => {
         if (event.key !== 'Enter' || !(event.ctrlKey || event.metaKey)) return
         // Otherwise the editor also starts a new line.
@@ -100,7 +123,7 @@ export function RichTextEditor({
       }}
       className="rounded-box border border-input-border bg-surface text-text focus-within:border-primary"
     >
-      <Toolbar editor={editor} />
+      <Toolbar editor={editor} error={error} onError={setError} onImage={addImage} />
       <EditorContent editor={editor} className="wrap-anywhere" />
       {mentions && mentions.people.length > 0 && (
         <div role="group" aria-label={text.mention} className="border-t border-border p-1">
@@ -173,9 +196,15 @@ function createSuggestion(people: readonly Member[], onChange: (list: MentionLis
   }
 }
 
-function Toolbar({ editor }: { editor: Editor }) {
+interface ToolbarProps {
+  editor: Editor
+  error: string
+  onError: (error: string) => void
+  onImage: (file: File) => void
+}
+
+function Toolbar({ editor, error, onError, onImage }: ToolbarProps) {
   const [panel, setPanel] = useState<Panel>()
-  const [error, setError] = useState('')
   const state = useEditorState({
     editor,
     selector: ({ editor: current }) => ({
@@ -197,16 +226,9 @@ function Toolbar({ editor }: { editor: Editor }) {
   })
   const run = () => editor.chain().focus()
   const toggle = (next: Panel) => setPanel(panel === next ? undefined : next)
-  // Files stay in this browser tab until there is a backend to store them.
-  function addImage(file: File) {
-    if (!imageTypes.includes(file.type) || file.size > FILE_LIMIT_BYTES) return setError(text.imageError)
-    setError('')
-    run().setImage({ src: URL.createObjectURL(file), alt: file.name }).run()
-  }
-
   function addFile(file: File) {
-    if (file.size > FILE_LIMIT_BYTES) return setError(text.fileError)
-    setError('')
+    if (file.size > FILE_LIMIT_BYTES) return onError(text.fileError)
+    onError('')
     const attrs = { name: file.name, size: file.size, url: URL.createObjectURL(file) }
     run()
       .insertContent([
@@ -225,7 +247,7 @@ function Toolbar({ editor }: { editor: Editor }) {
         aria-label={text.toolbar}
         className="flex flex-wrap items-center gap-0.5 border-b border-border p-1"
       >
-        <FileTool label={text.image} accept={imageTypes.join(',')} onPick={addImage}>
+        <FileTool label={text.image} accept={imageTypes.join(',')} onPick={onImage}>
           <ImageIcon size={17} />
         </FileTool>
         <FileTool label={text.file} onPick={addFile}>

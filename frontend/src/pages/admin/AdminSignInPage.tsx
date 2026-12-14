@@ -80,7 +80,8 @@ function SignInForm() {
     const outcome = await run(() => signIn(email, password))
     if (outcome.result === 'success') return navigate(pathByStage[outcome.stage])
 
-    setErrors({ form: outcome.result === 'locked' ? text.errors.locked : text.errors.invalidCredentials })
+    const form = { locked: text.errors.locked, error: text.errors.server, invalid: text.errors.invalidCredentials }[outcome.result]
+    setErrors({ form })
     setPassword('')
     passwordRef.current?.focus()
   }

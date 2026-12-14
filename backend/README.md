@@ -29,6 +29,8 @@ In pgAdmin 4: add a server (host `localhost`, port from `.env`), then press F5 o
 | `npm run db:setup` | Create the admin database and tables (safe to repeat) |
 | `npm run db:migrate` | Apply new migration files to the admin database and **every** client database |
 | `npm run tenant:create -- --slug x --name "X"` | Add a client and create its database |
+| `npm run admin:create -- --email a@b.com --name "Name"` | Add a Platform Admin. Prints the password (if you gave none), the authenticator key and 10 recovery codes **once** |
+| `npm run user:create -- --client 1001 --email a@b.com --name "Name" --role ADMIN` | Add a person to a client (`ADMIN` = Tenant Admin, `MEMBER` = Tenant User), for testing until invitations are built |
 
 ## Folders
 
@@ -39,13 +41,94 @@ In pgAdmin 4: add a server (host `localhost`, port from `.env`), then press F5 o
   `poolForTenantRef`).
 - `src/db/migrate.ts`: the migration runner (each file in one transaction, applied names kept in `_migrations`).
 - `src/scripts/`: the commands above.
-- `src/server.ts`: the API. Only `/api/health` so far.
+- `src/auth/`: passwords (scrypt), authenticator codes (TOTP), the sign-in ticket, sessions, and the 5-tries lock.
+- `src/routes/auth.ts`: the sign-in API (below).
+- `src/server.ts`: the API.
+
+## Sign-in API
+
+One sign-in for everyone. The **email decides the role**; the front end never chooses it.
+
+1. `platform_admins` has the email: **Platform Admin**.
+2. Otherwise `client_logins` (admin database) says which client database to open. There `tenant_memberships.tenant_role` decides: `ADMIN` = **Tenant Admin**, `MEMBER` = **Tenant User**.
+
+| Call | Does |
+|---|---|
+| `POST /api/auth/login` `{email, password}` | Right: `{step:"code", ticket}` (valid 5 minutes). Wrong: 401 with one message that never says which part was wrong. 5 wrong tries lock the email for 15 minutes (429) |
+| `POST /api/auth/verify-code` `{ticket, code}` | Right code: sets the sign-in cookie (`sid`, httpOnly) and returns `{role, name, email}`. A code works once |
+| `GET /api/auth/me` | The signed-in person, or 401. The front end calls it on page load to choose where to go |
+| `POST /api/auth/logout` | Ends the session |
+
+Needs `SESSION_SECRET` (32+ characters) in `.env`. All three roles sign in end to end. The code can be a 6-digit authenticator code or a recovery code (`7KQ2-M9XD`, each works once; capitals, spaces and the dash do not matter). `/api/auth/me` returns `role` (`platform_admin`, `tenant_admin` or `tenant_user`) and, for clients, `tenantRef`.
+
+Added to the diagram (migrations `0002`): authenticator columns on client `users` (`totp_secret`, `totp_last_step`) and the recovery-code tables `admin_recovery_codes` and `recovery_codes`.
+
+## Create Workspace and invitations
+
+`POST /api/admin/workspaces` (Platform Admin only) saves the client, creates its own database, stores the first admin's invitation (valid 72 hours; only a hash of the link is kept) and emails the link `APP_URL/invite/<token>`. The token starts with the client number, so the server knows which database to open. Same client name, domain or contact email twice is refused (409).
+
+The link opens the onboarding screens, which call:
+
+| Call | Does |
+|---|---|
+| `GET /api/invitations/:token` | Is the link still good? Returns workspace name, email, hours left |
+| `POST /api/invitations/:token/start` | Name + password -> authenticator QR code (as an SVG path) and key. Nothing is saved yet: the choices travel in a sealed ticket |
+| `POST /api/invitations/:token/complete` | The 6-digit code -> the account is created, the invitation is used up, and the person is signed in |
+
+A workspace is **Pending** until its first admin accepts, then **Active**; **Inactive** when suspended.
+
+Actions on one workspace (Platform Admin), all recorded in the audit log:
+
+| Call | Does |
+|---|---|
+| `PATCH /api/admin/workspaces/:slug` | Edit name, workspace name, domain, phone; the contact email only while Pending (a new one gets a new invitation). Card names keep the original client initials |
+| `POST .../invitation/resend`, `.../revoke` | New link (the old one stops working), or cancel it |
+| `POST .../deactivate`, `.../reactivate` | Deactivate signs everyone in that client out and blocks sign-in |
+
+### Email (SMTP)
+
+Set `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD` and `MAIL_FROM` in `.env`, then restart the backend. For Gmail use `smtp.gmail.com`, port `587`, and an **App Password** (Google account > Security > 2-Step Verification > App passwords), not the normal password. With `SMTP_HOST` empty nothing is sent: the invitation link is **printed in the backend console**, so the whole flow can be tested. The delivery result is told only to the admin who clicked Create (the schema has no delivery status), so reopening the list later shows "Invitation sent" even if that email failed.
+
+## Workspace API: people, boards, stages, cards
+
+For a signed-in client person. The workspace comes from the sign-in, never from the address. A Workspace Admin (`ADMIN`) sees and manages every board; a User (`MEMBER`) sees only boards they were given and may add and move cards there. Answers use the shapes the front end already has. Card names such as `AL-146` are the client's initials plus the card number (`cards.number`, unique per client).
+
+| Call | Does |
+|---|---|
+| `GET /api/workspace/people` | Members with role, status, colour, picture |
+| `GET/POST /api/workspace/boards`, `PATCH .../boards/:id` | List, create (with the 3 starting stages), and change: name, description, background, status (active, archived, deleted), reminder days, who has access, and your own star |
+| `GET /api/workspace/kanban` | Stages and cards of every board you may open |
+| `POST .../boards/:id/stages`, `.../stages/:sid/move`, `.../stages/:sid/delete` | Add, reorder, delete a stage (its cards go to another) |
+| `POST .../boards/:id/cards`, `PATCH .../cards/:cardId`, `POST .../cards/:cardId/move`, `.../move-board` | Add, edit (title, priority, due, labels, assignees), move, move to another board |
+
+Added to the diagram (migration client `0003`): `users.photo`; `boards.description`, `background`, `reminder_days`; `board_stars` (stars are personal); `card_assignees` (a card can have several assignees). Everyone given a board is saved as **Contributor**.
+
+### Card details
+
+| Call | Does |
+|---|---|
+| `GET /api/workspace/details` | Description, steps, comments and activity of every card you may open (the board shows comment counts and the analytics use the activity). Loaded once after sign-in; if workspaces grow large this should be split per card |
+| `PATCH /api/workspace/cards/:id/description` | Rich text (JSON), stored in `cards.body` |
+| `POST .../steps`, `PATCH .../steps/:n`, `POST .../steps/:n/delete` | Checklist steps |
+| `POST .../comments`, `PATCH .../comments/:n`, `POST .../comments/:n/delete` | Comments with replies and one optional picture (PNG, JPEG, GIF or WebP up to 1.5 MB, with up to 30 pinned notes; never SVG). Only the author edits or deletes; a deleted comment keeps its place |
+| `POST .../comments/:n/like`, `.../reaction` | Toggle your like or an emoji |
+| `POST .../activity` | A line under Activity (who it is about, action, result, reminder or not) |
+| `GET /api/workspace/attachments/:id` | The picture of a comment, only for people who can open the board; sent as an image with `nosniff` |
+
+Added to the diagram (migration client `0004`): `card_comments.seq`, `reply_to`, `deleted_at`; `card_steps.seq`; `comment_likes`; `comment_reactions`; `attachment_pins`. Comments and steps are numbered by `seq`, as on the screen.
 
 ## Not done yet
 
-- Sign-in, sessions, passwords, authenticator codes, and all other API routes.
+- Board "About", leave and handovers, reminders, notifications, people and board-access invitations, the Activity Log.
+- Recovery codes for accounts made by invitation (none are made yet, so use the profile page when it is connected).
+- Authenticator setup screens (QR code, new recovery codes, replace device), forgot password, change password, invitations, and all other API routes. Until onboarding is built, authenticator keys come from `admin:create` and `user:create`.
+- The lock is kept in memory (a server restart clears it).
 - Connecting the front end (it still uses sample data in `frontend/src/data/`).
 - **Values the diagram does not give** are guesses, marked `assumed` in the SQL: default values, the allowed values of
   `status`, `kind`, `priority` and similar columns, and `users.email` being unique per client. Only `tenant_role` and
   `board_role` have a CHECK rule, because the diagram names their values. Please confirm or correct these before
   real data goes in. They are easy to change now and harder later.
+
+## Set a new password for a client person
+
+`npm run user:password -- --client 1001 --email a@b.com` asks for the new password (not shown). Use it until "Forgot password" is built. A lock after 5 wrong tries is cleared by restarting the backend.

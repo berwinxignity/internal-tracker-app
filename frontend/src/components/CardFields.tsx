@@ -1,5 +1,5 @@
 import { useId, useState, type ReactNode } from 'react'
-import { daysBetween, formatTime, todayIso } from '../dates'
+import { daysBetween, formatTime, toDay, todayIso } from '../dates'
 import { formatDate } from '../formatDate'
 import { useAway } from '../hooks/useAway'
 import { useCard } from '../hooks/useCard'
@@ -82,7 +82,7 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
       <DueDate boardId={boardId} card={card} isReadOnly={isReadOnly} />
       <Labels boardId={boardId} card={card} isReadOnly={isReadOnly} />
       <div className="mt-auto border-t border-border pt-3.5 text-12 leading-[1.6] text-muted">
-        {created && text.created(created.who, formatDate(created.time))}
+        {created && text.created(created.who, formatDate(toDay(created.time)))}
         <br />
         {updated && text.updated(formatTime(updated.time))}
       </div>

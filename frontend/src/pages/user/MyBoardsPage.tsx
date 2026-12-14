@@ -7,6 +7,7 @@ import { useMyBoards } from '../../hooks/useMyBoards'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { myBoards as text } from '../../text/userPages'
+import { tabTitle } from '../../text/common'
 
 const MAX_AVATARS = 4
 
@@ -31,7 +32,7 @@ export function MyBoardsPage() {
 
   return (
     <main className="flex flex-col gap-4 px-4 pt-[18px] pb-7 tablet:gap-5 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.title}</title>
+      <title>{tabTitle(text.title)}</title>
       <div>
         <h1 className="text-18 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
         <p className="mt-1.5 text-14 text-muted max-tablet:hidden">{text.intro(workspace?.workspaceName ?? '')}</p>

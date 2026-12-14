@@ -1,6 +1,6 @@
 import { createStore } from './createStore'
 
-/** Sample profile of the signed-in admin. The name is kept in the session. */
+/** Profile of the signed-in admin. The name is kept in the session. Not connected to the backend yet. */
 export interface AdminDevice {
   id: string
   name: string
@@ -23,11 +23,8 @@ export interface AdminProfile {
 export const adminProfile = createStore<AdminProfile>({
   photo: null,
   timeZone: '',
-  passwordChanged: '3 months ago',
-  mfaSince: '2026-01-14',
-  unusedRecoveryCodes: 7,
-  devices: [
-    { id: 'edge', name: 'Edge on Windows', kind: 'computer', detail: 'Singapore · 10.24.8.4 · active now', isCurrent: true },
-    { id: 'safari', name: 'Safari on iPhone', kind: 'phone', detail: 'Singapore · 10.24.9.31 · 2 hours ago', isCurrent: false },
-  ],
+  passwordChanged: 'not recorded yet',
+  mfaSince: new Date().toISOString().slice(0, 10),
+  unusedRecoveryCodes: 10,
+  devices: [],
 })

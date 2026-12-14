@@ -8,9 +8,11 @@ export default tseslint.config(
     files: ['**/*.{ts,tsx}'],
     extends: [js.configs.recommended, tseslint.configs.strict, reactHooks.configs.flat.recommended],
     rules: {
-      'no-restricted-globals': ['error', { name: 'fetch', message: 'Front end only: no network calls.' }],
+      // Network calls go through src/api.ts only, called from the data layer (src/data), never from screens.
+      'no-restricted-globals': ['error', { name: 'fetch', message: 'Call the backend through src/api.ts.' }],
     },
   },
+  { files: ['src/api.ts'], rules: { 'no-restricted-globals': 'off' } },
   {
     // Screens get data through hooks, so the backend can be added later without changing them.
     files: ['src/pages/**', 'src/components/**'],

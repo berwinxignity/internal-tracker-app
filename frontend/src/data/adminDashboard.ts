@@ -1,4 +1,6 @@
-/** Sample dashboard data from the design. */
+import { api } from '../api'
+
+/** Platform Admin dashboard numbers, from the backend (GET /api/admin/dashboard). */
 export interface AttentionItem {
   client: string
   workspaceId: string
@@ -15,49 +17,51 @@ export interface InactiveUser {
   signedOut: string
 }
 
-const attention: AttentionItem[] = [
-  { client: 'Kestrel Analytics', workspaceId: 'kestrel-analytics', status: 'Failed', detail: 'Invitation email bounced · ops@kestrel-analytics.co' },
-  { client: 'Bluefin Retail', workspaceId: 'bluefin-retail', status: 'Expired', detail: 'Link expired 2 days ago · it@bluefinretail.com' },
-  { client: 'Orchard & Pine', workspaceId: 'orchard-pine', status: 'Pending', detail: 'Invited 20 hours ago · expires in 52 h' },
-]
+export interface ActivityItem {
+  initials: string
+  isSystem: boolean
+  actor: string
+  action: string
+  target: string
+  event: string
+}
 
-const activity = [
-  { initials: 'JS', isSystem: false, actor: 'Jordan Sato', action: 'created workspace', target: 'Meridian Studio', event: 'workspace.created · 09:14' },
-  { initials: 'SY', isSystem: true, actor: 'System:', action: 'client activated', target: 'Halcyon Freight', event: 'organization.activated · 08:52' },
-  { initials: 'AM', isSystem: false, actor: 'Alex Morgan', action: 'updated settings', target: 'Default timezone', event: 'platform.settings_updated · Yesterday' },
-]
+export interface Dashboard {
+  clients: { active: number; pending: number; inactive: number; recentlyActivated: number }
+  invitations: { failed: number; expired: number }
+  growth: { year: number; months: { name: string; count: number }[] }
+  attention: AttentionItem[]
+  activity: ActivityItem[]
+  inactiveUsers: InactiveUser[]
+}
 
-const inactiveUsers: InactiveUser[] = [
-  { name: 'Chris Wong', id: 'chris.wong@tracker-admin.io', type: 'admin', workspace: 'Platform-wide', lastActive: '22 Nov 2026', signedOut: '29 Nov 2026' },
-  { name: 'Marcus Ellery', id: 'm.ellery', type: 'client', workspace: 'Kestrel Analytics', lastActive: '20 Nov 2026', signedOut: '27 Nov 2026' },
-  { name: 'Carl Webb', id: 'cwebb', type: 'client', workspace: 'Halcyon Freight', lastActive: '23 Nov 2026', signedOut: '30 Nov 2026' },
-  { name: 'Dana Ruiz', id: 'druiz', type: 'client', workspace: 'Brightpath Ops', lastActive: '24 Nov 2026', signedOut: '1 Dec 2026' },
-  { name: 'Owen Price', id: 'oprice', type: 'client', workspace: 'Brightpath Ops', lastActive: '24 Nov 2026', signedOut: '1 Dec 2026' },
-  { name: 'Ines Moreau', id: 'imoreau', type: 'client', workspace: 'Torrent Labs', lastActive: '25 Nov 2026', signedOut: '2 Dec 2026' },
-  { name: 'Ben Hollis', id: 'bhollis', type: 'client', workspace: 'Ridgeway Legal', lastActive: '25 Nov 2026', signedOut: '2 Dec 2026' },
-]
+/** What the screens show before the numbers arrive. */
+export const emptyDashboard: Dashboard = {
+  clients: { active: 0, pending: 0, inactive: 0, recentlyActivated: 0 },
+  invitations: { failed: 0, expired: 0 },
+  growth: { year: new Date().getFullYear(), months: [] },
+  attention: [],
+  activity: [],
+  inactiveUsers: [],
+}
 
-export const sampleDashboard = {
-  clients: { active: 39, pending: 6, inactive: 3, recentlyActivated: 5 },
-  invitations: { failed: 1, expired: 1 },
-  growth: {
-    year: 2026,
-    months: [
-      { name: 'January', count: 2 },
-      { name: 'February', count: 3 },
-      { name: 'March', count: 2 },
-      { name: 'April', count: 4 },
-      { name: 'May', count: 3 },
-      { name: 'June', count: 5 },
-      { name: 'July', count: 4 },
-      { name: 'August', count: 6 },
-      { name: 'September', count: 4 },
-      { name: 'October', count: 5 },
-      { name: 'November', count: 6 },
-      { name: 'December', count: 4 },
-    ],
-  },
-  attention,
-  activity,
-  inactiveUsers,
+interface DashboardResponse extends Omit<Dashboard, 'activity'> {
+  activity: { initials: string; isSystem: boolean; actor: string; action: string; target: string; kind: string; at: string }[]
+}
+
+/** "09:14" for today, "Yesterday", or "3 Dec" for older events. */
+function when(iso: string): string {
+  const date = new Date(iso)
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(date).setHours(0, 0, 0, 0)) / 86_400_000)
+  if (days <= 0) return date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  if (days === 1) return 'Yesterday'
+  return date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })
+}
+
+export async function fetchDashboard(): Promise<Dashboard> {
+  const response = await api<DashboardResponse>('GET', '/admin/dashboard')
+  return {
+    ...response,
+    activity: response.activity.map(({ kind, at, ...item }) => ({ ...item, event: `${kind} · ${when(at)}` })),
+  }
 }

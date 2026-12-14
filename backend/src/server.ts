@@ -1,11 +1,31 @@
+import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import Fastify from 'fastify'
-import { config } from './config.js'
+import { config, requireSessionSecret } from './config.js'
 import { adminPool, closeAllPools } from './db/pools.js'
+import { activityRoutes } from './routes/activity.js'
+import { timeZoneRoutes } from './routes/timeZones.js'
+import { adminRoutes } from './routes/admin.js'
+import { authRoutes } from './routes/auth.js'
+import { invitationRoutes } from './routes/invitations.js'
+import { detailsRoutes } from './routes/details.js'
+import { granolaRoutes } from './routes/granola.js'
+import { workspaceRoutes } from './routes/workspace.js'
+
+requireSessionSecret()
 
 const app = Fastify({ logger: true })
 
-await app.register(cors, { origin: config.corsOrigin })
+// credentials: true lets the browser send the sign-in cookie to the API.
+await app.register(cors, { origin: config.corsOrigin, credentials: true })
+await app.register(cookie)
+
+// Never send internal messages (table names, SQL errors) to the browser; they go to the server log only.
+app.setErrorHandler((error, request, reply) => {
+  const status = (error as { statusCode?: number }).statusCode ?? 500
+  if (status >= 500) request.log.error(error)
+  return reply.code(status).send({ error: status >= 500 ? 'server_error' : 'invalid_request' })
+})
 
 // Quick check that the server is up and can reach the admin database.
 app.get('/api/health', async (_request, reply) => {
@@ -16,6 +36,15 @@ app.get('/api/health', async (_request, reply) => {
     return reply.code(503).send({ ok: false, database: 'unreachable' })
   }
 })
+
+await app.register(authRoutes)
+await app.register(adminRoutes)
+await app.register(invitationRoutes)
+await app.register(workspaceRoutes)
+await app.register(detailsRoutes)
+await app.register(activityRoutes)
+await app.register(granolaRoutes)
+await app.register(timeZoneRoutes)
 
 const stop = async () => {
   await app.close()

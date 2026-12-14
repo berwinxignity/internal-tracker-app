@@ -5,6 +5,9 @@ export const common = {
   codeRequired: 'Enter all 6 digits.',
   codeInvalid: 'That code is not correct. Try again.',
   locked: 'Too many failed attempts. Try again in 15 minutes.',
+  serverError: 'Something went wrong on our side. Try again in a moment.',
+  saveFailed: 'That change could not be saved. Check your connection and try again.',
+  emailNotSent: 'Saved, but the invitation email could not be sent. Check the email settings.',
   digit: (position: number) => `Digit ${position}`,
   timeZone: {
     search: 'Search time zones',
@@ -15,4 +18,16 @@ export const common = {
   ruleMet: 'met',
   ruleNotMet: 'not met',
   pageNotFound: 'Page not found',
+  loading: 'Loading…',
 }
+
+export const notFound = {
+  page: { title: 'Page not found', intro: 'This page doesn’t exist. Check the address.' },
+  board: { title: 'Board not found', intro: 'This board doesn’t exist, was deleted, or you don’t have access to it.' },
+  workspace: { title: 'Workspace not found or no access', intro: 'You are signed in to another workspace.' },
+  toDashboard: 'Go to Dashboard',
+  toWorkspace: 'Go to your workspace',
+}
+
+/** Title of the browser tab: "Trail · Internal Tracker". */
+export const tabTitle = (page: string) => (page.includes('Internal Tracker') ? page : `${page} · Internal Tracker`)

@@ -23,6 +23,55 @@ export function fromText(text: string): RichContent {
   return { type: 'doc', content }
 }
 
+/** **bold** and [links](https://…) inside one line. */
+function toInline(line: string): JSONContent[] {
+  return line
+    .split(/(\*\*[^*]+\*\*|\[[^\]]+\]\(https?:\/\/[^)\s]+\))/)
+    .filter(Boolean)
+    .map((part) => {
+      const bold = /^\*\*([^*]+)\*\*$/.exec(part)
+      if (bold) return { type: 'text', text: bold[1], marks: [{ type: 'bold' }] }
+      const link = /^\[([^\]]+)\]\((https?:\/\/[^)\s]+)\)$/.exec(part)
+      if (link) return { type: 'text', text: link[1], marks: [{ type: 'link', attrs: { href: link[2] } }] }
+      return { type: 'text', text: part }
+    })
+}
+
+/** The Markdown of meeting summaries: headings, bullet and numbered lists (also inside each other), bold, links. */
+export function fromMarkdown(markdown: string): RichContent {
+  const content: JSONContent[] = []
+  /** The lists that are open, the outermost first. */
+  let lists: { indent: number; node: JSONContent }[] = []
+
+  for (const line of markdown.split(/\r?\n/)) {
+    if (!line.trim()) continue
+    const item = /^(\s*)([-*+]|\d+\.)\s+(.*)$/.exec(line)
+    if (item) {
+      const [, spaces = '', marker = '', words = ''] = item
+      const type = /\d/.test(marker) ? 'orderedList' : 'bulletList'
+      lists = lists.filter((list) => list.indent <= spaces.length)
+      let list = lists.at(-1)
+      if (!list || list.indent < spaces.length || list.node.type !== type) {
+        if (list && list.indent === spaces.length) lists.pop()
+        const node: JSONContent = { type, content: [] }
+        const parent = lists.at(-1)?.node.content?.at(-1)
+        if (parent) parent.content?.push(node)
+        else content.push(node)
+        list = { indent: spaces.length, node }
+        lists.push(list)
+      }
+      list.node.content?.push({ type: 'listItem', content: [{ type: 'paragraph', content: toInline(words) }] })
+      continue
+    }
+    lists = []
+    const heading = /^(#{1,6})\s+(.*)$/.exec(line)
+    const [, hashes = '', title = ''] = heading ?? []
+    if (heading) content.push({ type: 'heading', attrs: { level: Math.min(hashes.length, 3) }, content: toInline(title) })
+    else content.push({ type: 'paragraph', content: toInline(line.trim()) })
+  }
+  return { type: 'doc', content: content.length > 0 ? content : [{ type: 'paragraph', content: [] }] }
+}
+
 const inlineTypes = ['text', 'mention', 'attachment']
 
 /** The words only, on one line. */

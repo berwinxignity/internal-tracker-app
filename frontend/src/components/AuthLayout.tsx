@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { Logo } from './Logo'
+import { tabTitle } from '../text/common'
 
 interface AuthLayoutProps {
   pageTitle: string
@@ -14,7 +15,7 @@ interface AuthLayoutProps {
 export function AuthLayout({ pageTitle, panel, panelClassName, mainClassName, children }: AuthLayoutProps) {
   return (
     <div className="flex min-h-dvh flex-col bg-surface desktop:flex-row">
-      <title>{pageTitle}</title>
+      <title>{tabTitle(pageTitle)}</title>
       <section
         className={`flex flex-col justify-between bg-brand-panel py-[18px] text-brand-panel-heading tablet:px-6 desktop:gap-12 desktop:px-14 desktop:py-12 short:py-1.5 ${panelClassName}`}
       >

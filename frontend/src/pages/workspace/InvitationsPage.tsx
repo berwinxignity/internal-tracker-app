@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router'
+import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useBoards } from '../../hooks/useBoards'
 import { useInvitations, type Invitation } from '../../hooks/useInvitations'
@@ -74,7 +75,7 @@ export function InvitationsPage() {
       </span>
     ),
     boards: getBoards(invitation),
-    sent: formatDate(invitation.sentAt),
+    sent: formatDate(toDay(invitation.sentAt)),
     pill: (
       <span
         className={`inline-flex flex-none rounded-full px-2.5 py-[3px] text-12 font-semibold ${pillColors[invitation.status]}`}

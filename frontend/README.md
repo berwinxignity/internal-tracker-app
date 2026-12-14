@@ -16,14 +16,18 @@ You need Node.js 22 or newer. Inside this folder:
 
 If new styles do not appear while the app is running, stop it (Ctrl + C) and run `npm run dev` again.
 
+## Tests
+
+`npm test` checks that dates follow the chosen time zone (`tests/dates.test.mjs`).
+
 ## Pages
 
 | Address | Page | Module |
 |---|---|---|
-| `/t/1001` | Sign-in of the workspace's users; `/t/1001/forgot-password` | 3.1 |
+| `/t/1001` | Sends a signed-in person to their start page, others to `/login` | 3.1 |
 | `/t/1001/boards` | My Boards of a user | 3.1 |
 | `/t/1001/invitation/1` | Onboarding of an invited person; `/t/1001/invitation/1/email` is the email | 3.1 |
-| `/t/1001/admin` | Sign-in of one workspace's admin. Every workspace (tenant) has its own number; Halcyon Freight is 1001 | 2.1 |
+| `/t/1001/admin` | Same as `/t/1001`. Every workspace (tenant) has its own number; Halcyon Freight is 1001 | 2.1 |
 | `/t/1001/admin/invitation` | Client onboarding (3 steps) | 2.1 |
 | `/t/1001/admin/forgot-password` | Client forgot password | 2.1 |
 | `/t/1001/admin/boards` | Board list | 2.3 |
@@ -37,10 +41,11 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/people` | Set leave under a member's status. On a board: leave notice, Reminder rule ("…" menu), Send reminder (in a card) | 2.11 |
 | `/t/1001/admin/people/activity` | Activity Log of the workspace | 2.8 |
 | `/t/1001/admin/notifications` | Notifications | 2.8 |
-| `/t/1001/admin/integrations` | Integrations: connect Granola (sample API key: any 12+ characters), then turn meeting notes into cards on a board | Extra |
+| `/t/1001/admin/dashboard` | Dashboard. **Add a card** (or C) opens a popup to add a card to any board (`components/AddCardDialog.tsx`). The same button is in the top-left corner of each board | Extra |
+| `/t/1001/admin/integrations` | Integrations: connect Granola with a real API key, then turn meeting notes into cards on a board | Extra |
 | `/t/1001/admin/settings` | Profile & Settings, with Sign out | 2.8 |
 | `/t/1001/admin/dashboard` | Workspace dashboard | 2.2 |
-| `/login` | Platform Admin sign-in | 1.1 |
+| `/login` | The one sign-in of everyone: Platform Admin, Workspace Admin and User | 1.1 |
 | `/admin/authenticator` | Authenticator setup and recovery codes | 1.2 |
 | `/admin/forgot-password` | Forgot password (5 steps) | 1.2 |
 | `/admin/verify` | New device: authenticator or recovery code | 1.3 |
@@ -54,9 +59,18 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/admin/profile` | My profile and Sign out | 1.8 |
 | `/admin/notifications` | Notifications | 1.8 |
 
-## Sample sign-in
+## Sign-in (real, from the backend)
 
-Not real credentials. They are in `src/data/adminAccounts.ts`.
+Start the backend first (`backend/README.md`), then `npm run dev` here. `/api` is forwarded to the backend (`vite.config.ts`). Make accounts in `backend/`:
+
+- Platform Admin: `npm run admin:create -- --email you@x.com --name "You"`
+- A person in a client: `npm run user:create -- --client 1001 --email a@b.com --name "A" --role ADMIN` (`ADMIN` = Workspace Admin, `MEMBER` = User)
+
+Both print the authenticator key (type it into Microsoft Authenticator) and 10 recovery codes **once**. Sign in at `/login`. Only the sign-in and the Platform Admin dashboard use the backend so far.
+
+## Sample sign-in (old, for screens not connected yet)
+
+Not real credentials. They are in `src/data/adminAccounts.ts`. The Platform Admin one below no longer works.
 
 - Email: `alex.morgan@tracker-admin.io`
 - Password: `correcthorse`

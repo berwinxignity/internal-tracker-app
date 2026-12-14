@@ -74,8 +74,7 @@ export function useCard(boardId: string, cardId: string) {
       data.deleteStep(key, id)
       data.addActivity(key, { who, action: 'deleted the step', result: step?.text })
     },
-    addComment: (text: RichContent, replyTo?: number, image?: data.CommentImage) =>
-      data.addComment(key, currentPerson, text, replyTo, image),
+    addComment: (text: RichContent, replyTo?: number, image?: data.CommentImage) => data.addComment(key, text, replyTo, image),
     editComment: (id: number, text: RichContent) => data.editComment(key, id, text),
     deleteComment: (id: number) => data.deleteComment(key, id),
     toggleLike: (id: number) => data.toggleLike(key, id, who),

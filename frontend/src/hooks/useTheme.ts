@@ -16,6 +16,7 @@ export function useApplyTheme() {
   const isDark = theme === 'dark' || (theme === 'system' && deviceIsDark)
 
   useLayoutEffect(() => {
+    document.documentElement.style.colorScheme = '' // set by index.html until now
     if (!isDark) return
     document.documentElement.dataset.theme = 'dark'
     return () => {

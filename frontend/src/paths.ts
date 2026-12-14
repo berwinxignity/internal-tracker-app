@@ -1,6 +1,10 @@
 export const paths = {
+  /** The link in the invitation email. The token tells the backend which workspace and person. */
+  acceptInvitation: (token: string) => `/invite/${token}`,
+
   // Client workspace: each one is a tenant with its own number.
-  // Its users sign in here (Phase 3); its admins use the /admin pages below.
+  // Its users' pages are under /t/:tenantId, its admins' under /admin. Everyone signs in at /login.
+  // The two addresses without a page name send the person on (see TenantHome).
   userSignIn: (tenantId: string) => `/t/${tenantId}`,
 
   userForgotPassword: (tenantId: string) => `/t/${tenantId}/forgot-password`,
@@ -34,6 +38,7 @@ export const paths = {
   workspaceSettings: (tenantId: string) => `/t/${tenantId}/admin/settings`,
 
   // Platform Admin
+  /** The one sign-in of everyone. */
   adminSignIn: '/login',
   adminAuthenticator: '/admin/authenticator',
   adminVerify: '/admin/verify',

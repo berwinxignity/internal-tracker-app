@@ -3,10 +3,12 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { CalendarIcon, CloseIcon, DownloadIcon, LockIcon, SearchIcon, ShieldCheckIcon } from './icons'
 import { Select } from './Select'
+import { getTimeZone } from '../dates'
 import { downloadFile } from '../downloadFile'
 import { type AuditCategory, type AuditEvent } from '../hooks/useAuditLog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { adminAuditLog as text } from '../text/adminAuditLog'
+import { tabTitle } from '../text/common'
 
 const ROWS_PER_PAGE = 50
 const DAY = 24 * 60 * 60 * 1000
@@ -39,10 +41,12 @@ const periodOptions: { value: Period; label: string }[] = [
 ]
 
 const formatTime = (time: number) =>
-  new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: getTimeZone() })
 const formatDay = (time: number) =>
-  new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }).replace('Sept', 'Sep')
-const formatFull = (time: number) => `${formatDay(time)}, ${new Date(time).toLocaleTimeString('en-GB')}`
+  new Date(time)
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: getTimeZone() })
+    .replace('Sept', 'Sep')
+const formatFull = (time: number) => `${formatDay(time)}, ${new Date(time).toLocaleTimeString('en-GB', { timeZone: getTimeZone() })}`
 
 function formatWhen(time: number) {
   const yesterday = new Date()
@@ -201,7 +205,7 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
             <b>{rows.length}</b>
             {text.ofRecords(found.length)}
           </div>
-          {rows.length === 0 && <p className="border-b border-divider p-4 text-14 text-muted">{text.noResults}</p>}
+          {rows.length === 0 && <p className="border-b border-divider p-4 text-14 text-muted desktop:hidden">{text.noResults}</p>}
           <EventList rows={rows} isWorkspace={isWorkspace} onSelect={setSelectedSeq} />
           <EventTable rows={rows} isWorkspace={isWorkspace} selectedSeq={selected?.seq} onSelect={setSelectedSeq} />
           <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-13 text-muted">
@@ -236,7 +240,7 @@ function Content({ isWorkspace, children }: { isWorkspace: boolean; children: Re
 
   return (
     <main className="flex min-w-0 flex-1 flex-col gap-[18px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       {children}
     </main>
   )
@@ -315,6 +319,13 @@ function EventTable({ rows, isWorkspace, selectedSeq, onSelect }: EventTableProp
           </tr>
         </thead>
         <tbody>
+          {rows.length === 0 && (
+            <tr>
+              <td colSpan={getColumns(isWorkspace).length} className="border-b border-divider p-4 text-14 text-muted">
+                {text.noResults}
+              </td>
+            </tr>
+          )}
           {rows.map((event) => {
             const cell = `border-b border-divider px-4 py-3 whitespace-nowrap ${
               event.seq === selectedSeq ? 'bg-primary-soft' : 'group-hover:bg-inset'

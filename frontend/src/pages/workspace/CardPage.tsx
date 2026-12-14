@@ -13,10 +13,12 @@ import { useBoards, type Board } from '../../hooks/useBoards'
 import { useCard } from '../../hooks/useCard'
 import { useCardBoard, type Card } from '../../hooks/useKanban'
 import { usePeople, type Member } from '../../hooks/usePeople'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { isEmptyContent, type RichContent } from '../../richContent'
 import { cardPage as text } from '../../text/cardPage'
+import { tabTitle } from '../../text/common'
 
 /** An open card, in a popup over its board. */
 export function CardPage() {
@@ -26,8 +28,10 @@ export function CardPage() {
   const { card } = useCard(boardId, cardId)
   const board = [...boards, ...archived].find((item) => item.id === boardId)
   const movedTo = useCardBoard(cardId)
+  const isLoaded = useIsWorkspaceLoaded()
 
   if (!card && movedTo && movedTo !== boardId) return <Navigate to={paths.workspaceCard(tenantId, movedTo, cardId)} replace />
+  if (!isLoaded && (!board || !card)) return null
   if (!board || !card) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
   return <CardPopup key={card.id} board={board} card={card} />
 }
@@ -49,7 +53,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
 
   return (
     <LargeDialog labelledBy={titleId} onClose={close}>
-      <title>{card.title}</title>
+      <title>{tabTitle(card.title)}</title>
       <div className="flex flex-none items-center gap-2.5 px-4 py-3 max-tablet:border-b max-tablet:border-card-border tablet:px-8 tablet:pt-5 tablet:pb-2">
         <span className="rounded-[6px] bg-page-tint px-2 py-[3px] font-[family-name:ui-monospace,Menlo,monospace] text-13 whitespace-nowrap text-body">
           {card.id}

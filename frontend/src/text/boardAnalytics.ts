@@ -13,6 +13,7 @@ const levels: Record<Health, string> = { onTrack: 'On track', atRisk: 'At risk',
 export const boardAnalytics = {
   crumb: 'Analytics',
   pageTitle: (board: string) => `${board} · Analytics`,
+  noCards: { title: 'No cards yet', intro: 'Health, totals and charts appear once this board has cards.' },
   back: 'Back to board',
   backTitle: 'Back to the board',
   title: 'Board analytics',

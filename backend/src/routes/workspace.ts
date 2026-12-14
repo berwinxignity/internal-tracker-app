@@ -1,0 +1,600 @@
+import { randomUUID } from 'node:crypto'
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type pg from 'pg'
+import { audit, type AUDIT_ACTIONS } from '../audit.js'
+import { currentUser } from '../auth/sessions.js'
+import { poolForTenantRef } from '../db/pools.js'
+
+/**
+ * People, boards, stages and cards of the signed-in person's workspace. Answers use the shapes the front end
+ * already has (Member, BoardRecord, Kanban), so the screens did not need to change.
+ *
+ * The workspace is never in the address: it comes from the sign-in, so one client can never read another's data.
+ * A Workspace Admin (ADMIN) sees and manages every board. A User (MEMBER) sees only the boards they were given.
+ */
+export interface Ctx {
+  pool: pg.Pool
+  userId: string
+  tenantRef: number
+  tenantId: string
+  isAdmin: boolean
+  /** Cards are named from this: "Halcyon Freight" -> HF-146. */
+  prefix: string
+}
+
+export const asText = (value: unknown, max: number) => (typeof value === 'string' ? value.trim().slice(0, max) : '')
+const asIds = (value: unknown): string[] => (Array.isArray(value) ? [...new Set(value.filter(isUuid))] : [])
+export const isUuid = (value: unknown): value is string =>
+  typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
+const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+
+export async function requireTenant(request: FastifyRequest, reply: FastifyReply): Promise<Ctx | null> {
+  const user = await currentUser(request)
+  if (!user?.tenantRef || !user.userId) {
+    reply.code(user ? 403 : 401).send({ error: user ? 'forbidden' : 'not_signed_in' })
+    return null
+  }
+  const pool = await poolForTenantRef(user.tenantRef, true)
+  const tenant = pool && (await pool.query<{ id: string; name: string }>('SELECT id, name FROM tenants')).rows[0]
+  if (!pool || !tenant) {
+    reply.code(401).send({ error: 'not_signed_in' })
+    return null
+  }
+  const prefix = tenant.name.split(/[^\p{L}\p{N}]+/u).slice(0, 2).map((word) => word.charAt(0)).join('').toUpperCase()
+  return { pool, userId: user.userId, tenantRef: user.tenantRef, tenantId: tenant.id, isAdmin: user.role === 'tenant_admin', prefix }
+}
+
+export const forbid = (reply: FastifyReply) => reply.code(403).send({ error: 'forbidden' })
+export const notFound = (reply: FastifyReply) => reply.code(404).send({ error: 'not_found' })
+
+/** A colour number from 1 to 8 that never changes for a person (the front end shows it on their avatar). */
+export const colorOf = (id: string) => (Number.parseInt(id.slice(0, 8), 16) % 8) + 1
+
+interface BoardRow {
+  id: string
+  title: string
+  description: string
+  color: string
+  state: string
+  background: string | null
+  reminder_days: number
+  created: string
+  member_ids: string[]
+  is_starred: boolean
+}
+
+const BOARD_SELECT = `
+  SELECT b.id, b.title, b.description, b.color, b.state, b.background, b.reminder_days,
+         to_char(b.created_at AT TIME ZONE 'UTC', 'YYYY-MM-DD') AS created,
+         coalesce((SELECT array_agg(m.user_id ORDER BY m.created_at) FROM board_memberships m WHERE m.board_id = b.id), '{}') AS member_ids,
+         EXISTS (SELECT 1 FROM board_stars s WHERE s.board_id = b.id AND s.user_id = $1) AS is_starred
+    FROM boards b`
+
+const toBoard = (ctx: Ctx, row: BoardRow) => ({
+  id: row.id,
+  tenantId: String(ctx.tenantRef),
+  name: row.title,
+  description: row.description,
+  memberIds: row.member_ids,
+  created: row.created,
+  color: Number(row.color) || 1,
+  isStarred: row.is_starred,
+  background: row.background,
+  status: row.state,
+  reminderDays: row.reminder_days,
+})
+
+/** The boards this person may open (not deleted). */
+async function visibleBoards(ctx: Ctx, onlyId?: string): Promise<BoardRow[]> {
+  const { rows } = await ctx.pool.query<BoardRow>(
+    `${BOARD_SELECT}
+      WHERE b.state <> 'deleted'
+        AND ($2::uuid IS NULL OR b.id = $2)
+        AND ($3 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = b.id AND m.user_id = $1))
+      ORDER BY b.created_at DESC`,
+    [ctx.userId, onlyId ?? null, ctx.isAdmin],
+  )
+  return rows
+}
+
+export interface CardRow {
+  id: string
+  number: number
+  board_id: string
+  title: string
+  column_id: string
+  priority: string
+  due: string | null
+  /** Moments, not days: the screen works out the day in the chosen time zone. */
+  created: Date
+  closed: Date | null
+  assignee_ids: string[]
+  labels: string[]
+}
+
+const toCard = (ctx: Ctx, row: CardRow) => ({
+  id: `${ctx.prefix}-${row.number}`,
+  title: row.title,
+  stageId: row.column_id,
+  priority: row.priority,
+  labels: row.labels,
+  due: row.due,
+  assigneeIds: row.assignee_ids,
+  created: row.created,
+  closed: row.closed,
+})
+
+export const CARD_SELECT = `
+  SELECT c.id, c.number, c.board_id, c.title, c.column_id, c.priority,
+         to_char(c.due_date, 'YYYY-MM-DD') AS due,
+         c.created_at AS created,
+         c.closed_at AS closed,
+         coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
+         coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels
+    FROM cards c`
+
+/** "HF-146" -> the card with number 146. Only people who can open its board may use it. */
+export async function findCard(ctx: Ctx, displayId: string, reply: FastifyReply): Promise<CardRow | null> {
+  const number = Number(/-(\d{1,9})$/.exec(displayId)?.[1])
+  if (!Number.isInteger(number)) {
+    notFound(reply)
+    return null
+  }
+  const { rows } = await ctx.pool.query<CardRow>(
+    `${CARD_SELECT} WHERE c.number = $1 AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
+    [number, ctx.isAdmin, ctx.userId],
+  )
+  const row = rows[0]
+  if (!row) notFound(reply)
+  return row ?? null
+}
+
+/** Puts the cards of one stage in the given order. */
+async function renumber(client: pg.PoolClient, ids: string[]) {
+  if (ids.length === 0) return
+  await client.query(
+    `UPDATE cards SET position = v.p
+       FROM (SELECT unnest($1::uuid[]) AS id, generate_subscripts($1::uuid[], 1) AS p) v
+      WHERE cards.id = v.id`,
+    [ids],
+  )
+}
+
+const stageCards = async (client: pg.PoolClient, columnId: string, exceptId?: string) =>
+  (
+    await client.query<{ id: string }>('SELECT id FROM cards WHERE column_id = $1 AND ($2::uuid IS NULL OR id <> $2) ORDER BY position, number', [
+      columnId,
+      exceptId ?? null,
+    ])
+  ).rows.map((row) => row.id)
+
+export async function inTransaction<T>(pool: pg.Pool, work: (client: pg.PoolClient) => Promise<T>): Promise<T> {
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    const result = await work(client)
+    await client.query('COMMIT')
+    return result
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
+
+/** Only active people of this workspace can be assigned or given a board. */
+async function activeUserIds(ctx: Ctx, ids: string[], role?: 'MEMBER'): Promise<string[]> {
+  if (ids.length === 0) return []
+  const { rows } = await ctx.pool.query<{ user_id: string }>(
+    `SELECT user_id FROM tenant_memberships WHERE user_id = ANY($1::uuid[]) AND status = 'active' AND ($2::text IS NULL OR tenant_role = $2)`,
+    [ids, role ?? null],
+  )
+  return rows.map((row) => row.user_id)
+}
+
+/** A card can only be given to people who can open its board: Workspace Admins and those with access. */
+async function assignableIds(ctx: Ctx, boardId: string, ids: string[]): Promise<string[]> {
+  if (ids.length === 0) return []
+  const { rows } = await ctx.pool.query<{ user_id: string }>(
+    `SELECT m.user_id FROM tenant_memberships m
+      WHERE m.user_id = ANY($1::uuid[]) AND m.status = 'active'
+        AND (m.tenant_role = 'ADMIN' OR EXISTS (SELECT 1 FROM board_memberships b WHERE b.board_id = $2 AND b.user_id = m.user_id))`,
+    [ids, boardId],
+  )
+  return rows.map((row) => row.user_id)
+}
+
+/** Replaces who is assigned to a card. */
+async function setAssignees(client: pg.PoolClient, ctx: Ctx, cardId: string, userIds: string[]) {
+  await client.query('DELETE FROM card_assignees WHERE card_id = $1', [cardId])
+  for (const userId of userIds) {
+    await client.query('INSERT INTO card_assignees (tenant_id, card_id, user_id) VALUES ($1, $2, $3)', [ctx.tenantId, cardId, userId])
+  }
+}
+
+/** Replaces the labels of a card. A label is a "tag"; new ones are created as they are used. */
+async function setLabels(client: pg.PoolClient, ctx: Ctx, cardId: string, labels: string[]) {
+  await client.query('DELETE FROM card_tags WHERE card_id = $1', [cardId])
+  for (const title of labels) {
+    const tag = await client.query<{ id: string }>(
+      `INSERT INTO tags (tenant_id, title) VALUES ($1, $2)
+       ON CONFLICT (tenant_id, title) DO UPDATE SET title = EXCLUDED.title RETURNING id`,
+      [ctx.tenantId, title],
+    )
+    await client.query('INSERT INTO card_tags (tenant_id, card_id, tag_id) VALUES ($1, $2, $3)', [ctx.tenantId, cardId, tag.rows[0]!.id])
+  }
+}
+
+async function stageOf(ctx: Ctx, boardId: string, stageId: unknown): Promise<{ id: string; kind: string } | null> {
+  if (!isUuid(stageId)) return null
+  const { rows } = await ctx.pool.query<{ id: string; kind: string }>('SELECT id, kind FROM board_columns WHERE id = $1 AND board_id = $2', [stageId, boardId])
+  return rows[0] ?? null
+}
+
+/** Writes one line of the Activity Log for the signed-in person. */
+const log = (ctx: Ctx, request: FastifyRequest, action: keyof typeof AUDIT_ACTIONS, target: string, change: string) =>
+  audit(ctx.pool, request, { userId: ctx.userId, tenantId: ctx.tenantId, action, target, change })
+
+const cardName = (ctx: Ctx, card: { number: number; title: string }) => `${ctx.prefix}-${card.number} · ${card.title}`
+
+const stageName = async (ctx: Ctx, stageId: string) =>
+  (await ctx.pool.query<{ name: string }>('SELECT name FROM board_columns WHERE id = $1', [stageId])).rows[0]?.name ?? ''
+
+export async function workspaceRoutes(app: FastifyInstance) {
+  // ---------------------------------------------------------------- people
+  app.get('/api/workspace/people', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const { rows } = await ctx.pool.query<{ id: string; name: string; email: string; tenant_role: string; status: string; joined: Date; photo: string | null }>(
+      `SELECT u.id, u.name, u.email, m.tenant_role, m.status, u.photo,
+              m.joined_at AS joined
+         FROM users u JOIN tenant_memberships m ON m.user_id = u.id
+        ORDER BY m.joined_at`,
+    )
+    return rows.map((row) => ({
+      id: row.id,
+      tenantId: String(ctx.tenantRef),
+      name: row.name,
+      email: row.email,
+      role: row.tenant_role === 'ADMIN' ? 'Workspace Admin' : 'User',
+      status: row.status === 'active' ? 'Active' : 'Inactive',
+      color: colorOf(row.id),
+      joined: row.joined,
+      photo: row.photo,
+    }))
+  })
+
+  // ---------------------------------------------------------------- boards
+  app.get('/api/workspace/boards', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    return (await visibleBoards(ctx)).map((row) => toBoard(ctx, row))
+  })
+
+  app.post('/api/workspace/boards', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    if (!ctx.isAdmin) return forbid(reply)
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const name = asText(body.name, 100)
+    if (name.length < 2) return reply.code(400).send({ error: 'invalid_request' })
+    const memberIds = await activeUserIds(ctx, asIds(body.memberIds), 'MEMBER')
+
+    const boardId = randomUUID()
+    await inTransaction(ctx.pool, async (client) => {
+      // Colours 1 to 6 are given to new boards in turn.
+      const count = (await client.query<{ n: number }>("SELECT count(*)::int AS n FROM boards WHERE state <> 'deleted'")).rows[0]!.n
+      await client.query(
+        `INSERT INTO boards (id, tenant_id, title, color, description, created_by) VALUES ($1, $2, $3, $4, $5, $6)`,
+        [boardId, ctx.tenantId, name, String((count % 6) + 1), asText(body.description, 500), ctx.userId],
+      )
+      // Every new board starts with these stages; the last one is the Done stage.
+      const stages: [string, string][] = [['To Do', 'normal'], ['In Progress', 'normal'], ['Done', 'done']]
+      for (const [position, [stage, kind]] of stages.entries()) {
+        await client.query('INSERT INTO board_columns (tenant_id, board_id, name, position, kind) VALUES ($1, $2, $3, $4, $5)', [ctx.tenantId, boardId, stage, position, kind])
+      }
+      for (const userId of memberIds) {
+        await client.query(
+          `INSERT INTO board_memberships (tenant_id, board_id, user_id, board_role, granted_by) VALUES ($1, $2, $3, 'CONTRIBUTOR', $4)`,
+          [ctx.tenantId, boardId, userId, ctx.userId],
+        )
+      }
+    })
+    await log(ctx, request, 'board.created', name, 'Board created')
+    const row = (await visibleBoards(ctx, boardId))[0]
+    return row ? toBoard(ctx, row) : reply.code(500).send({ error: 'server_error' })
+  })
+
+  app.patch('/api/workspace/boards/:id', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const { id } = request.params as { id: string }
+    if (!isUuid(id)) return notFound(reply)
+    const existing = (await visibleBoards(ctx, id))[0]
+    if (!existing) return notFound(reply)
+    const body = (request.body ?? {}) as Record<string, unknown>
+
+    // Starring is personal; everything else changes the board for everyone and is for Workspace Admins.
+    const onlyStar = Object.keys(body).every((key) => key === 'isStarred')
+    if (!ctx.isAdmin && !onlyStar) return forbid(reply)
+
+    await inTransaction(ctx.pool, async (client) => {
+      if (typeof body.isStarred === 'boolean') {
+        if (body.isStarred) await client.query('INSERT INTO board_stars (board_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, ctx.userId])
+        else await client.query('DELETE FROM board_stars WHERE board_id = $1 AND user_id = $2', [id, ctx.userId])
+      }
+      const sets: string[] = []
+      const values: unknown[] = []
+      const set = (column: string, value: unknown) => {
+        values.push(value)
+        sets.push(`${column} = $${values.length}`)
+      }
+      if (typeof body.name === 'string' && asText(body.name, 100).length >= 2) set('title', asText(body.name, 100))
+      if (typeof body.description === 'string') set('description', asText(body.description, 500))
+      if (body.background === null || (typeof body.background === 'string' && /^[sg][1-6]$/.test(body.background))) set('background', body.background)
+      if (body.status === 'active' || body.status === 'archived' || body.status === 'deleted') set('state', body.status)
+      if (typeof body.reminderDays === 'number' && [0, 3, 6, 10, 14].includes(body.reminderDays)) set('reminder_days', body.reminderDays)
+      if (sets.length) {
+        values.push(id)
+        await client.query(`UPDATE boards SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
+      }
+
+      if (Array.isArray(body.memberIds)) {
+        const wanted = new Set(await activeUserIds(ctx, asIds(body.memberIds), 'MEMBER'))
+        const had = new Set(existing.member_ids)
+        for (const userId of had) {
+          if (wanted.has(userId)) continue
+          await client.query('DELETE FROM board_memberships WHERE board_id = $1 AND user_id = $2', [id, userId])
+          await client.query('DELETE FROM board_stars WHERE board_id = $1 AND user_id = $2', [id, userId])
+          // People who lose access are also taken off the board's cards.
+          await client.query(
+            'DELETE FROM card_assignees WHERE user_id = $2 AND card_id IN (SELECT id FROM cards WHERE board_id = $1)',
+            [id, userId],
+          )
+        }
+        for (const userId of wanted) {
+          if (had.has(userId)) continue
+          await client.query(
+            `INSERT INTO board_memberships (tenant_id, board_id, user_id, board_role, granted_by) VALUES ($1, $2, $3, 'CONTRIBUTOR', $4)`,
+            [ctx.tenantId, id, userId, ctx.userId],
+          )
+        }
+      }
+    })
+    if (!onlyStar) {
+      if (body.status === 'archived') await log(ctx, request, 'board.archived', existing.title, 'Board archived')
+      else if (body.status === 'deleted') await log(ctx, request, 'board.deleted', existing.title, 'Board deleted')
+      else if (body.status === 'active') await log(ctx, request, 'board.restored', existing.title, 'Board restored')
+      else if (Array.isArray(body.memberIds)) await log(ctx, request, 'board_access.changed', existing.title, 'People with access changed')
+      else {
+        const changed = Object.keys(body).filter((key) => ['name', 'description', 'background', 'reminderDays'].includes(key))
+        if (changed.length) await log(ctx, request, 'board.updated', existing.title, `Changed: ${changed.join(', ')}`)
+      }
+    }
+    const row = (await visibleBoards(ctx, id))[0]
+    return row ? toBoard(ctx, row) : { ok: true } // a deleted board is no longer visible
+  })
+
+  // ---------------------------------------------------------------- stages and cards of every board
+  app.get('/api/workspace/kanban', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const boards = await visibleBoards(ctx)
+    const boardIds = boards.map((board) => board.id)
+    const stages = await ctx.pool.query<{ id: string; board_id: string; name: string; kind: string }>(
+      'SELECT id, board_id, name, kind FROM board_columns WHERE board_id = ANY($1::uuid[]) ORDER BY position',
+      [boardIds],
+    )
+    const cards = await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.board_id = ANY($1::uuid[]) ORDER BY c.position, c.number`, [boardIds])
+    return Object.fromEntries(
+      boardIds.map((boardId) => [
+        boardId,
+        {
+          stages: stages.rows.filter((row) => row.board_id === boardId).map((row) => ({ id: row.id, name: row.name, isDone: row.kind === 'done' })),
+          cards: cards.rows.filter((row) => row.board_id === boardId).map((row) => toCard(ctx, row)),
+        },
+      ]),
+    )
+  })
+
+  async function boardForWrite(ctx: Ctx, request: FastifyRequest, reply: FastifyReply, adminOnly: boolean) {
+    const { id } = request.params as { id: string }
+    const board = isUuid(id) ? (await visibleBoards(ctx, id))[0] : undefined
+    if (!board) return void notFound(reply)
+    if (adminOnly && !ctx.isAdmin) return void forbid(reply)
+    return board
+  }
+
+  app.post('/api/workspace/boards/:id/stages', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const board = await boardForWrite(ctx, request, reply, true)
+    if (!board) return
+    const name = asText((request.body as Record<string, unknown> | undefined)?.name, 60)
+    if (!name) return reply.code(400).send({ error: 'invalid_request' })
+    const { rows } = await ctx.pool.query<{ id: string }>(
+      `INSERT INTO board_columns (tenant_id, board_id, name, position)
+       VALUES ($1, $2, $3, coalesce((SELECT max(position) + 1 FROM board_columns WHERE board_id = $2), 0)) RETURNING id`,
+      [ctx.tenantId, board.id, name],
+    )
+    await log(ctx, request, 'stage.created', board.title, `Added ${name}`)
+    return { id: rows[0]!.id, name, isDone: false }
+  })
+
+  app.post('/api/workspace/boards/:id/stages/:stageId/move', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const board = await boardForWrite(ctx, request, reply, true)
+    if (!board) return
+    const { stageId } = request.params as { stageId: string }
+    const direction = (request.body as Record<string, unknown> | undefined)?.direction
+    if (!isUuid(stageId) || (direction !== -1 && direction !== 1)) return reply.code(400).send({ error: 'invalid_request' })
+    await inTransaction(ctx.pool, async (client) => {
+      const ids = (await client.query<{ id: string }>('SELECT id FROM board_columns WHERE board_id = $1 ORDER BY position', [board.id])).rows.map((row) => row.id)
+      const from = ids.indexOf(stageId)
+      const to = from + direction
+      if (from < 0 || to < 0 || to >= ids.length) return
+      ids.splice(to, 0, ...ids.splice(from, 1))
+      await client.query(
+        `UPDATE board_columns SET position = v.p FROM (SELECT unnest($1::uuid[]) AS id, generate_subscripts($1::uuid[], 1) AS p) v WHERE board_columns.id = v.id`,
+        [ids],
+      )
+    })
+    return { ok: true }
+  })
+
+  /** Moves the cards of the stage to another one, then deletes it. */
+  app.post('/api/workspace/boards/:id/stages/:stageId/delete', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const board = await boardForWrite(ctx, request, reply, true)
+    if (!board) return
+    const { stageId } = request.params as { stageId: string }
+    const target = await stageOf(ctx, board.id, (request.body as Record<string, unknown> | undefined)?.targetId)
+    const stage = await stageOf(ctx, board.id, stageId)
+    if (!target || !stage || target.id === stage.id || stage.kind === 'done') return reply.code(400).send({ error: 'invalid_request' })
+    const removed = await stageName(ctx, stage.id)
+    await inTransaction(ctx.pool, async (client) => {
+      const existing = await stageCards(client, target.id)
+      const moving = await stageCards(client, stage.id)
+      // Cards moved into the Done stage are closed today; out of it, opened again.
+      await client.query(
+        `UPDATE cards SET column_id = $1, updated_at = now(), closed_at = CASE WHEN $2 THEN coalesce(closed_at, now()) ELSE NULL END WHERE column_id = $3`,
+        [target.id, target.kind === 'done', stage.id],
+      )
+      await renumber(client, [...existing, ...moving])
+      await client.query('DELETE FROM board_columns WHERE id = $1', [stage.id])
+    })
+    await log(ctx, request, 'stage.deleted', board.title, `Deleted ${removed}`)
+    return { ok: true }
+  })
+
+  app.post('/api/workspace/boards/:id/cards', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const board = await boardForWrite(ctx, request, reply, false)
+    if (!board) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const title = asText(body.title, 200)
+    const stage = await stageOf(ctx, board.id, body.stageId)
+    if (!title || !stage) return reply.code(400).send({ error: 'invalid_request' })
+    const assignees = await assignableIds(ctx, board.id, asIds(body.assigneeIds))
+
+    const cardId = await inTransaction(ctx.pool, async (client) => {
+      // Numbers are never used twice: each card takes the next one of the workspace.
+      const number = (
+        await client.query<{ number: number }>('UPDATE tenants SET next_card_number = next_card_number + 1 RETURNING next_card_number - 1 AS number')
+      ).rows[0]!.number
+      const id = randomUUID()
+      await client.query(
+        `INSERT INTO cards (id, tenant_id, board_id, column_id, number, position, title, created_by, closed_at)
+         VALUES ($1, $2, $3, $4, $5, coalesce((SELECT max(position) + 1 FROM cards WHERE column_id = $4), 0), $6, $7,
+                 CASE WHEN $8 THEN now() ELSE NULL END)`,
+        [id, ctx.tenantId, board.id, stage.id, number, title, ctx.userId, stage.kind === 'done'],
+      )
+      await setAssignees(client, ctx, id, assignees)
+      const who = (await client.query<{ name: string }>('SELECT name FROM users WHERE id = $1', [ctx.userId])).rows[0]?.name ?? ''
+      await client.query(
+        `INSERT INTO activity (tenant_id, card_id, board_id, actor_id, kind, detail) VALUES ($1, $2, $3, $4, 'entry', $5)`,
+        [ctx.tenantId, id, board.id, ctx.userId, JSON.stringify({ who, action: 'created the card' })],
+      )
+      return id
+    })
+    const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [cardId])).rows[0]!
+    await log(ctx, request, 'card.created', cardName(ctx, row), `Added to ${await stageName(ctx, stage.id)}`)
+    return toCard(ctx, row)
+  })
+
+  app.patch('/api/workspace/cards/:cardId', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
+    if (!card) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+
+    await inTransaction(ctx.pool, async (client) => {
+      const sets: string[] = ['updated_at = now()']
+      const values: unknown[] = []
+      const set = (column: string, value: unknown) => {
+        values.push(value)
+        sets.push(`${column} = $${values.length}`)
+      }
+      if (typeof body.title === 'string' && asText(body.title, 200)) set('title', asText(body.title, 200))
+      if (body.priority === 'Low' || body.priority === 'Medium' || body.priority === 'High') set('priority', body.priority)
+      if (body.due === null || isDay(body.due)) set('due_date', body.due)
+      values.push(card.id)
+      await client.query(`UPDATE cards SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
+
+      if (Array.isArray(body.assigneeIds)) await setAssignees(client, ctx, card.id, await assignableIds(ctx, card.board_id, asIds(body.assigneeIds)))
+      if (Array.isArray(body.labels)) {
+        const labels = [...new Set(body.labels.map((label) => asText(label, 40)).filter(Boolean))]
+        await setLabels(client, ctx, card.id, labels)
+      }
+    })
+    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels'].includes(key))
+    const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [card.id])).rows[0]!
+    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees')}`)
+    return toCard(ctx, row)
+  })
+
+  /** Moves a card to a stage of its board. beforeId: the card it goes above (null = the end of the stage). */
+  app.post('/api/workspace/cards/:cardId/move', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
+    if (!card) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const stage = await stageOf(ctx, card.board_id, body.stageId)
+    if (!stage) return reply.code(400).send({ error: 'invalid_request' })
+    const beforeNumber = typeof body.beforeId === 'string' ? Number(/-(\d{1,9})$/.exec(body.beforeId)?.[1]) : NaN
+
+    await inTransaction(ctx.pool, async (client) => {
+      const before = Number.isInteger(beforeNumber)
+        ? (await client.query<{ id: string }>('SELECT id FROM cards WHERE number = $1 AND column_id = $2', [beforeNumber, stage.id])).rows[0]?.id
+        : undefined
+      const others = await stageCards(client, stage.id, card.id)
+      const index = before ? others.indexOf(before) : -1
+      others.splice(index < 0 ? others.length : index, 0, card.id)
+      await client.query(
+        `UPDATE cards SET column_id = $1, updated_at = now(), closed_at = CASE WHEN $2 THEN coalesce(closed_at, now()) ELSE NULL END WHERE id = $3`,
+        [stage.id, stage.kind === 'done', card.id],
+      )
+      await renumber(client, others)
+      if (card.column_id !== stage.id) await renumber(client, await stageCards(client, card.column_id))
+    })
+    if (card.column_id !== stage.id) {
+      await log(ctx, request, 'card.moved', cardName(ctx, card), `${await stageName(ctx, card.column_id)} → ${await stageName(ctx, stage.id)}`)
+    }
+    return { ok: true }
+  })
+
+  /** Moves a card to a stage of another board (Workspace Admins). People without access there are taken off the card. */
+  app.post('/api/workspace/cards/:cardId/move-board', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    if (!ctx.isAdmin) return forbid(reply)
+    const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
+    if (!card) return
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const target = isUuid(body.boardId) ? (await visibleBoards(ctx, body.boardId))[0] : undefined
+    const stage = target && (await stageOf(ctx, target.id, body.stageId))
+    if (!target || !stage || target.id === card.board_id) return reply.code(400).send({ error: 'invalid_request' })
+
+    await inTransaction(ctx.pool, async (client) => {
+      const admins = (await client.query<{ user_id: string }>("SELECT user_id FROM tenant_memberships WHERE tenant_role = 'ADMIN'")).rows.map((row) => row.user_id)
+      const allowed = new Set([...admins, ...target.member_ids])
+      await client.query('DELETE FROM card_assignees WHERE card_id = $1 AND NOT (user_id = ANY($2::uuid[]))', [card.id, [...allowed]])
+      await client.query(
+        `UPDATE cards SET board_id = $1, column_id = $2, updated_at = now(),
+                position = coalesce((SELECT max(position) + 1 FROM cards WHERE column_id = $2), 0),
+                closed_at = CASE WHEN $3 THEN coalesce(closed_at, now()) ELSE NULL END
+          WHERE id = $4`,
+        [target.id, stage.id, stage.kind === 'done', card.id],
+      )
+      await renumber(client, await stageCards(client, card.column_id))
+    })
+    await log(ctx, request, 'card.moved_board', cardName(ctx, card), `Moved to ${target.title} · ${await stageName(ctx, stage.id)}`)
+    return { ok: true }
+  })
+}

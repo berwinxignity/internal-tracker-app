@@ -79,7 +79,7 @@ export function useBoards() {
     recent: boards.filter((board) => !board.isStarred).slice(0, MAX_RECENT),
     backgrounds: data.boardBackgrounds,
     reminderOptions: data.reminderOptions,
-    createBoard: (values: data.NewBoard) => data.createBoard(tenantId, values),
+    createBoard: (values: data.NewBoard) => data.createBoard(values),
     updateBoard(id: string, changes: Parameters<typeof data.updateBoard>[2]) {
       const before = all.find((board) => board.tenantId === tenantId && board.id === id)
       // People who lose access are also taken off the board's cards.

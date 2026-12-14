@@ -10,18 +10,27 @@
     "dev": "tsx watch --env-file-if-exists=.env src/server.ts",
     "start": "tsx --env-file-if-exists=.env src/server.ts",
     "build": "tsc --noEmit",
+    "test": "node --test",
     "db:setup": "tsx --env-file-if-exists=.env src/scripts/setup.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
-    "tenant:create": "tsx --env-file-if-exists=.env src/scripts/createTenant.ts"
+    "tenant:create": "tsx --env-file-if-exists=.env src/scripts/createTenant.ts",
+    "admin:create": "tsx --env-file-if-exists=.env src/scripts/createAdmin.ts",
+    "user:create": "tsx --env-file-if-exists=.env src/scripts/createUser.ts",
+    "user:password": "tsx --env-file-if-exists=.env src/scripts/setPassword.ts"
   },
   "dependencies": {
+    "@fastify/cookie": "^11.1.5",
     "@fastify/cors": "^11.4.3",
     "fastify": "^5.12.9",
-    "pg": "^8.23.1"
+    "nodemailer": "^10.6.6",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
+    "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
     "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }

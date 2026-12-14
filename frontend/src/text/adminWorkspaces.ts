@@ -47,6 +47,7 @@ export const adminWorkspaces = {
       clientName: 'Enter a client name of 2 to 100 characters.',
       phone: 'Enter a valid phone number, for example +1 555 010 1234.',
       domain: 'Enter a domain like example.com.',
+      server: 'The workspace could not be created. Try again in a moment.',
       duplicate: {
         clientName: 'A client with this name already exists.',
         domain: 'This domain already belongs to another client.',
@@ -60,6 +61,8 @@ export const adminWorkspaces = {
     pending: 'Pending',
     sent: (email: string) =>
       `. An invitation is on its way to ${email} — you’ll be notified when it’s accepted or if delivery fails.`,
+    notSent: (email: string) =>
+      `. The invitation email to ${email} was not sent: the email settings are missing or wrong. The link is in the backend console.`,
     back: 'Back to workspaces',
     view: 'View workspace',
   },

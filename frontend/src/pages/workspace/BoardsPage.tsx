@@ -15,6 +15,7 @@ import { paths } from '../../paths'
 import { boardPage } from '../../text/boardPage'
 import { boards as text } from '../../text/boards'
 import { boardMenu } from '../../text/workspaceLayout'
+import { tabTitle } from '../../text/common'
 
 const BOARDS_PER_PAGE = 12
 const PAGE_BUTTONS = 5
@@ -51,7 +52,7 @@ export function BoardsPage() {
 
   return (
     <main className="flex flex-col gap-5 px-4 pt-[18px] pb-7 tablet:gap-[22px] tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <PageHeading
         title={text.title}
         intro={text.intro(boards.length, session?.workspaceName ?? '')}

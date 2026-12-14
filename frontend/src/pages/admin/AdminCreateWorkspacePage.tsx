@@ -3,14 +3,16 @@ import { Link, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { ButtonLink } from '../../components/ButtonLink'
 import { Dialog } from '../../components/Dialog'
+import { ErrorMessage } from '../../components/ErrorMessage'
 import { CheckIcon, CloseIcon, InfoIcon } from '../../components/icons'
 import { TextField } from '../../components/TextField'
 import { focusOnMount } from '../../focusOnMount'
 import { usePending } from '../../hooks/usePending'
-import { useWorkspaces, type NewWorkspace, type Workspace } from '../../hooks/useWorkspaces'
+import { DuplicateError, useWorkspaces, type NewWorkspace, type Workspace } from '../../hooks/useWorkspaces'
 import { paths } from '../../paths'
 import { adminWorkspaces } from '../../text/adminWorkspaces'
 import { isClientNameValid, validateWorkspace } from '../../workspaceForm'
+import { tabTitle } from '../../text/common'
 
 const text = adminWorkspaces.form
 const doneText = adminWorkspaces.done
@@ -23,7 +25,7 @@ export function AdminCreateWorkspacePage() {
 
   return (
     <Dialog labelledBy={titleId} onClose={() => navigate(paths.adminWorkspaces)}>
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       {created ? (
         <WorkspaceCreated titleId={titleId} workspace={created} />
       ) : (
@@ -43,6 +45,7 @@ function CreateForm({ titleId, onCreated }: { titleId: string; onCreated: (works
   const { isPending, run } = usePending()
   const [values, setValues] = useState(emptyForm)
   const [errors, setErrors] = useState<Errors>({})
+  const [formError, setFormError] = useState<string>()
   const formRef = useRef<HTMLFormElement>(null)
   const isNameFree = isClientNameValid(values.clientName) && !findDuplicates(values).includes('clientName')
 
@@ -70,7 +73,18 @@ function CreateForm({ titleId, onCreated }: { titleId: string; onCreated: (works
     const firstWrong = (['clientName', 'domain', 'email', 'phone'] as const).find((field) => found[field])
     if (firstWrong) return focusField(firstWrong)
 
-    onCreated(await run(() => createWorkspace(cleaned)))
+    setFormError(undefined)
+    try {
+      onCreated(await run(() => createWorkspace(cleaned)))
+    } catch (error) {
+      // Someone else took the name, domain or email a moment ago.
+      if (error instanceof DuplicateError && error.fields.length) {
+        const taken: Errors = Object.fromEntries(error.fields.map((field) => [field, text.errors.duplicate[field]]))
+        setErrors(taken)
+        return focusField(error.fields[0] ?? 'clientName')
+      }
+      setFormError(text.errors.server)
+    }
   }
 
   const fieldProps = (name: Field) => ({
@@ -136,6 +150,7 @@ function CreateForm({ titleId, onCreated }: { titleId: string; onCreated: (works
           <TextField {...fieldProps('email')} label={text.email} type="email" aria-required="true" />
           <TextField {...fieldProps('phone')} label={<Optional>{text.phone}</Optional>} type="tel" />
         </div>
+        {formError && <ErrorMessage>{formError}</ErrorMessage>}
         <div className="flex gap-3 rounded-box bg-primary-soft px-4 py-3.5 text-13 leading-normal text-info-text">
           <span className="mt-px">
             <InfoIcon size={18} />
@@ -182,7 +197,7 @@ function WorkspaceCreated({ titleId, workspace }: { titleId: string; workspace: 
         <b>{workspace.clientName}</b>
         {doneText.isNow}
         <b>{doneText.pending}</b>
-        {doneText.sent(workspace.email)}
+        {workspace.invitation === 'Failed' ? doneText.notSent(workspace.email) : doneText.sent(workspace.email)}
       </p>
       <div className="mt-2 flex w-full flex-col-reverse justify-center gap-2.5 tablet:flex-row">
         <ButtonLink to={paths.adminWorkspaces} variant="secondary" size="lg">

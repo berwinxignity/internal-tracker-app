@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState, type SubmitEvent } from 'react'
-import { flushSync } from 'react-dom'
-import { Navigate, Outlet, useParams } from 'react-router'
+import { Outlet, useParams } from 'react-router'
+import { AddCardButton } from '../../components/AddCardButton'
+import { AddCardsDialog } from '../../components/AddCardsDialog'
 import { Button } from '../../components/Button'
-import { ExitFullScreenIcon, FullScreenIcon, KeyboardIcon, SearchIcon } from '../../components/icons'
+import { AddSeveralIcon, ExitFullScreenIcon, FullScreenIcon, KeyboardIcon, SearchIcon } from '../../components/icons'
 import { KanbanCard } from '../../components/KanbanCard'
 import { KanbanStage } from '../../components/KanbanStage'
 import { Key } from '../../components/Key'
@@ -13,11 +14,13 @@ import { useCollapsedStages } from '../../hooks/useCollapsedStages'
 import { useKanban, type Card, type Stage } from '../../hooks/useKanban'
 import { usePeople } from '../../hooks/usePeople'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout'
-import { paths } from '../../paths'
 import { boardPage as text } from '../../text/boardPage'
 import { shortcuts } from '../../text/shortcuts'
+import { WorkspaceNotFoundPage } from './WorkspaceNotFoundPage'
+import { tabTitle } from '../../text/common'
 
 const MAX_STAGES = 15
 const chip = 'inline-flex h-8 flex-none items-center rounded-full border px-3 text-13 font-medium pointer-coarse:h-9'
@@ -28,13 +31,40 @@ const toolButton =
 type Filter = keyof typeof text.filters
 
 export function BoardPage() {
-  const { tenantId } = useTenant()
   const { boardId } = useParams()
   const { boards, archived } = useBoards()
   const board = [...boards, ...archived].find((item) => item.id === boardId)
+  const isLoaded = useIsWorkspaceLoaded()
 
-  if (!board) return <Navigate to={paths.workspaceBoards(tenantId)} replace />
+  if (!board) return isLoaded ? <WorkspaceNotFoundPage what="board" /> : null
   return <BoardView key={board.id} board={board} />
+}
+
+interface AddSeveralButtonProps {
+  boardId: string
+  /** The stage chosen at first; the popup lets another one be picked. */
+  stage: Stage
+  onMessage: (message: string) => void
+}
+
+function AddSeveralButton({ boardId, stage, onMessage }: AddSeveralButtonProps) {
+  const [isAdding, setIsAdding] = useState(false)
+
+  return (
+    <>
+      <Button
+        variant="secondary"
+        size="bar"
+        data-tooltip={text.addSeveralTooltip}
+        onClick={() => setIsAdding(true)}
+        className="flex-none gap-2 rounded-full"
+      >
+        <AddSeveralIcon size={16} />
+        {text.addSeveral}
+      </Button>
+      {isAdding && <AddCardsDialog boardId={boardId} stage={stage} onMessage={onMessage} onClose={() => setIsAdding(false)} />}
+    </>
+  )
 }
 
 function BoardView({ board }: { board: Board }) {
@@ -69,25 +99,11 @@ function BoardView({ board }: { board: Board }) {
     setFilters(filters.includes(filter) ? filters.filter((item) => item !== filter) : [...filters, filter])
   }
 
-  /** Opens the box for a new card in the first stage. */
-  function startCard() {
-    const first = stages[0]
-    if (isReadOnly || !first) return
-    // The box must be on the page before it can be opened.
-    if (isCollapsed(first.id)) flushSync(() => toggleCollapsed(first.id))
-    const stage = scrollerRef.current?.querySelector(`[data-stage-id="${first.id}"]`)
-    stage?.scrollIntoView({ inline: 'nearest', block: 'nearest' })
-    const button = stage?.querySelector<HTMLElement>('[data-add-card]')
-    if (button) button.click()
-    else stage?.querySelector('textarea')?.focus()
-  }
-
   useShortcuts({
     'shift+z': toggleFullScreen,
     escape: () => {
       if (isFullScreen) toggleFullScreen()
     },
-    c: startCard,
     m: () => toggleFilter('mine'),
   })
 
@@ -139,10 +155,16 @@ function BoardView({ board }: { board: Board }) {
       className="flex min-h-0 min-w-0 flex-1 flex-col"
       style={{ background: board.background ? `var(--color-board-bg-${board.background})` : undefined }}
     >
-      <title>{board.name}</title>
+      <title>{tabTitle(board.name)}</title>
       <div className="flex flex-wrap items-center gap-2.5 px-4 pt-2.5 pb-2 tablet:px-6 tablet:pt-3 tablet:pb-2.5 desktop:px-7 desktop:pt-4 desktop:pb-3">
         {isFullScreen && (
           <h1 className="mr-2 truncate text-18 font-bold max-tablet:-order-3 max-tablet:w-full">{board.name}</h1>
+        )}
+        {!isReadOnly && (
+          <div className="flex gap-2 max-tablet:-order-3 max-tablet:w-full">
+            <AddCardButton boardId={board.id} />
+            {stages[0] && <AddSeveralButton boardId={board.id} stage={stages[0]} onMessage={showMessage} />}
+          </div>
         )}
         <label className="flex h-[38px] min-w-0 flex-[1_1_calc(100%-50px)] items-center max-tablet:-order-2 gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:max-w-[360px] tablet:flex-[1_1_220px]">
           <SearchIcon size={16} />
@@ -252,8 +274,8 @@ function BoardView({ board }: { board: Board }) {
       <div
         ref={scrollerRef}
         onScroll={(event) => updateShownStage(event.currentTarget)}
-        className={`relative flex flex-1 gap-4 overflow-x-auto max-tablet:items-stretch ${
-          isFullScreen ? 'min-h-0 items-stretch motion-safe:animate-full-screen' : 'items-start'
+        className={`relative flex flex-1 items-stretch gap-4 overflow-x-auto ${
+          isFullScreen ? 'min-h-0 motion-safe:animate-full-screen' : ''
         } max-tablet:[scrollbar-width:none] px-4 pt-1 pb-5 tablet:px-6 tablet:pb-7 desktop:px-7 max-tablet:snap-x max-tablet:snap-mandatory max-tablet:scroll-px-4 max-tablet:gap-3`}
       >
         {stages.map((stage) => (
@@ -314,7 +336,7 @@ function AddStage({ boardId }: { boardId: string }) {
       <button
         type="button"
         onClick={() => setIsOpen(true)}
-        className="h-[52px] w-[240px] flex-none snap-start self-start rounded-icon border-2 border-dashed border-input-border text-14 font-semibold text-body hover:text-text"
+        className="h-[52px] w-[240px] flex-none snap-start self-start tablet:min-w-[112px] tablet:flex-[0_1_240px] rounded-icon border-2 border-dashed border-input-border text-14 font-semibold text-body hover:text-text"
       >
         {text.stage.add}
       </button>

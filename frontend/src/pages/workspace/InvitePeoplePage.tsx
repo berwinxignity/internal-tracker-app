@@ -1,5 +1,5 @@
 import { useId, useRef, useState, type SubmitEvent } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { Button } from '../../components/Button'
 import { Dialog } from '../../components/Dialog'
 import { WarningIcon } from '../../components/icons'
@@ -33,7 +33,10 @@ export function InvitePeoplePage() {
   const cleanEmail = email.trim().toLowerCase()
   const domain = workspace?.domain.toLowerCase()
   const isOutside = Boolean(domain) && !validateEmail(cleanEmail) && !cleanEmail.endsWith(`@${domain}`)
-  const close = () => navigate(paths.workspaceInvitations(tenantId))
+  const invitations = paths.workspaceInvitations(tenantId)
+  /** The tab the popup was opened from. */
+  const from = (useLocation().state as { from?: string } | null)?.from
+  const close = () => navigate(from ?? invitations)
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -43,7 +46,7 @@ export function InvitePeoplePage() {
     // A Workspace Admin sees every board anyway.
     invite({ email: cleanEmail, name: name.trim(), role, boardIds: role === 'User' ? boardIds : [] })
     showMessage(text.sent(cleanEmail))
-    close()
+    navigate(invitations) // to see the new invitation
   }
 
   return (

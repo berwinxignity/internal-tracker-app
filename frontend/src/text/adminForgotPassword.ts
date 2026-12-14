@@ -1,6 +1,6 @@
 export const adminForgotPassword = {
-  pageTitle: 'Platform Admin – Reset password',
-  eyebrow: 'Platform Admin',
+  pageTitle: 'Reset password',
+  eyebrow: 'Internal Tracker',
   heading: 'Reset your password securely',
   intro:
     'We email a one-time link to your registered address. After you choose a new password, you confirm with Microsoft Authenticator.',

@@ -25,37 +25,10 @@ export interface Invitation {
 
 const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString()
 
-type Sample = Pick<Invitation, 'email' | 'boardIds' | 'status'> & Partial<Invitation> & { hours: number }
-
-const samples: Sample[] = [
-  { email: 'olu@halcyonfreight.com', boardIds: ['warehouse-ops'], status: 'Pending', hours: 22.5 },
-  { email: 'h.tan@halcyonfreight.com', boardIds: [], status: 'Pending', hours: 24, hasFailed: true },
-  {
-    email: 'ravi@halcyonfreight.com',
-    name: 'Ravi Shah',
-    boardIds: ['warehouse-ops', 'fleet-maintenance'],
-    status: 'Accepted',
-    hours: 190,
-  },
-  { email: 'g.lim@halcyonfreight.com', boardIds: ['fleet-maintenance'], status: 'Pending', hours: 290 },
-  { email: 'contractor@freightpro.io', boardIds: [], status: 'Revoked', hours: 310, revokedBy: 'Lena Okafor' },
-]
-
 let nextId = 1
 
 /** Newest first. */
-export const invitationStore = createStore<readonly Invitation[]>(
-  samples.map(({ hours, ...sample }) => ({
-    id: nextId++,
-    tenantId: '1001',
-    name: '',
-    role: 'User',
-    sentAt: hoursAgo(hours),
-    resentAt: [],
-    hasFailed: false,
-    ...sample,
-  })),
-)
+export const invitationStore = createStore<readonly Invitation[]>([])
 
 export const getHoursLeft = ({ sentAt }: Invitation) => LINK_HOURS - (Date.now() - Date.parse(sentAt)) / HOUR_MS
 

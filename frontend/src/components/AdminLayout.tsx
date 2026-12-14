@@ -11,6 +11,7 @@ import { adminLayout as text } from '../text/adminLayout'
 import { shortcuts } from '../text/shortcuts'
 import { Avatar } from './Avatar'
 import { BrandTile } from './BrandTile'
+import { Loading } from './Loading'
 import {
   BellIcon,
   BuildingIcon,
@@ -34,7 +35,7 @@ const menuItems = [
 /** Side menu and top bar around every Platform Admin page. Sends signed-out visitors to sign-in. */
 export function AdminLayout() {
   const navigate = useNavigate()
-  const { session } = useAdminSession()
+  const { session, isReady } = useAdminSession()
   const [areShortcutsOpen, setAreShortcutsOpen] = useState(false)
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
@@ -42,10 +43,10 @@ export function AdminLayout() {
   useShortcuts({
     '?': () => setAreShortcutsOpen(true),
     '/': focusSearch,
-    'g d': () => navigate(paths.adminDashboard),
-    'g w': () => navigate(paths.adminWorkspaces),
-    'g a': () => navigate(paths.adminAuditLog),
-    'g s': () => navigate(paths.adminSettings),
+    d: () => navigate(paths.adminDashboard),
+    w: () => navigate(paths.adminWorkspaces),
+    a: () => navigate(paths.adminAuditLog),
+    s: () => navigate(paths.adminSettings),
   })
   const closeMenu = () => setIsMenuOpen(false)
 
@@ -60,6 +61,8 @@ export function AdminLayout() {
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [isMenuOpen])
 
+  // After a refresh, wait for the backend to say who is signed in before deciding.
+  if (!isReady) return <Loading />
   if (session?.stage !== 'signedIn') return <Navigate to={paths.adminSignIn} replace />
 
   return (

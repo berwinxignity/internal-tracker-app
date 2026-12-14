@@ -5,17 +5,17 @@ import { useWorkspacePasswordReset } from '../../hooks/useWorkspaceAuth'
 import { paths } from '../../paths'
 import { passwordRules, workspaceForgotPassword, workspaceResetLostPhone } from '../../text/workspaceAuth'
 
-/** Forgot password of Workspace Admins or of Users. */
-export function WorkspaceForgotPasswordPage({ isUser = false }: { isUser?: boolean }) {
+/** Forgot password of client people. */
+export function WorkspaceForgotPasswordPage() {
   const { requestEmail, resetPassword, getChecks } = useWorkspacePasswordReset()
-  const { tenantId, workspace } = useTenant()
+  const { workspace } = useTenant()
   const text = workspaceForgotPassword(workspace?.workspaceName ?? '')
 
   return (
     <WorkspaceAuthCard pageTitle={text.pageTitle} widthClass="max-w-[460px]">
       <PasswordResetSteps
         text={text}
-        signInPath={isUser ? paths.userSignIn(tenantId) : paths.workspaceSignIn(tenantId)}
+        signInPath={paths.adminSignIn}
         requestResetLink={requestEmail}
         resetPassword={resetPassword}
         codeNote={workspaceResetLostPhone}

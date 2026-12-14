@@ -1,4 +1,4 @@
-import { Fragment, useId } from 'react'
+import { useId } from 'react'
 import { shortcuts as text, type ShortcutGroup } from '../text/shortcuts'
 import { Dialog } from './Dialog'
 import { CloseIcon } from './icons'
@@ -33,14 +33,11 @@ export function ShortcutsDialog({ groups, onClose }: ShortcutsDialogProps) {
           <section key={title}>
             <h3 className="mt-3.5 mb-0.5 text-12 font-bold tracking-[.06em] text-muted uppercase">{title}</h3>
             <ul>
-              {items.map(({ what, keys, isSequence }) => (
+              {items.map(({ what, keys }) => (
                 <li key={what} className="flex items-center gap-2.5 border-b border-divider py-[7px] text-14 text-label">
                   <span className="flex-1">{what}</span>
-                  {keys.map((key, index) => (
-                    <Fragment key={key}>
-                      {isSequence && index > 0 && <span className="text-12 text-muted">{text.then}</span>}
-                      <Key>{key}</Key>
-                    </Fragment>
+                  {keys.map((key) => (
+                    <Key key={key}>{key}</Key>
                   ))}
                 </li>
               ))}

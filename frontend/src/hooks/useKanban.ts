@@ -1,7 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { addActivity, setDescription, startDetails, toDetailsKey } from '../data/cardDetails'
 import * as data from '../data/kanban'
-import { fromText } from '../richContent'
+import { fromText, type RichContent } from '../richContent'
 import { useRecordEvent } from './useAuditLog'
 import { usePeople } from './usePeople'
 import { useTenant } from './useTenant'
@@ -15,17 +15,17 @@ export const getKanban = (all: ReturnType<typeof useAllKanbans>, tenantId: strin
 
 /** Adds a card to any board of the workspace, and records it. */
 export function useAddCard() {
-  const { tenantId, workspace } = useTenant()
+  const { tenantId } = useTenant()
   const { currentPerson } = usePeople()
   const record = useRecordEvent()
-  // Cards of Halcyon Freight are called HF-1, HF-2 and so on.
-  const prefix = (workspace?.clientName ?? '').split(/[^\p{L}\p{N}]+/u).slice(0, 2).map((word) => word.charAt(0)).join('')
 
-  return (boardId: string, values: Parameters<typeof data.addCard>[2], description = '') => {
+  return async (boardId: string, values: Parameters<typeof data.addCard>[1], description: string | RichContent = '') => {
     const key = data.toKanbanKey(tenantId, boardId)
-    const card = data.addCard(key, prefix.toUpperCase(), values)
+    const card = await data.addCard(key, values) // the backend names it, such as AL-146
     startDetails(toDetailsKey(tenantId, card.id), currentPerson.name)
-    if (description) setDescription(toDetailsKey(tenantId, card.id), fromText(description))
+    if (description) {
+      setDescription(toDetailsKey(tenantId, card.id), typeof description === 'string' ? fromText(description) : description)
+    }
     const { stages } = getKanban(data.kanbanStore.get(), tenantId, boardId)
     const stage = stages.find(({ id }) => id === card.stageId)?.name ?? ''
     record({
@@ -89,7 +89,8 @@ export function useKanban(boardId: string) {
     stages,
     cards,
     labelColors: data.labelColors,
-    addCard: (values: Parameters<typeof data.addCard>[2], description = '') => addCardTo(boardId, values, description),
+    addCard: (values: Parameters<typeof data.addCard>[1], description?: string | RichContent) =>
+      addCardTo(boardId, values, description),
     updateCard: (cardId: string, changes: Parameters<typeof data.updateCard>[2]) =>
       data.updateCard(key, cardId, changes),
     moveCard(cardId: string, stageId: string, beforeId: string | null) {

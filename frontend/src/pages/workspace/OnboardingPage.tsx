@@ -14,28 +14,26 @@ import { usePlatformSettings } from '../../hooks/usePlatformSettings'
 import { useTenant } from '../../hooks/useTenant'
 import { useOnboarding, type OnboardingDetails } from '../../hooks/useWorkspaceAuth'
 import { paths } from '../../paths'
-import { common } from '../../text/common'
+import { common, tabTitle } from '../../text/common'
 import { onboarding as text, passwordRules } from '../../text/workspaceAuth'
 
 /** For a workspace's first admin, or with a number in the address for someone an admin invited. */
 export function OnboardingPage() {
   const [searchParams] = useSearchParams()
   const { invitationId } = useParams()
-  const { invited } = useOnboarding()
-  // For testing. The backend decides whether a real link still works.
-  if (searchParams.get('link') === 'expired' || (invitationId && !invited)) return <ExpiredInvitation />
+  const { invited, status } = useOnboarding()
+  if (status === 'loading') return null // checking the link with the backend
+  // The backend decides whether a real link still works. ?link=expired is for testing the screen.
+  if (searchParams.get('link') === 'expired' || status === 'invalid' || (invitationId && !invited)) return <ExpiredInvitation />
   return <Onboarding />
 }
 
 function ExpiredInvitation() {
-  const { tenantId } = useTenant()
-  const { invitationId } = useParams()
-
   return (
     <WorkspaceAuthCard pageTitle={text.expired.title} widthClass="max-w-[440px]">
       <h1 className="text-22 font-bold">{text.expired.title}</h1>
       <p className="text-15 leading-[1.55] text-body">{text.expired.intro}</p>
-      <TextLink to={invitationId ? paths.userSignIn(tenantId) : paths.workspaceSignIn(tenantId)} className="text-14">
+      <TextLink to={paths.adminSignIn} className="text-14">
         {common.backToSignIn}
       </TextLink>
     </WorkspaceAuthCard>
@@ -43,7 +41,7 @@ function ExpiredInvitation() {
 }
 
 function Onboarding() {
-  const { invitation } = useOnboarding()
+  const { invitation, prepare } = useOnboarding()
   const [step, setStep] = useState(0)
   const [details, setDetails] = useState<OnboardingDetails>({
     workspaceName: invitation.workspaceName,
@@ -53,13 +51,16 @@ function Onboarding() {
   const back = () => setStep(step - 1)
 
   function saveAndContinue(changes: Partial<OnboardingDetails>) {
-    setDetails({ ...details, ...changes })
+    const next = { ...details, ...changes }
+    setDetails(next)
+    // After the password, the backend makes the authenticator key and QR code for the next step.
+    if (step === 1) void prepare(next)
     setStep(step + 1)
   }
 
   return (
     <div className="flex min-h-dvh flex-col bg-surface desktop:flex-row">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <SidePanel step={step} workspaceName={invitation.workspaceName} hoursLeft={invitation.hoursLeft} />
       <main className="flex min-w-0 flex-1 justify-center px-4 py-6 tablet:px-6 tablet:py-8 desktop:items-center desktop:px-8 desktop:py-10">
         <div className="flex w-full max-w-[520px] flex-col gap-[18px]">
@@ -327,8 +328,8 @@ function PasswordStep({ details, onBack, onContinue }: StepProps & { onBack: () 
 
 function VerifyStep({ details, onBack }: { details: OnboardingDetails; onBack: () => void }) {
   const navigate = useNavigate()
-  const { tenantId } = useTenant()
-  const { invitation, invited, completeOnboarding } = useOnboarding()
+  const { tenantId: routeTenantId } = useTenant()
+  const { invitation, invited, completeOnboarding, getTenantRef } = useOnboarding()
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -343,6 +344,8 @@ function VerifyStep({ details, onBack }: { details: OnboardingDetails; onBack: (
     const result = await run(() => completeOnboarding(details, code.join('')))
     if (result === 'success') {
       const isUser = invited?.role === 'User'
+      const tenantRef = getTenantRef()
+      const tenantId = tenantRef ? String(tenantRef) : routeTenantId
       return navigate(isUser ? paths.userBoards(tenantId) : paths.workspaceDashboard(tenantId), { replace: true })
     }
 
@@ -362,7 +365,7 @@ function VerifyStep({ details, onBack }: { details: OnboardingDetails; onBack: (
         <svg
           role="img"
           aria-label={words.qrLabel}
-          viewBox="0 0 29 29"
+          viewBox={`-3 -3 ${invitation.qrSize + 6} ${invitation.qrSize + 6}`}
           shapeRendering="crispEdges"
           className="size-[168px] flex-none rounded-panel border border-border bg-qr-background p-2.5 max-tablet:size-[140px]"
         >

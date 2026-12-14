@@ -1,14 +1,13 @@
 import { common } from './common'
 
 export const adminSignIn = {
-  pageTitle: 'Platform Admin – Sign in',
-  eyebrow: 'Platform Admin',
-  heading: 'Provision and oversee every client workspace from one place.',
-  intro:
-    'Create workspaces, invite client contacts, and review a tamper-evident audit trail of everything that happens on the platform.',
-  restricted: 'Restricted to authorized platform administrators. All sign-ins are audited.',
+  pageTitle: 'Sign in',
+  eyebrow: 'Internal Tracker',
+  heading: 'Your team’s boards and cards, in one place.',
+  intro: 'Sign in to see your workspace, follow your cards and work with your team.',
+  restricted: 'For invited people only. All sign-ins are audited.',
   title: 'Sign in',
-  subtitle: 'Use your administrator email and password.',
+  subtitle: 'Use your work email and password.',
   email: 'Email address',
   password: 'Password',
   forgotPassword: 'Forgot password?',
@@ -18,5 +17,6 @@ export const adminSignIn = {
     passwordRequired: 'Enter your password.',
     invalidCredentials: 'The email address or password is incorrect.',
     locked: common.locked,
+    server: common.serverError,
   },
 }

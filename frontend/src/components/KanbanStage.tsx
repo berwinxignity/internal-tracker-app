@@ -1,19 +1,15 @@
-import { Fragment, useId, useState, type DragEvent, type ReactNode, type SubmitEvent } from 'react'
+import { Fragment, useId, useState, type DragEvent, type CSSProperties, type ReactNode } from 'react'
 import { useKanban, type Card, type Stage } from '../hooks/useKanban'
-import { usePeople } from '../hooks/usePeople'
 import { boardPage } from '../text/boardPage'
-import { AddCardsDialog } from './AddCardsDialog'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import {
-  AddSeveralIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
   CheckIcon,
   CollapseIcon,
   ExpandIcon,
   MoreIcon,
-  PlusIcon,
   TrashIcon,
 } from './icons'
 import { PopupMenu, PopupMenuItem } from './PopupMenu'
@@ -21,9 +17,6 @@ import { PopupMenu, PopupMenuItem } from './PopupMenu'
 const text = boardPage.stage
 const headerButton =
   'size-7 rounded-[7px] border border-transparent text-body hover:bg-border hover:text-text pointer-coarse:size-9'
-
-const addButton =
-  'flex items-center gap-2 rounded-control p-2.5 text-left text-13 font-medium hover:bg-border hover:text-text'
 
 interface KanbanStageProps {
   boardId: string
@@ -65,6 +58,17 @@ export function KanbanStage({
   renderCard,
 }: KanbanStageProps) {
   const isHot = dropBeforeId !== undefined
+  const { stages } = useKanban(boardId)
+  // Open stages take the colours 1 to 6 in turn; the Done stage is always green.
+  const openStages = stages.filter((item) => !item.isDone)
+  const tone = stage.isDone ? 'done' : (openStages.findIndex((item) => item.id === stage.id) % 6) + 1
+  // The cards inside read these too.
+  const toneColors = {
+    '--column': `var(--color-column-${tone})`,
+    '--column-card': `var(--color-column-${tone}-card)`,
+    '--column-line': `var(--color-column-${tone}-line)`,
+    '--column-accent': `var(--color-column-${tone}-accent)`,
+  } as CSSProperties
 
   function handleDragOver(event: DragEvent<HTMLElement>) {
     if (!draggedId) return
@@ -90,11 +94,12 @@ export function KanbanStage({
   }
 
   function columnColor() {
-    if (isHot) return isGlass ? 'border-primary bg-stage-glass-hot' : 'border-primary bg-stage-hot'
-    return isGlass ? 'border-stage-glass-border bg-stage-glass tablet:backdrop-blur-md' : 'border-transparent bg-stage'
+    const fill = isGlass ? 'bg-(--column)/80 tablet:backdrop-blur-md' : 'bg-(--column)'
+    if (isHot) return `border-primary ${fill}`
+    return `${isGlass ? 'border-stage-glass-border' : 'border-transparent'} ${fill}`
   }
-  const column = `relative flex flex-none snap-start flex-col rounded-icon border-2 ${
-    isFullScreen ? 'min-h-0' : 'min-h-[420px] tablet:min-h-[560px]'
+  const column = `relative flex flex-none snap-start flex-col rounded-icon border-2 border-t-[5px] border-t-(--column-accent) ${
+    isFullScreen ? 'min-h-0' : 'min-h-[420px] tablet:min-h-[320px]'
   } ${columnColor()}`
   const count = <span className="rounded-full bg-surface px-2 py-px text-12 font-semibold text-body">{cards.length}</span>
 
@@ -104,6 +109,7 @@ export function KanbanStage({
         data-stage-id={stage.id}
         aria-label={text.collapsed(stage.name, cards.length)}
         className={`${column} w-[54px] items-center gap-3 py-2.5`}
+        style={toneColors}
         {...dropHandlers}
       >
         <button
@@ -131,16 +137,17 @@ export function KanbanStage({
     <section
       data-stage-id={stage.id}
       aria-label={text.label(stage.name)}
-      className={`${column} w-[86vw] gap-2.5 p-3 tablet:w-[290px]`}
+      className={`${column} w-[86vw] gap-2.5 p-3 tablet:w-auto tablet:max-w-[290px] tablet:min-w-[220px] tablet:flex-[1_1_0]`}
+      style={toneColors}
       {...dropHandlers}
     >
-      <div className="flex items-center gap-2 px-1 pt-0.5 pb-1 text-14 font-bold">
+      <div className="flex items-center gap-1 px-0.5 pt-0.5 pb-1 text-14 font-bold">
         {stage.isDone && (
           <span role="img" aria-label={text.doneStage} className="text-active">
             <CheckIcon size={16} />
           </span>
         )}
-        <h2 className="min-w-0 truncate">{stage.name}</h2>
+        <h2 className="min-w-0 leading-tight wrap-break-word">{stage.name}</h2>
         {count}
         <span className="flex-1" />
         <button
@@ -166,7 +173,6 @@ export function KanbanStage({
           </Fragment>
         ))}
         {dropBeforeId === null && slot}
-        {!isReadOnly && <AddCard boardId={boardId} stage={stage} onMessage={onMessage} />}
       </div>
     </section>
   )
@@ -298,89 +304,5 @@ function DeleteStageDialog({ boardId, stage, onMessage, onClose }: StagePartProp
         </div>
       </div>
     </Dialog>
-  )
-}
-
-function AddCard({ boardId, stage, onMessage }: StagePartProps) {
-  const { addCard } = useKanban(boardId)
-  const { me } = usePeople()
-  const [isOpen, setIsOpen] = useState(false)
-  const [isAddingSeveral, setIsAddingSeveral] = useState(false)
-  const [title, setTitle] = useState('')
-
-  function close() {
-    setIsOpen(false)
-    setTitle('')
-  }
-
-  function save() {
-    if (!title.trim()) return
-    const card = addCard({ title: title.trim(), stageId: stage.id, assigneeIds: me ? [me.id] : [] })
-    onMessage(boardPage.added(card.id, stage.name))
-    // Stays open for the next card.
-    setTitle('')
-  }
-
-  if (!isOpen) {
-    return (
-      <div className="flex gap-0.5">
-        <button type="button" data-add-card onClick={() => setIsOpen(true)} className={`flex-1 text-body ${addButton}`}>
-          <PlusIcon size={16} />
-          {boardPage.addCard}
-        </button>
-        <button
-          type="button"
-          data-tooltip={boardPage.addSeveralTooltip}
-          onClick={() => setIsAddingSeveral(true)}
-          className={`flex-none text-muted ${addButton}`}
-        >
-          <AddSeveralIcon size={16} />
-          {boardPage.addSeveral}
-        </button>
-        {isAddingSeveral && (
-          <AddCardsDialog
-            boardId={boardId}
-            stage={stage}
-            onMessage={onMessage}
-            onClose={() => setIsAddingSeveral(false)}
-          />
-        )}
-      </div>
-    )
-  }
-
-  return (
-    <form
-      className="flex flex-col gap-2 rounded-box border border-border bg-surface p-2.5"
-      onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        save()
-      }}
-    >
-      <textarea
-        autoFocus
-        rows={2}
-        maxLength={200}
-        aria-label={boardPage.cardTitle}
-        placeholder={boardPage.cardPlaceholder}
-        value={title}
-        onChange={(event) => setTitle(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close()
-          if (event.key !== 'Enter' || event.shiftKey || event.nativeEvent.isComposing) return
-          event.preventDefault()
-          save()
-        }}
-        className="w-full resize-none rounded-control border border-input-border bg-surface px-2.5 py-2 text-14 text-text placeholder:text-muted pointer-coarse:text-16"
-      />
-      <div className="flex gap-2">
-        <Button type="submit" size="xs" disabled={!title.trim()}>
-          {boardPage.add}
-        </Button>
-        <Button variant="secondary" size="xs" onClick={close}>
-          {boardPage.cancel}
-        </Button>
-      </div>
-    </form>
   )
 }

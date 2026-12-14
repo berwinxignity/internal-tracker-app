@@ -7,6 +7,7 @@ import { useInvitation } from '../../hooks/useWorkspaceAuth'
 import { paths } from '../../paths'
 import { invitationEmail as text } from '../../text/userPages'
 import { UserNotFoundPage } from './UserNotFoundPage'
+import { tabTitle } from '../../text/common'
 
 /** How the invitation email looks. The backend will send it. */
 export function InvitationEmailPage() {
@@ -18,7 +19,7 @@ export function InvitationEmailPage() {
 
   return (
     <div className="flex min-h-dvh flex-col items-center bg-page-tint px-3 py-5 text-text tablet:px-5 tablet:py-10">
-      <title>{subject}</title>
+      <title>{tabTitle(subject)}</title>
       <main className="w-full max-w-[760px] overflow-hidden rounded-panel border border-border bg-surface">
         <div className="flex flex-col gap-1.5 border-b border-card-border px-[18px] py-4 text-14 tablet:px-[22px]">
           <b className="text-18">{subject}</b>

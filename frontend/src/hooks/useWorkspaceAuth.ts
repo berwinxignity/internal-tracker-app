@@ -1,7 +1,8 @@
-import { useState, useSyncExternalStore } from 'react'
+import { useEffect, useState, useSyncExternalStore } from 'react'
 import { useParams } from 'react-router'
 import { boardStore, updateBoard } from '../data/boards'
 import { acceptInvitation, getHoursLeft, invitationStore } from '../data/invitations'
+import { completeInvite, getInviteTenantRef, inviteStore, loadInvite, startSetup } from '../data/onboarding'
 import { addMember, type Member } from '../data/people'
 import * as data from '../data/workspaceAuth'
 import { todayIso } from '../dates'
@@ -9,18 +10,20 @@ import { useTenant } from './useTenant'
 
 export type { OnboardingDetails } from '../data/workspaceAuth'
 
-/** Sign-in of client users. A session counts only in the workspace it was made in. */
+/** The signed-in client person. A session counts only in the workspace it was made in. */
 export function useWorkspaceSession() {
   const { tenantId } = useTenant()
   const session = useSyncExternalStore(data.workspaceSession.subscribe, data.workspaceSession.get)
 
   return {
     session: session?.tenantId === tenantId ? session : null,
-    signIn: (email: string, password: string, role: Member['role']) => data.signIn(tenantId, email, password, role),
     verifyCode: data.verifyCode,
     signOut: data.signOut,
   }
 }
+
+/** The signed-in client person, whichever workspace is in the address. */
+export const useSignedInPerson = () => useSyncExternalStore(data.workspaceSession.subscribe, data.workspaceSession.get)
 
 export function useWorkspacePasswordReset() {
   const { tenantId } = useTenant()
@@ -55,16 +58,77 @@ export function useInvitation() {
   }
 }
 
-/** Onboarding of a workspace's first admin, or of someone invited by an admin. */
+/**
+ * Onboarding of a workspace's first admin, or of someone invited by an admin.
+ * From the emailed link (/invite/:token) it talks to the backend; the old sample flow is kept for the
+ * "invited by an admin" links until those are connected too.
+ */
 export function useOnboarding() {
+  const { token } = useParams()
+  const fromLink = useInviteOnboarding(token)
+  const sample = useSampleOnboarding()
+  return token ? fromLink : sample
+}
+
+function useInviteOnboarding(token: string | undefined) {
+  const state = useSyncExternalStore(inviteStore.subscribe, inviteStore.get)
+  useEffect(() => {
+    if (token) void loadInvite(token)
+  }, [token])
+  const isCurrent = token !== undefined && state?.token === token
+  const info = isCurrent ? state.info : undefined
+  const setup = isCurrent ? state.setup : undefined
+
+  return {
+    status: !token ? ('ready' as const) : isCurrent ? state.status : ('loading' as const),
+    invitation: {
+      workspaceName: info?.workspaceName ?? '',
+      name: info?.name ?? '',
+      email: info?.email ?? '',
+      hoursLeft: info?.hoursLeft ?? 72,
+      setupKey: setup?.setupKey ?? '',
+      qrPath: setup?.qrPath ?? '',
+      qrSize: setup?.qrSize ?? 29,
+    },
+    /** Set only for people an admin invited. This link is for a workspace's first admin. */
+    invited: undefined as { role: Member['role']; invitedBy: string } | undefined,
+    getPasswordChecks: data.getPasswordChecks,
+    /** Sends the password and gets the authenticator QR code back. */
+    prepare: (details: data.OnboardingDetails) =>
+      token && info ? startSetup(token, { name: details.name, password: details.password, workspaceName: details.workspaceName }) : Promise.resolve(false),
+    getTenantRef: getInviteTenantRef,
+    async completeOnboarding(_details: data.OnboardingDetails, code: string) {
+      if (!token) return 'invalid' as const
+      const outcome = await completeInvite(token, code)
+      if (outcome.result !== 'success') return outcome.result === 'locked' ? ('locked' as const) : ('invalid' as const)
+      const { user } = outcome
+      data.adoptSignedInUser({
+        tenantRef: user.tenantRef,
+        name: user.name,
+        email: user.email,
+        tenantName: user.tenantName,
+        isAdmin: user.role === 'tenant_admin',
+      })
+      return 'success' as const
+    },
+  }
+}
+
+function useSampleOnboarding() {
   const { tenantId, workspace } = useTenant()
   const { invitation: invited, invitedBy } = useInvitation()
   const first = data.getInvitation(workspace)
 
   return {
+    status: 'ready' as const,
+    prepare: (details: data.OnboardingDetails) => {
+      void details
+      return Promise.resolve(true)
+    },
+    getTenantRef: (): number | undefined => undefined,
     invitation: invited
-      ? { ...first, name: invited.name, email: invited.email, hoursLeft: Math.ceil(getHoursLeft(invited)) }
-      : first,
+      ? { ...first, name: invited.name, email: invited.email, hoursLeft: Math.ceil(getHoursLeft(invited)), qrSize: 29 }
+      : { ...first, qrSize: 29 },
     /** Set when an admin of the workspace sent the invitation. */
     invited: invited && { role: invited.role, invitedBy },
     getPasswordChecks: data.getPasswordChecks,

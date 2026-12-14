@@ -1,15 +1,19 @@
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
-import { ArrowUpIcon, ClockIcon } from '../../components/icons'
+import { AddCardButton } from '../../components/AddCardButton'
+import { ButtonLink } from '../../components/ButtonLink'
+import { ArrowUpIcon, ClockIcon, PlusIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import { TextLink } from '../../components/TextLink'
+import { getTimeZone } from '../../dates'
 import { useBoards } from '../../hooks/useBoards'
 import { useTenant } from '../../hooks/useTenant'
 import { useWorkspaceSession } from '../../hooks/useWorkspaceAuth'
 import { useWorkspaceDashboard } from '../../hooks/useWorkspaceDashboard'
 import { paths } from '../../paths'
 import { workspaceDashboard as text } from '../../text/workspaceDashboard'
+import { tabTitle } from '../../text/common'
 
 const card = 'min-w-0 rounded-panel border border-card-border bg-surface p-4 tablet:p-5'
 const row = 'flex items-center gap-3 border-t border-divider py-3 text-14 hover:bg-row-hover'
@@ -22,16 +26,22 @@ export function WorkspaceDashboardPage() {
   const { tenantId } = useTenant()
   const { session } = useWorkspaceSession()
   const { overdue } = useWorkspaceDashboard()
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })
+  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: getTimeZone() })
 
   return (
     <main className="flex flex-col gap-[22px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
+      {/* The two add buttons share one row: the card in the left corner, the board in the right. */}
+      <div className="flex items-center justify-between gap-2">
+        <AddCardButton />
+        <ButtonLink variant="secondary" to={paths.workspaceCreateBoard(tenantId)} className="rounded-full">
+          <PlusIcon size={18} />
+          {text.createBoard}
+        </ButtonLink>
+      </div>
       <PageHeading
         title={text.welcome(session?.name.split(' ')[0] ?? '')}
         intro={text.intro(today.replace(/^(\w+) /, '$1, '), overdue.length)}
-        addLabel={text.createBoard}
-        addTo={paths.workspaceCreateBoard(tenantId)}
       />
       <CardNumbers />
       <PeopleNumbers />
@@ -132,7 +142,7 @@ function PeopleNumbers() {
           {words.tag}
         </span>
       </h2>
-      <div className="grid grid-cols-2 gap-3 tablet:grid-cols-[repeat(auto-fit,minmax(150px,1fr))] tablet:gap-4">
+      <div className="grid grid-cols-2 gap-3 tablet:grid-cols-3 tablet:gap-4 min-[1280px]:grid-cols-6">
         <NumberCard to={peoplePath} label={words.total} value={people.active + people.inactive} />
         <NumberCard to={peoplePath} label={words.active} value={people.active} icon={<Dot className="bg-active" />} />
         <NumberCard

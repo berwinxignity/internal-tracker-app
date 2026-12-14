@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useKanban, type Stage } from '../hooks/useKanban'
 import { usePeople } from '../hooks/usePeople'
 import { addCards as text } from '../text/addCards'
@@ -53,6 +53,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
   /** The row that was added last. */
   const addedId = nextId > START_ROWS ? nextId - 1 : undefined
   const [isAsking, setIsAsking] = useState(false)
+  const isCreating = useRef(false)
   const titleId = useId()
   const isCommon = mode === 'common'
   const filled = rows.filter((row) => (isCommon ? heading.trim() && row.description.trim() : row.title.trim()))
@@ -67,10 +68,19 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
     setNextId(nextId + 1)
   }
 
-  function create() {
-    for (const row of filled) {
+  async function create() {
+    if (isCreating.current) return // a second click must not add the cards twice
+    isCreating.current = true
+    // One after another, so the cards keep the order they were typed in.
+    for (const [index, row] of filled.entries()) {
       const title = (isCommon ? heading : row.title).trim()
-      addCard({ title, stageId: target.id, assigneeIds: me ? [me.id] : [] }, row.description.trim())
+      try {
+        await addCard({ title, stageId: target.id, assigneeIds: me ? [me.id] : [] }, row.description.trim())
+      } catch {
+        setRows(filled.slice(index)) // keeps only the ones not saved, ready to try again
+        isCreating.current = false
+        return
+      }
     }
     onMessage(text.added(filled.length, target.name))
     onClose()

@@ -1,0 +1,53 @@
+// The Activity Log of one client: written by the backend, so it cannot be made up in the browser.
+import type { FastifyRequest } from 'fastify'
+import type pg from 'pg'
+
+export type AuditCategory = 'Sign-in & passwords' | 'Invitations' | 'People' | 'Boards & stages' | 'Card activity' | 'Account settings' | 'Workspaces'
+
+/** What each action is called on screen. */
+export const AUDIT_ACTIONS: Record<string, { name: string; category: AuditCategory }> = {
+  'user.signed_in': { name: 'Signed in', category: 'Sign-in & passwords' },
+  'user.signed_out': { name: 'Signed out', category: 'Sign-in & passwords' },
+  'user.password_set': { name: 'Password changed', category: 'Sign-in & passwords' },
+  'account.time_zone_changed': { name: 'Time zone changed', category: 'Account settings' },
+  'workspace.time_zone_changed': { name: 'Workspace time zone changed', category: 'Workspaces' },
+  'integration.connected': { name: 'Integration connected', category: 'Account settings' },
+  'integration.disconnected': { name: 'Integration disconnected', category: 'Account settings' },
+  'invitation.accepted': { name: 'Invitation accepted', category: 'Invitations' },
+  'board.created': { name: 'Board created', category: 'Boards & stages' },
+  'board.updated': { name: 'Board updated', category: 'Boards & stages' },
+  'board.archived': { name: 'Board archived', category: 'Boards & stages' },
+  'board.restored': { name: 'Board restored', category: 'Boards & stages' },
+  'board.deleted': { name: 'Board deleted', category: 'Boards & stages' },
+  'board_access.changed': { name: 'Board access changed', category: 'People' },
+  'stage.created': { name: 'Stage added', category: 'Boards & stages' },
+  'stage.deleted': { name: 'Stage deleted', category: 'Boards & stages' },
+  'card.created': { name: 'Card created', category: 'Card activity' },
+  'card.updated': { name: 'Card updated', category: 'Card activity' },
+  'card.moved': { name: 'Card moved', category: 'Card activity' },
+  'card.moved_board': { name: 'Card moved to another board', category: 'Card activity' },
+}
+
+interface Entry {
+  userId: string
+  tenantId: string
+  action: keyof typeof AUDIT_ACTIONS
+  /** What it was done to. Never passwords, codes or the text of a card. */
+  target?: string
+  change?: string
+}
+
+/** Call after the change is saved. A log that cannot be written must not undo the change. */
+export async function audit(pool: pg.Pool, request: FastifyRequest, { userId, tenantId, action, target = '', change = '' }: Entry) {
+  const detail = { target, change, ip: request.ip, userAgent: request.headers['user-agent'] ?? '' }
+  try {
+    await pool.query('INSERT INTO audit_log (actor_user_id, tenant_id, action, detail) VALUES ($1, $2, $3, $4)', [
+      userId,
+      tenantId,
+      action,
+      JSON.stringify(detail),
+    ])
+  } catch (error) {
+    request.log.error(error)
+  }
+}

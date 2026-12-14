@@ -10,6 +10,7 @@ import { formatDate } from '../../formatDate'
 import { useBoardAbout } from '../../hooks/useBoardAbout'
 import { useBoards, type Board } from '../../hooks/useBoards'
 import { useShowMessage } from '../../hooks/useShowMessage'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { boardAbout as text } from '../../text/boardAbout'
@@ -23,8 +24,10 @@ export function BoardAboutPage() {
   const { tenantId } = useTenant()
   const { boardId } = useParams()
   const { boards, archived } = useBoards()
+  const isLoaded = useIsWorkspaceLoaded()
   const board = [...boards, ...archived].find((item) => item.id === boardId)
 
+  if (!isLoaded && !board) return null
   if (!board) return <Navigate to={paths.workspaceBoards(tenantId)} replace />
   return <AboutPanel board={board} />
 }

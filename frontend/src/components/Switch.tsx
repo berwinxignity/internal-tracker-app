@@ -14,14 +14,16 @@ export function Switch({ label, isOn, disabled, onToggle }: SwitchProps) {
       aria-label={label}
       disabled={disabled}
       onClick={onToggle}
-      // The invisible "before" area makes it easier to tap.
-      className="relative block h-[22px] w-10 rounded-full bg-input-border before:absolute before:-inset-x-1 before:-inset-y-[11px] disabled:cursor-not-allowed disabled:opacity-60 aria-checked:bg-primary"
+      // The button is larger than the switch it draws, and the invisible "before" area adds to it, so it is easy to tap.
+      className="group relative grid h-8 w-11 place-items-center rounded-full before:absolute before:-inset-y-1.5 before:inset-x-0 disabled:cursor-not-allowed disabled:opacity-60"
     >
-      <span
-        className={`absolute top-[3px] size-4 rounded-full bg-on-primary transition-[left] duration-150 ${
-          isOn ? 'left-[21px]' : 'left-[3px]'
-        }`}
-      />
+      <span className="relative block h-[22px] w-10 rounded-full bg-input-border group-aria-checked:bg-primary">
+        <span
+          className={`absolute top-[3px] size-4 rounded-full bg-on-primary transition-[left] duration-150 ${
+            isOn ? 'left-[21px]' : 'left-[3px]'
+          }`}
+        />
+      </span>
     </button>
   )
 }

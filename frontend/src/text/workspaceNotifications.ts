@@ -28,6 +28,11 @@ export const workspaceNotifications = {
   formerMember: 'A former member',
   deletedBoard: 'Deleted board',
   noAccess: 'You no longer have access to this item',
-  empty: 'Nothing here.',
+  empty: {
+    all: 'No notifications yet. Mentions, cards assigned to you and due-date reminders appear here.',
+    unread: 'You’re all caught up. New notifications appear here.',
+    read: 'Notifications you have read appear here.',
+  },
+  emptyLink: 'Choose what you’re notified about',
   messages,
 }

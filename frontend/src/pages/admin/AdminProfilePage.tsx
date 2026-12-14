@@ -17,13 +17,14 @@ import { usePlatformSettings } from '../../hooks/usePlatformSettings'
 import { paths } from '../../paths'
 import { adminProfile as text } from '../../text/adminProfile'
 import { findTimeZone } from '../../timeZones'
+import { tabTitle } from '../../text/common'
 
 const card = 'flex min-w-0 flex-col rounded-panel border border-card-border bg-surface p-[18px] tablet:p-6'
 
 export function AdminProfilePage() {
   return (
     <main className="px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
       <p className="mt-1.5 text-14 text-muted">{text.intro}</p>
       <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(400px,100%),1fr))] items-start gap-5 desktop:mt-7">

@@ -1,5 +1,6 @@
 import { useId, useState, type ReactNode } from 'react'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
+import { AddCardButton } from '../../components/AddCardButton'
 import { AwayTag } from '../../components/AwayTag'
 import { CheckCircleIcon, WarningIcon } from '../../components/icons'
 import { PersonAvatar } from '../../components/PersonAvatar'
@@ -7,10 +8,14 @@ import { addDays, daysBetween, formatTime, todayIso } from '../../dates'
 import { formatShortDate } from '../../formatDate'
 import { useBoardAnalytics, type BoardAnalytics, type Health, type Period } from '../../hooks/useBoardAnalytics'
 import { useBoards, type Board } from '../../hooks/useBoards'
+import { useKanban } from '../../hooks/useKanban'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { boardAnalytics as text } from '../../text/boardAnalytics'
 import { leave } from '../../text/leave'
+import { WorkspaceNotFoundPage } from './WorkspaceNotFoundPage'
+import { tabTitle } from '../../text/common'
 
 type TimelineCard = BoardAnalytics['timeline'][number]
 type MemberNumbers = BoardAnalytics['members'][number]
@@ -30,12 +35,12 @@ const numberCell = `${cell} text-right tabular-nums`
 const listNames = (names: readonly string[]) => new Intl.ListFormat('en-GB').format(names)
 
 export function BoardAnalyticsPage() {
-  const { tenantId } = useTenant()
   const { boardId } = useParams()
   const { boards, archived } = useBoards()
   const board = [...boards, ...archived].find((item) => item.id === boardId)
+  const isLoaded = useIsWorkspaceLoaded()
 
-  if (!board) return <Navigate to={paths.workspaceBoards(tenantId)} replace />
+  if (!board) return isLoaded ? <WorkspaceNotFoundPage what="board" /> : null
   return <Analytics key={board.id} board={board} />
 }
 
@@ -43,11 +48,23 @@ function Analytics({ board }: { board: Board }) {
   const [period, setPeriod] = useState<Period>('90')
   const [openedAt] = useState(() => new Date().toISOString())
   const analytics = useBoardAnalytics(board, period)
+  const hasCards = useKanban(board.id).cards.length > 0
   const periodLabel = text.periods.find(({ value }) => value === period)?.label ?? ''
+
+  if (!hasCards) {
+    return (
+      <main className="flex flex-1 flex-col items-center justify-center gap-3 px-[18px] py-10 text-center">
+        <title>{tabTitle(text.pageTitle(board.name))}</title>
+        <h2 className="text-20 font-bold">{text.noCards.title}</h2>
+        <p className="max-w-[380px] text-15 leading-[1.55] text-body">{text.noCards.intro}</p>
+        {board.status === 'active' && <AddCardButton boardId={board.id} />}
+      </main>
+    )
+  }
 
   return (
     <main className="flex w-full max-w-[1320px] flex-col gap-4 px-4 pt-[18px] pb-7 tablet:gap-5 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-7 desktop:pb-10">
-      <title>{text.pageTitle(board.name)}</title>
+      <title>{tabTitle(text.pageTitle(board.name))}</title>
       <div className="flex flex-wrap items-end justify-between gap-x-3.5 gap-y-2.5">
         <div>
           <h2 className="text-18 font-bold tablet:text-22">{text.title}</h2>

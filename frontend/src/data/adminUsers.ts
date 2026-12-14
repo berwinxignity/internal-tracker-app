@@ -1,4 +1,3 @@
-import { formatDate } from '../formatDate'
 import { forgetDevice } from './adminDevices'
 
 /** Stand-in for the admin users backend. Kept in memory; changes disappear on refresh. */
@@ -11,13 +10,7 @@ export interface AdminUser {
   lastSignIn: string | null
 }
 
-let users: readonly AdminUser[] = [
-  { name: 'Alex Morgan', email: 'alex.morgan@tracker-admin.io', status: 'Active', mfaSince: '2026-01-14', lastSignIn: 'Today, 08:02' },
-  { name: 'Jordan Sato', email: 'jordan.sato@tracker-admin.io', status: 'Active', mfaSince: '2026-02-03', lastSignIn: 'Today, 09:10' },
-  { name: 'Rhea Kapoor', email: 'rhea.kapoor@tracker-admin.io', status: 'Active', mfaSince: '2026-03-09', lastSignIn: formatDate('2026-11-28') },
-  { name: 'Diego Lopez', email: 'diego.lopez@tracker-admin.io', status: 'Invited', mfaSince: null, lastSignIn: null },
-  { name: 'Chris Wong', email: 'chris.wong@tracker-admin.io', status: 'Inactive', mfaSince: '2026-05-02', lastSignIn: formatDate('2026-10-12') },
-]
+let users: readonly AdminUser[] = []
 
 const listeners = new Set<() => void>()
 

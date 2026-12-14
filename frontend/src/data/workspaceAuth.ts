@@ -1,6 +1,10 @@
 /** Stand-in for the client sign-in backend. Kept in memory; changes disappear on refresh. */
+import { signOutAndLeave } from '../api'
 import { breachedPasswords } from './adminAccounts'
 import { createStore } from './createStore'
+import { setKanbanTenant } from './kanban'
+import { ensureWorkspace } from './workspaces'
+import { loadWorkspaceData } from './workspaceData'
 import type { Member } from './people'
 import { createAttemptTracker, type AuthResult } from './signInAttempts'
 import type { Workspace } from './workspaces'
@@ -20,37 +24,8 @@ interface WorkspaceAccount {
   authenticatorCodes: string[]
 }
 
-/** Sample accounts. Not real credentials. */
-const accounts: WorkspaceAccount[] = [
-  {
-    tenantId: '1001',
-    name: 'Lena Okafor',
-    email: 'pm@halcyonfreight.com',
-    workspaceName: 'Halcyon Freight',
-    role: 'Workspace Admin',
-    password: 'correcthorse',
-    authenticatorCodes: SAMPLE_CODES,
-  },
-  {
-    tenantId: '1001',
-    name: 'Priya Nair',
-    email: 'priya.nair@halcyonfreight.com',
-    workspaceName: 'Halcyon Freight',
-    role: 'User',
-    password: 'correcthorse',
-    authenticatorCodes: SAMPLE_CODES,
-  },
-  // Has no boards.
-  {
-    tenantId: '1001',
-    name: 'Sofia Nunes',
-    email: 'sofia@halcyonfreight.com',
-    workspaceName: 'Halcyon Freight',
-    role: 'User',
-    password: 'correcthorse',
-    authenticatorCodes: SAMPLE_CODES,
-  },
-]
+/** Sample accounts. Empty: client people now sign in through the backend. */
+const accounts: WorkspaceAccount[] = []
 
 /** The invitation of a workspace's first admin, with the sample authenticator values shown in it. */
 export function getInvitation(workspace?: Workspace) {
@@ -77,29 +52,11 @@ export interface WorkspaceSession {
   stage: 'code' | 'signedIn'
 }
 
-// Keeps a signed-in sample user signed in after a refresh. The backend replaces this.
-const STORAGE_KEY = 'workspace-session'
-
-function readSession(): WorkspaceSession | null {
-  try {
-    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as WorkspaceSession | null
-    // Sessions saved by an older version have no role.
-    return saved?.stage === 'signedIn' && saved.role ? saved : null
-  } catch {
-    return null
-  }
-}
-
-export const workspaceSession = createStore<WorkspaceSession | null>(readSession())
+// After a refresh, the backend cookie signs the person in again (see useAdminSession), so nothing is kept here.
+export const workspaceSession = createStore<WorkspaceSession | null>(null)
 
 function setSession(session: WorkspaceSession | null) {
   workspaceSession.set(session)
-  try {
-    if (session?.stage === 'signedIn') sessionStorage.setItem(STORAGE_KEY, JSON.stringify(session))
-    else sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Storage is blocked: a refresh signs out.
-  }
 }
 
 const tracker = createAttemptTracker()
@@ -113,20 +70,6 @@ const toKey = (tenantId: string, name: string) => `${tenantId}/${normalize(name)
 function startSession(account: WorkspaceAccount, stage: WorkspaceSession['stage']) {
   const { tenantId, email, name, workspaceName, role } = account
   setSession({ tenantId, email, name, workspaceName, role, stage })
-}
-
-/** Workspace Admins and Users have their own sign-in pages, which do not accept each other's accounts. */
-export async function signIn(
-  tenantId: string,
-  email: string,
-  password: string,
-  role: Member['role'],
-): Promise<AuthResult> {
-  await wait()
-  const account = findByEmail(tenantId, email)
-  const result = tracker.attempt(toKey(tenantId, email), account?.role === role && account.password === password)
-  if (result === 'success' && account) startSession(account, 'code')
-  return result
 }
 
 export async function verifyCode(code: string): Promise<AuthResult> {
@@ -143,7 +86,27 @@ export async function verifyCode(code: string): Promise<AuthResult> {
   return result
 }
 
-export const signOut = () => setSession(null)
+export const signOut = () => signOutAndLeave()
+
+/**
+ * TEMPORARY. The single sign-in (/login) signs a client person in on the backend. The workspace screens
+ * still read this sample session, so this copies the real person into it. Remove it when the workspace
+ * screens are connected to the backend.
+ */
+export function adoptSignedInUser(user: { tenantRef: number; name: string; email: string; tenantName: string; isAdmin: boolean }) {
+  const tenantId = String(user.tenantRef)
+  ensureWorkspace(tenantId, user.tenantName)
+  setKanbanTenant(() => tenantId)
+  void loadWorkspaceData() // people, boards, stages and cards: the screens fill in as they arrive
+  setSession({
+    tenantId: String(user.tenantRef),
+    email: user.email,
+    name: user.name,
+    workspaceName: user.tenantName,
+    role: user.isAdmin ? 'Workspace Admin' : 'User',
+    stage: 'signedIn',
+  })
+}
 
 /** Not kept after a refresh, like the rest of the sample data. */
 export function rename(name: string) {

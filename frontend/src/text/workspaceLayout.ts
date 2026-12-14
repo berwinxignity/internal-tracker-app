@@ -1,7 +1,7 @@
 import type { BoardBackground } from '../hooks/useBoards'
 
 export const workspaceLayout = {
-  workspace: 'Workspace',
+  workspace: 'Internal Tracker workspace',
   role: 'Workspace Admin',
   mainMenu: 'Main',
   openMenu: 'Open menu',

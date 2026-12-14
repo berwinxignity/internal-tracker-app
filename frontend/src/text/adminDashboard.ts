@@ -5,6 +5,8 @@ export const adminDashboard = {
     return `Good ${partOfDay}, ${firstName}`
   },
   intro: 'Here’s how client workspaces are doing across the platform.',
+  loading: 'Loading…',
+  loadFailed: 'The dashboard could not be loaded. Refresh the page to try again.',
   kpi: {
     total: 'Total Clients',
     totalNote: 'One workspace each',

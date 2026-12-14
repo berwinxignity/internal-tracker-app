@@ -1,11 +1,21 @@
 /** Dates written as year-month-day. */
 const DAY_MS = 24 * 60 * 60 * 1000
 
-/** The day of a moment, where the user is. */
-export const toLocalDate = (time: Date) =>
-  new Date(time.getTime() - time.getTimezoneOffset() * 60_000).toISOString().slice(0, 10)
+/** The chosen time zone (see useApplyTimeZone). undefined: the one of the device. */
+let timeZone: string | undefined
+export const setTimeZone = (zone: string | undefined) => {
+  timeZone = zone || undefined
+}
+export const getTimeZone = () => timeZone
 
-/** Today where the user is. */
+/** The day of a moment, in the chosen time zone. */
+export const toLocalDate = (time: Date) =>
+  new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(time)
+
+/** The day of a moment written as text, such as the backend's '2026-12-14T17:00:00.000Z'. */
+export const toDay = (time: string) => toLocalDate(new Date(time))
+
+/** Today in the chosen time zone. */
 export const todayIso = () => toLocalDate(new Date())
 
 export const addDays = (date: string, days: number) =>
@@ -26,8 +36,8 @@ export function timeAgo(time: string) {
   return hours < 24 ? ago(hours, 'hour') : ago(Math.floor(hours / 24), 'day')
 }
 
-/** '2 Dec 2026, 09:20' where the user is. */
+/** '2 Dec 2026, 09:20' in the chosen time zone. */
 export const formatTime = (time: string) =>
   new Date(time)
-    .toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })
+    .toLocaleString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', timeZone })
     .replace('Sept', 'Sep')

@@ -8,6 +8,7 @@ import { UploadButton } from '../../components/UploadButton'
 import { usePlatformSettings, type PlatformSettings } from '../../hooks/usePlatformSettings'
 import { useTheme, type Theme } from '../../hooks/useTheme'
 import { adminSettings } from '../../text/adminSettings'
+import { tabTitle } from '../../text/common'
 
 const text = adminSettings.platform
 const card = 'rounded-panel border border-card-border bg-surface p-[18px] tablet:p-6'
@@ -15,7 +16,7 @@ const card = 'rounded-panel border border-card-border bg-surface p-[18px] tablet
 export function AdminSettingsPage() {
   return (
     <main className="flex w-full max-w-[980px] flex-col gap-5 px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{adminSettings.pageTitle}</title>
+      <title>{tabTitle(adminSettings.pageTitle)}</title>
       <div>
         <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{adminSettings.title}</h1>
         <p className="mt-1 text-14 text-muted">{adminSettings.intro}</p>

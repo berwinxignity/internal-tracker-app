@@ -11,6 +11,7 @@ import { useAway } from '../../hooks/useAway'
 import { useBoards, type Board } from '../../hooks/useBoards'
 import { usePeople } from '../../hooks/usePeople'
 import { useShowMessage } from '../../hooks/useShowMessage'
+import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { leave } from '../../text/leave'
@@ -26,8 +27,10 @@ export function BoardAccessPage() {
   const { adminCount } = usePeople()
   const [search, setSearch] = useState('')
   const foundBoards = allBoards.filter(({ name }) => name.toLowerCase().includes(search.trim().toLowerCase()))
+  const isLoaded = useIsWorkspaceLoaded()
   const board = boardId ? allBoards.find((item) => item.id === boardId) : allBoards[0]
 
+  if (!isLoaded && boardId && !board) return null
   if (boardId && !board) return <Navigate to={paths.boardAccessList(tenantId)} replace />
   return (
     <div className="flex items-start gap-[18px]">

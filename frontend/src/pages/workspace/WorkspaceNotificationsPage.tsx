@@ -4,6 +4,8 @@ import { Button } from '../../components/Button'
 import { ButtonLink } from '../../components/ButtonLink'
 import { ArchiveIcon, ArrowUpIcon, BellIcon, CheckIcon, ClockIcon, CommentIcon, LockIcon } from '../../components/icons'
 import { PersonAvatar } from '../../components/PersonAvatar'
+import { TextLink } from '../../components/TextLink'
+import { getTimeZone, toLocalDate, todayIso } from '../../dates'
 import { useTenant } from '../../hooks/useTenant'
 import {
   useWorkspaceNotifications,
@@ -12,6 +14,7 @@ import {
 } from '../../hooks/useWorkspaceNotifications'
 import { paths } from '../../paths'
 import { workspaceNotifications as text } from '../../text/workspaceNotifications'
+import { tabTitle } from '../../text/common'
 
 type Tab = keyof typeof text.tabs
 const tabs: Tab[] = ['all', 'unread', 'read']
@@ -35,7 +38,7 @@ export function WorkspaceNotificationsPage() {
 
   return (
     <main className="flex w-full max-w-[920px] flex-col gap-[18px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.title}</title>
+      <title>{tabTitle(text.title)}</title>
       <div className="flex min-h-9 flex-wrap items-center justify-between gap-x-3 gap-y-2 tablet:items-end">
         <div>
           <h1 className="text-18 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
@@ -89,7 +92,14 @@ export function WorkspaceNotificationsPage() {
             </ul>
           </section>
         ))}
-        {groups.length === 0 && <p className="p-12 text-center text-14 text-muted">{text.empty}</p>}
+        {groups.length === 0 && (
+          <div className="flex flex-col items-center gap-2 p-8 text-center text-14 text-muted tablet:p-12">
+            <p>{text.empty[tab]}</p>
+            <TextLink to={`${paths.workspaceSettings(tenantId)}#notifications`} className="font-semibold">
+              {text.emptyLink}
+            </TextLink>
+          </div>
+        )}
       </div>
     </main>
   )
@@ -98,12 +108,14 @@ export function WorkspaceNotificationsPage() {
 /** '08:45', 'Yesterday 17:20' or '1 Dec, 09:00'. */
 function formatWhen(iso: string) {
   const date = new Date(iso)
-  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: getTimeZone() })
   const yesterday = new Date()
   yesterday.setDate(yesterday.getDate() - 1)
-  if (date.toDateString() === new Date().toDateString()) return time
+  if (toLocalDate(date) === todayIso()) return time
   if (date.toDateString() === yesterday.toDateString()) return text.yesterday(time)
-  const day = date.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }).replace('Sept', 'Sep')
+  const day = date
+    .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: getTimeZone() })
+    .replace('Sept', 'Sep')
   return `${day}, ${time}`
 }
 

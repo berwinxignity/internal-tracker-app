@@ -1,5 +1,4 @@
 /** Stand-in for the backend that holds leave. Kept in memory. */
-import { addDays, todayIso } from '../dates'
 import { createStore } from './createStore'
 
 export type LeaveReason = '' | 'Holiday' | 'Medical' | 'Personal' | 'Other'
@@ -28,30 +27,12 @@ export interface Leave {
   shouldGiveBack: boolean
 }
 
-const standIn = (cardId: string): Handover => ({
-  boardId: 'q4-route-planning',
-  cardId,
-  toId: 'mei',
-  wasAssigned: false,
-})
-
 /**
  * One for each person, at most. Finished leave stays in it but is ignored.
  * The backend must hand cards over and give them back when the day comes: this sample
  * only does it at once, for leave that has started or is ended by hand.
  */
-export const leaveStore = createStore<readonly Leave[]>([
-  {
-    tenantId: '1001',
-    memberId: 'tom',
-    start: addDays(todayIso(), -6),
-    end: addDays(todayIso(), 3),
-    reason: 'Holiday',
-    plan: { 'HF-155': 'mei', 'HF-150': 'mei' },
-    handovers: [standIn('HF-155'), standIn('HF-150')],
-    shouldGiveBack: false,
-  },
-])
+export const leaveStore = createStore<readonly Leave[]>([])
 
 export function deleteLeave(tenantId: string, memberId: string) {
   leaveStore.set(leaveStore.get().filter((item) => item.tenantId !== tenantId || item.memberId !== memberId))

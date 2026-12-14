@@ -11,6 +11,7 @@ import { useAdminUsers, type AdminUser } from '../../hooks/useAdminUsers'
 import { paths } from '../../paths'
 import { adminUsers as text } from '../../text/adminUsers'
 import { validateEmail } from '../../validation'
+import { tabTitle } from '../../text/common'
 
 type Action = keyof typeof text.actions
 type ConfirmAction = keyof typeof text.confirm
@@ -80,7 +81,7 @@ export function AdminUsersPage() {
 
   return (
     <main className="flex flex-col gap-5 px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <PageHeading title={text.title} intro={text.intro} addLabel={text.invite} onAdd={() => setIsInviting(true)} />
 
       {notice && (

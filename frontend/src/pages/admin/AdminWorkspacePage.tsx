@@ -13,6 +13,7 @@ import { paths } from '../../paths'
 import { adminWorkspace as text } from '../../text/adminWorkspace'
 import { adminWorkspaces } from '../../text/adminWorkspaces'
 import { validateWorkspace } from '../../workspaceForm'
+import { tabTitle } from '../../text/common'
 
 const card = 'min-w-0 rounded-panel border border-card-border bg-surface p-[18px] tablet:p-[22px]'
 
@@ -41,7 +42,7 @@ function WorkspaceDetails({ workspace }: { workspace: Workspace }) {
 
   return (
     <main className="flex flex-col gap-5 px-4 pt-[18px] pb-7 wrap-anywhere tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pb-10">
-      <title>{text.pageTitle(workspace.clientName)}</title>
+      <title>{tabTitle(text.pageTitle(workspace.clientName))}</title>
       <nav aria-label={text.breadcrumb} className="text-13 text-muted">
         <TextLink to={paths.adminWorkspaces}>{text.workspaces}</TextLink> <span aria-hidden="true">/</span>{' '}
         {workspace.clientName}
@@ -141,8 +142,9 @@ function WorkspaceDetails({ workspace }: { workspace: Workspace }) {
 function Organization({ workspace }: { workspace: Workspace }) {
   const labels = text.organization
   const signInLinks = [
-    [labels.adminSignIn, paths.workspaceSignIn(workspace.tenantId)],
-    [labels.userSignIn, paths.userSignIn(workspace.tenantId)],
+    // One sign-in for everyone: the email decides whether it is an admin or a user.
+    [labels.adminSignIn, paths.adminSignIn],
+    [labels.userSignIn, paths.adminSignIn],
   ] as const
   const rows = [
     [labels.clientName, workspace.clientName],

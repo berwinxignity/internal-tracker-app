@@ -4,11 +4,12 @@ import { ButtonLink } from '../../components/ButtonLink'
 import { ClockIcon, WarningIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
 import { TextLink } from '../../components/TextLink'
-import { useAdminDashboard, type AttentionItem, type InactiveUser } from '../../hooks/useAdminDashboard'
+import { useAdminDashboard, useLoadAdminDashboard, type AttentionItem, type InactiveUser } from '../../hooks/useAdminDashboard'
 import { useAdminSession } from '../../hooks/useAdminSession'
 import { paths } from '../../paths'
 import { adminDashboard as text } from '../../text/adminDashboard'
 import { adminLayout } from '../../text/adminLayout'
+import { tabTitle } from '../../text/common'
 
 const card = 'rounded-panel border border-card-border bg-surface p-5'
 const twoColumns = 'grid grid-cols-[repeat(auto-fit,minmax(min(380px,100%),1fr))] gap-4'
@@ -17,10 +18,23 @@ const INACTIVE_SECTION_ID = 'inactive'
 export function AdminDashboardPage() {
   const { session } = useAdminSession()
   const firstName = session?.name.split(' ')[0] ?? ''
+  const status = useLoadAdminDashboard()
+
+  // Nothing is drawn until the real numbers arrive, so no made-up figures flash on screen.
+  if (status !== 'ready') {
+    return (
+      <main className="px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 desktop:px-8 desktop:pt-7">
+        <title>{tabTitle(text.pageTitle)}</title>
+        <p className="text-15 text-muted" role="status">
+          {status === 'loading' ? text.loading : text.loadFailed}
+        </p>
+      </main>
+    )
+  }
 
   return (
     <main className="flex flex-col gap-6 px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
-      <title>{text.pageTitle}</title>
+      <title>{tabTitle(text.pageTitle)}</title>
       <PageHeading
         title={text.greeting(new Date().getHours(), firstName)}
         intro={text.intro}
@@ -189,7 +203,7 @@ function ClientStatus() {
             {item.label}
             <span className="flex-1" />
             <b>{item.count}</b>
-            <span className="w-11 text-right text-muted">{Math.round((item.count / total) * 100)}%</span>
+            <span className="w-11 text-right text-muted">{total ? Math.round((item.count / total) * 100) : 0}%</span>
           </div>
         ))}
       </div>

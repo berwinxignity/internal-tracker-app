@@ -1,6 +1,7 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
 import { AdminSessionProvider } from './hooks/useAdminSession'
 import { AdminLayout } from './components/AdminLayout'
+import { TenantHome } from './components/TenantHome'
 import { TenantRoute } from './components/TenantRoute'
 import { WorkspaceLayout } from './components/WorkspaceLayout'
 import { AdminAuditLogPage } from './pages/admin/AdminAuditLogPage'
@@ -33,14 +34,15 @@ import { WorkspaceActivityPage } from './pages/workspace/WorkspaceActivityPage'
 import { WorkspaceComingSoonPage } from './pages/workspace/WorkspaceComingSoonPage'
 import { WorkspaceDashboardPage } from './pages/workspace/WorkspaceDashboardPage'
 import { WorkspaceForgotPasswordPage } from './pages/workspace/WorkspaceForgotPasswordPage'
+import { WorkspaceNotFoundPage } from './pages/workspace/WorkspaceNotFoundPage'
 import { WorkspaceNotificationsPage } from './pages/workspace/WorkspaceNotificationsPage'
 import { WorkspaceSettingsPage } from './pages/workspace/WorkspaceSettingsPage'
-import { WorkspaceSignInPage } from './pages/workspace/WorkspaceSignInPage'
 import { InvitationEmailPage } from './pages/user/InvitationEmailPage'
 import { MyBoardsPage } from './pages/user/MyBoardsPage'
 import { UserNotFoundPage } from './pages/user/UserNotFoundPage'
 import { UserLayout } from './components/UserLayout'
 import { PlaceholderPage } from './pages/PlaceholderPage'
+import { Notice } from './components/Notice'
 import { Tooltip } from './components/Tooltip'
 import { paths } from './paths'
 import { common } from './text/common'
@@ -48,6 +50,7 @@ import { common } from './text/common'
 const router = createBrowserRouter([
   { path: '/', element: <Navigate to={paths.adminSignIn} replace /> },
   { path: paths.adminSignIn, element: <AdminSignInPage /> },
+  { path: paths.acceptInvitation(':token'), element: <OnboardingPage /> },
   { path: paths.adminAuthenticator, element: <AdminAuthenticatorPage /> },
   { path: paths.adminVerify, element: <AdminVerifyPage /> },
   { path: paths.adminForgotPassword, element: <AdminForgotPasswordPage /> },
@@ -71,8 +74,8 @@ const router = createBrowserRouter([
   {
     element: <TenantRoute />,
     children: [
-      { path: paths.userSignIn(':tenantId'), element: <WorkspaceSignInPage key="user" role="User" /> },
-      { path: paths.userForgotPassword(':tenantId'), element: <WorkspaceForgotPasswordPage key="user" isUser /> },
+      { path: paths.userSignIn(':tenantId'), element: <TenantHome /> },
+      { path: paths.userForgotPassword(':tenantId'), element: <WorkspaceForgotPasswordPage key="user" /> },
       { path: paths.memberInvitation(':tenantId', ':invitationId'), element: <OnboardingPage key="member" /> },
       { path: paths.invitationEmail(':tenantId', ':invitationId'), element: <InvitationEmailPage /> },
       {
@@ -85,7 +88,7 @@ const router = createBrowserRouter([
         ],
       },
       { path: '/t/:tenantId/*', element: <UserNotFoundPage /> },
-      { path: paths.workspaceSignIn(':tenantId'), element: <WorkspaceSignInPage key="admin" role="Workspace Admin" /> },
+      { path: paths.workspaceSignIn(':tenantId'), element: <TenantHome /> },
       { path: paths.workspaceForgotPassword(':tenantId'), element: <WorkspaceForgotPasswordPage /> },
       { path: paths.invitation(':tenantId'), element: <OnboardingPage /> },
       {
@@ -123,8 +126,7 @@ const router = createBrowserRouter([
           { path: paths.workspaceNotifications(':tenantId'), element: <WorkspaceNotificationsPage /> },
           { path: paths.workspaceIntegrations(':tenantId'), element: <IntegrationsPage /> },
           { path: paths.workspaceSettings(':tenantId'), element: <WorkspaceSettingsPage /> },
-          // Temporary: every workspace page that is not built yet.
-          { path: '/t/:tenantId/admin/*', element: <WorkspaceComingSoonPage /> },
+          { path: '/t/:tenantId/admin/*', element: <WorkspaceNotFoundPage /> },
         ],
       },
     ],
@@ -137,6 +139,7 @@ export function App() {
     <AdminSessionProvider>
       <RouterProvider router={router} />
       <Tooltip />
+      <Notice />
     </AdminSessionProvider>
   )
 }

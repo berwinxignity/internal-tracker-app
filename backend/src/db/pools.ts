@@ -36,9 +36,9 @@ export function tenantPool(dbName: string): pg.Pool {
 }
 
 /** Finds a client's database from its number (the 1001 in /t/1001/...). */
-export async function poolForTenantRef(publicRef: number): Promise<pg.Pool | null> {
+export async function poolForTenantRef(publicRef: number, activeOnly = false): Promise<pg.Pool | null> {
   const { rows } = await adminPool.query<{ db_name: string }>(
-    'SELECT db_name FROM tenants WHERE public_ref = $1 AND db_ready',
+    `SELECT db_name FROM tenants WHERE public_ref = $1 AND db_ready ${activeOnly ? 'AND suspended_at IS NULL' : ''}`,
     [publicRef],
   )
   const dbName = rows[0]?.db_name

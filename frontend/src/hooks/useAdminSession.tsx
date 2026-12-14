@@ -1,20 +1,11 @@
-import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
-import {
-  checkCode,
-  checkPassword,
-  checkRecoveryCode,
-  getAdminName,
-  setAdminName,
-  type AuthResult,
-} from '../data/adminAuthService'
-import { isKnownDevice, isPretendingNewDevice, rememberDevice } from '../data/adminDevices'
+import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { api, ApiError, signOutAndLeave } from '../api'
+import { checkCode, setAdminName } from '../data/adminAuthService'
 import { renameAdmin } from '../data/adminUsers'
+import { adoptSignedInUser } from '../data/workspaceAuth'
+import { AdminSessionContext, type AdminSessionValue, type AdminStage, type SignedInUser } from './adminSessionContext'
 
-/**
- * 'setup': first sign-in, must set up the authenticator.
- * 'verify': signing in from a new device, must enter a code.
- */
-export type AdminStage = 'setup' | 'verify' | 'signedIn'
+export type { AdminStage, SignedInUser } from './adminSessionContext'
 
 interface AdminSession {
   email: string
@@ -22,69 +13,79 @@ interface AdminSession {
   stage: AdminStage
 }
 
-type SignInResult = { result: 'success'; stage: AdminStage } | { result: Exclude<AuthResult, 'success'> }
-
-interface AdminSessionValue {
-  session: AdminSession | null
-  signIn: (email: string, password: string) => Promise<SignInResult>
-  verifyCode: (code: string) => Promise<AuthResult>
-  verifyRecoveryCode: (code: string) => Promise<AuthResult>
-  completeSignIn: () => void
-  rename: (name: string) => void
-  signOut: () => void
-}
-
-const AdminSessionContext = createContext<AdminSessionValue | null>(null)
-
-// Keeps a signed-in sample admin signed in after a refresh. The backend replaces this.
-const STORAGE_KEY = 'admin-signed-in-email'
-
-function storeEmail(email: string | null) {
-  try {
-    if (email) sessionStorage.setItem(STORAGE_KEY, email)
-    else sessionStorage.removeItem(STORAGE_KEY)
-  } catch {
-    // Storage is blocked: a refresh signs out.
-  }
-}
-
-function restoreSession(): AdminSession | null {
-  try {
-    const email = sessionStorage.getItem(STORAGE_KEY)
-    return email ? { email, name: getAdminName(email), stage: 'signedIn' } : null
-  } catch {
-    return null
-  }
-}
-
-function getStage(email: string): AdminStage {
-  if (isPretendingNewDevice()) return 'verify'
-  return isKnownDevice(email) ? 'signedIn' : 'setup'
+/** Temporary: the workspace screens still read their own session store (see adoptSignedInUser). */
+function adoptUser(user: SignedInUser) {
+  adoptSignedInUser({
+    tenantRef: user.tenantRef ?? 0,
+    name: user.name,
+    email: user.email,
+    tenantName: user.tenantName ?? '',
+    isAdmin: user.role === 'tenant_admin',
+  })
 }
 
 export function AdminSessionProvider({ children }: { children: ReactNode }) {
-  const [session, setSession] = useState<AdminSession | null>(restoreSession)
+  const [session, setSession] = useState<AdminSession | null>(null)
+  const [isReady, setIsReady] = useState(false)
+  // Kept in memory only: it proves the password was right, and lasts 5 minutes.
+  const ticket = useRef<string | null>(null)
+
+  // After a refresh the cookie still signs the person in. Ask the backend who it is.
+  useEffect(() => {
+    let isCurrent = true
+    api<SignedInUser>('GET', '/auth/me')
+      .then((user) => {
+        if (!isCurrent) return
+        if (user.role === 'platform_admin') setSession({ email: user.email, name: user.name, stage: 'signedIn' })
+        else adoptUser(user)
+      })
+      .catch(() => undefined) // not signed in, or the backend is off
+      .finally(() => isCurrent && setIsReady(true))
+    return () => {
+      isCurrent = false
+    }
+  }, [])
 
   const value = useMemo<AdminSessionValue>(
     () => ({
       session,
+      isReady,
       async signIn(typedEmail, password) {
-        const result = await checkPassword(typedEmail, password)
-        if (result !== 'success') return { result }
-
-        const email = typedEmail.trim().toLowerCase()
-        const stage = getStage(email)
-        setSession({ email, name: getAdminName(email), stage })
-        storeEmail(stage === 'signedIn' ? email : null)
-        return { result, stage }
+        try {
+          const email = typedEmail.trim().toLowerCase()
+          const response = await api<{ ticket: string }>('POST', '/auth/login', { email, password })
+          ticket.current = response.ticket
+          // The name is not known until the code is accepted.
+          setSession({ email, name: '', stage: 'verify' })
+          return { result: 'success', stage: 'verify' }
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) return { result: 'invalid' }
+          if (error instanceof ApiError && error.status === 429) return { result: 'locked' }
+          return { result: 'error' }
+        }
+      },
+      async confirmSignIn(code) {
+        if (!ticket.current) return { result: 'expired' }
+        try {
+          const user = await api<SignedInUser>('POST', '/auth/verify-code', { ticket: ticket.current, code })
+          ticket.current = null
+          // Only Platform Admins use this session. Client people get theirs in the workspace session.
+          if (user.role === 'platform_admin') setSession({ email: user.email, name: user.name, stage: 'signedIn' })
+          else adoptUser(user)
+          return { result: 'success', user }
+        } catch (error) {
+          if (error instanceof ApiError && error.status === 401) return { result: 'invalid' }
+          if (error instanceof ApiError && error.status === 429) return { result: 'locked' }
+          if (error instanceof ApiError && error.status === 400) {
+            ticket.current = null
+            return { result: 'expired' }
+          }
+          return { result: 'error' }
+        }
       },
       verifyCode: (code) => checkCode(session?.email ?? '', code),
-      verifyRecoveryCode: (code) => checkRecoveryCode(session?.email ?? '', code),
       completeSignIn() {
-        if (!session) return
-        rememberDevice(session.email)
-        storeEmail(session.email)
-        setSession({ ...session, stage: 'signedIn' })
+        if (session) setSession({ ...session, stage: 'signedIn' })
       },
       rename(name) {
         if (!session) return
@@ -93,11 +94,11 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
         setSession({ ...session, name })
       },
       signOut() {
-        storeEmail(null)
-        setSession(null)
+        ticket.current = null
+        signOutAndLeave()
       },
     }),
-    [session],
+    [session, isReady],
   )
 
   return <AdminSessionContext value={value}>{children}</AdminSessionContext>

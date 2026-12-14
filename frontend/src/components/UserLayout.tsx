@@ -1,4 +1,5 @@
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+import { useApplyTimeZone } from '../hooks/useApplyTimeZone'
 import { useLayoutState } from '../hooks/useLayoutState'
 import { useMyBoards } from '../hooks/useMyBoards'
 import { usePeople } from '../hooks/usePeople'
@@ -22,7 +23,7 @@ const MENU_ID = 'user-menu'
 const navClass = ({ isActive }: { isActive: boolean }) =>
   `${navItem} ${isActive ? 'bg-primary-soft font-semibold text-link-strong' : navItemIdle}`
 
-/** Side menu and top bar around every page of a User. Sends signed-out visitors to the users' sign-in. */
+/** Side menu and top bar around every page of a User. Sends signed-out visitors to the sign-in. */
 export function UserLayout() {
   const navigate = useNavigate()
   const { tenantId } = useTenant()
@@ -33,14 +34,15 @@ export function UserLayout() {
     useLayoutState()
   const closeMenu = () => setIsMenuOpen(false)
   useApplyTheme()
+  useApplyTimeZone()
   useShortcuts({
     '?': context.openShortcuts,
     '/': focusSearch,
-    'g b': () => navigate(paths.userBoards(tenantId)),
-    'g s': () => navigate(paths.userSettings(tenantId)),
+    b: () => navigate(paths.userBoards(tenantId)),
+    s: () => navigate(paths.userSettings(tenantId)),
   })
 
-  if (session?.stage !== 'signedIn') return <Navigate to={paths.userSignIn(tenantId)} replace />
+  if (session?.stage !== 'signedIn') return <Navigate to={paths.adminSignIn} replace />
   if (session.role !== 'User') return <Navigate to={paths.workspaceDashboard(tenantId)} replace />
 
   return (

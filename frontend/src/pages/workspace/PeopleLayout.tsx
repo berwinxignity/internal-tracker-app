@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useMatch } from 'react-router'
+import { NavLink, Outlet, useMatch, useLocation } from 'react-router'
 import { AddPersonIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
 import { useInvitations } from '../../hooks/useInvitations'
@@ -8,6 +8,7 @@ import { useWorkspaceSession } from '../../hooks/useWorkspaceAuth'
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout'
 import { paths } from '../../paths'
 import { people as text } from '../../text/people'
+import { tabTitle } from '../../text/common'
 
 /** Title and tabs of the People pages. */
 export function PeopleLayout() {
@@ -18,6 +19,7 @@ export function PeopleLayout() {
   const layout = useWorkspaceLayout()
   const isActivity = useMatch(paths.workspaceActivity(':tenantId')) !== null
   const isBoardAccess = useMatch(`${paths.boardAccessList(':tenantId')}/*`) !== null
+  const { pathname } = useLocation()
   const tabs = [
     { to: paths.workspacePeople(tenantId), label: text.tabs.members, note: members.length, isExact: true },
     { to: paths.workspaceInvitations(tenantId), label: text.tabs.invitations, note: text.pending(pendingCount) },
@@ -27,7 +29,7 @@ export function PeopleLayout() {
 
   return (
     <main className="flex flex-col gap-[18px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pb-10">
-      <title>{text.title}</title>
+      <title>{tabTitle(text.title)}</title>
       <PageHeading
         title={text.title}
         intro={text.intro(session?.workspaceName ?? '')}
@@ -35,6 +37,7 @@ export function PeopleLayout() {
         {...(!isBoardAccess && !isActivity && {
           addLabel: text.invite,
           addTo: paths.invitePeople(tenantId),
+          addState: { from: pathname },
           addIcon: <AddPersonIcon size={18} />,
         })}
       />

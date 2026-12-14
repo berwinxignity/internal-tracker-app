@@ -1,4 +1,5 @@
-/** Stand-in for the backend that talks to Granola (AI meeting notes). Kept in memory. */
+/** The Granola connection of the workspace and its meeting notes. The backend talks to Granola. */
+import { api, ApiError } from '../api'
 import { createStore } from './createStore'
 export { findCardBoard as findCardBoardId } from './kanban'
 
@@ -7,84 +8,112 @@ export interface GranolaNote {
   title: string
   /** ISO date and time of the meeting. */
   time: string
-  minutes: number
+  /** null: the meeting was not in a calendar. */
+  minutes: number | null
   attendees: readonly string[]
-  /** Summary and action items. Lines starting with "- " are a list. */
+  /** Summary and action items, as Markdown. */
   content: string
+  /** The note in Granola. Empty when not known. */
+  url: string
+  /** The card made from the note. */
+  card: { id: string; boardId: string } | null
+}
+
+export interface Meeting {
+  /** The note's ID in Granola. */
+  id: string
+  time: string
+  /** From the calendar. */
+  plannedMinutes: number | null
+  /** Estimated from the transcript. */
+  actualMinutes: number | null
+  organiser: string | null
+  /** The calendar event's ID. */
+  eventId: string | null
+  people: readonly { name: string | null; email: string }[]
+  /** 'off': Granola does not allow reading transcripts. */
+  transcript: 'ok' | 'none' | 'off'
+  /** The transcript was too long to read in full. */
+  isCut: boolean
+  speakers: readonly { label: string; lines: number; seconds: number; share: number | null }[]
+  lines: readonly { speaker: string; text: string }[]
 }
 
 export interface GranolaConnection {
-  tenantId: string
-  /** Only the end of the key is kept for the screen. The backend stores the key encrypted. */
+  /** Only the end of the key is sent to the screen. */
   keyEnding: string
   connectedAt: string
   connectedBy: string
-  /** Card made from each note, by note ID. */
-  cards: Readonly<Record<string, { boardId: string; cardId: string }>>
 }
 
-const HOUR_MS = 60 * 60 * 1000
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString()
+/** Why Granola did not answer as hoped. */
+export type GranolaProblem = 'invalid_key' | 'not_allowed' | 'busy' | 'unreachable'
 
-/** Sample notes that Granola would return. */
-export const sampleNotes: readonly GranolaNote[] = [
-  {
-    id: 'note-1',
-    title: 'Weekly carrier review',
-    time: hoursAgo(5),
-    minutes: 32,
-    attendees: ['Lena Okafor', 'Mei Kwan', 'Tom Briggs'],
-    content:
-      'Kestrel raised fuel surcharges by 4% from January. Atlas is holding rates until March.\nAction items:\n- Ask Kestrel for a written quote\n- Compare lane 4 costs with Atlas\n- Share the summary with finance by Friday',
-  },
-  {
-    id: 'note-2',
-    title: 'Port strike contingency sync',
-    time: hoursAgo(28),
-    minutes: 45,
-    attendees: ['Lena Okafor', 'Ravi Shah'],
-    content:
-      'The strike vote is on 15 Dec. Penang can take 2 extra trucks a day; Port Klang is the fallback.\nAction items:\n- Confirm trucking capacity with Kestrel\n- Draft the client notice for affected shipments',
-  },
-  {
-    id: 'note-3',
-    title: 'Atlas Logistics onboarding call',
-    time: hoursAgo(74),
-    minutes: 25,
-    attendees: ['Mei Kwan', 'Priya Nair'],
-    content:
-      'Atlas signed the contract. First shipment planned for 6 Jan.\nAction items:\n- Send the welcome pack\n- Set up their portal account\n- Book the kick-off meeting',
-  },
-]
-
-export const granolaStore = createStore<readonly GranolaConnection[]>([])
-
-const wait = () => new Promise((resolve) => setTimeout(resolve, 600))
-/** Sample check. The backend asks Granola whether the key works. */
-const MIN_KEY_LENGTH = 12
-
-export async function connectGranola(tenantId: string, apiKey: string, connectedBy: string) {
-  await wait()
-  const key = apiKey.trim()
-  if (key.length < MIN_KEY_LENGTH) return false
-  disconnectGranola(tenantId)
-  granolaStore.set([
-    ...granolaStore.get(),
-    { tenantId, keyEnding: key.slice(-4), connectedAt: new Date().toISOString(), connectedBy, cards: {} },
-  ])
-  return true
+export interface GranolaState {
+  tenantId: string
+  /** false until the backend has said whether Granola is connected. */
+  isKnown: boolean
+  connection: GranolaConnection | null
+  notes: readonly GranolaNote[]
+  isReading: boolean
+  problem?: GranolaProblem
 }
 
-export function disconnectGranola(tenantId: string) {
-  granolaStore.set(granolaStore.get().filter((item) => item.tenantId !== tenantId))
+const unknown: GranolaState = { tenantId: '', isKnown: false, connection: null, notes: [], isReading: false }
+
+export const granolaStore = createStore<GranolaState>(unknown)
+
+const PATH = '/workspace/integrations/granola'
+
+const change = (changes: Partial<GranolaState>) => granolaStore.set({ ...granolaStore.get(), ...changes })
+
+const toProblem = (error: unknown): GranolaProblem => {
+  const code = error instanceof ApiError ? (error.body as { error?: string } | null)?.error : undefined
+  return code === 'invalid_key' || code === 'not_allowed' || code === 'busy' ? code : 'unreachable'
 }
 
-export function saveNoteCard(tenantId: string, noteId: string, boardId: string, cardId: string) {
-  granolaStore.set(
-    granolaStore
-      .get()
-      .map((item) =>
-        item.tenantId === tenantId ? { ...item, cards: { ...item.cards, [noteId]: { boardId, cardId } } } : item,
-      ),
-  )
+/** The newest notes, asked from Granola now. */
+export async function readNotes() {
+  change({ isReading: true, problem: undefined })
+  try {
+    change({ notes: await api<GranolaNote[]>('GET', `${PATH}/notes`), isReading: false })
+  } catch (error) {
+    change({ isReading: false, problem: toProblem(error) })
+  }
+}
+
+export const readMeeting = (noteId: string) => api<Meeting>('GET', `${PATH}/notes/${encodeURIComponent(noteId)}`)
+
+/** For a request that failed. */
+export const problemOf = (error: unknown) => toProblem(error)
+
+export async function loadGranola(tenantId: string) {
+  if (granolaStore.get().tenantId !== tenantId) granolaStore.set({ ...unknown, tenantId })
+  try {
+    const { connection } = await api<{ connection: GranolaConnection | null }>('GET', PATH)
+    change({ isKnown: true, connection, ...(!connection && { notes: [], problem: undefined }) })
+    if (connection) await readNotes()
+  } catch {
+    change({ isKnown: true, problem: 'unreachable' })
+  }
+}
+
+/** undefined: connected. */
+export async function connectGranola(tenantId: string, apiKey: string): Promise<GranolaProblem | undefined> {
+  try {
+    await api('POST', PATH, { apiKey })
+  } catch (error) {
+    return toProblem(error)
+  }
+  void loadGranola(tenantId)
+}
+
+export async function disconnectGranola() {
+  await api('POST', `${PATH}/disconnect`)
+  change({ connection: null, notes: [], problem: undefined })
+}
+
+export async function saveNoteCard(noteId: string, card: { id: string; boardId: string }) {
+  change({ notes: granolaStore.get().notes.map((note) => (note.id === noteId ? { ...note, card } : note)) })
+  await api('POST', `${PATH}/notes/${encodeURIComponent(noteId)}/card`, { cardId: card.id })
 }

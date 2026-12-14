@@ -1,11 +1,6 @@
 import { useEffect, useEffectEvent } from 'react'
 
-/** Time to press the second key after G. */
-const GO_MS = 1200
 const textFields = 'input:not([type=checkbox], [type=radio], [type=file]), textarea, select, [contenteditable=true]'
-
-// Shared by all callers, so "G then M" does not also run M.
-let goUntil = 0
 
 function getKeyName({ key, shiftKey }: KeyboardEvent) {
   const name = key.toLowerCase()
@@ -13,7 +8,7 @@ function getKeyName({ key, shiftKey }: KeyboardEvent) {
 }
 
 /**
- * Runs actions on keys: 'c', '?', 'shift+z', 'escape', or 'g d' for G then D.
+ * Runs actions on keys: 'c', '?', 'shift+z' or 'escape'.
  * They do nothing while the user is typing, with Ctrl, Cmd or Alt, or when a popup is open.
  */
 export function useShortcuts(actions: Readonly<Record<string, () => void>>) {
@@ -33,15 +28,9 @@ export function useShortcuts(actions: Readonly<Record<string, () => void>>) {
       return
     }
     if (field || (hasDialog && name !== '?')) return
-    if (name === 'g') {
-      goUntil = event.timeStamp + GO_MS
-      return
-    }
-    const isGo = event.timeStamp < goUntil
-    const run = actions[isGo ? `g ${name}` : name]
+    const run = actions[name]
     if (!run) return
     event.preventDefault()
-    goUntil = 0
     run()
   })
 

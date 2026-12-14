@@ -72,7 +72,7 @@ export function KanbanCard({
       className={`flex flex-col gap-2.5 rounded-box border p-3 transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
         isDragged
           ? 'scale-[.97] border-dashed border-card-hover bg-inset opacity-50'
-          : 'border-border bg-surface shadow-[0_1px_2px_var(--color-tab-shadow)] hover:border-card-hover hover:shadow-[0_8px_18px_var(--color-menu-shadow)] motion-safe:hover:-translate-y-0.5'
+          : 'border-(--column-line,var(--color-border)) border-l-4 border-l-(--column-accent,var(--color-border)) bg-(--column-card,var(--color-surface)) shadow-[0_1px_2px_var(--color-tab-shadow)] hover:border-card-hover hover:shadow-[0_8px_18px_var(--color-menu-shadow)] motion-safe:hover:-translate-y-0.5'
       } ${isReadOnly ? '' : 'cursor-grab active:cursor-grabbing'} ${hasLanded ? 'motion-safe:animate-card-land' : ''}`}
     >
       <div className="flex items-center justify-between gap-1.5">
