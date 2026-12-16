@@ -361,7 +361,7 @@ function Toolbar({ editor, error, onError, onImage }: ToolbarProps) {
                   closePanel()
                 }}
                 style={{ background: color }}
-                className={`size-7 rounded-full border border-swatch-border pointer-coarse:size-9 ${
+                className={`size-7 rounded-full border border-swatch-border max-tablet:size-9 pointer-coarse:size-9 ${
                   state.highlight === color ? 'ring-2 ring-primary' : ''
                 }`}
               />
@@ -488,7 +488,7 @@ function Tool({ label, shortcut, isOn = false, isOpen, isDisabled, onClick, chil
       // Keeps the selected text selected.
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-[6px] px-1.5 disabled:opacity-40 pointer-coarse:h-10 pointer-coarse:min-w-9 ${
+      className={`inline-flex h-8 min-w-8 items-center justify-center gap-0.5 rounded-[6px] px-1.5 disabled:opacity-40 max-tablet:h-10 max-tablet:min-w-9 pointer-coarse:h-10 pointer-coarse:min-w-9 ${
         isOn || isOpen ? 'bg-primary-soft text-link-strong' : 'text-body enabled:hover:bg-page-tint'
       }`}
     >
@@ -540,7 +540,7 @@ function Choice({ isOn = false, isSubmit = false, onClick, children }: ChoicePro
       type={isSubmit ? 'submit' : 'button'}
       onMouseDown={(event) => event.preventDefault()}
       onClick={onClick}
-      className={`h-8 rounded-[6px] px-2.5 text-13 font-semibold pointer-coarse:h-10 ${
+      className={`h-8 rounded-[6px] px-2.5 text-13 font-semibold max-tablet:h-10 pointer-coarse:h-10 ${
         isOn ? 'bg-primary-soft text-link-strong' : 'text-body hover:bg-page-tint'
       }`}
     >

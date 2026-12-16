@@ -85,7 +85,7 @@ export function KanbanCard({
         to={paths.workspaceCard(tenantId, boardId, card.id)}
         // Dragging the title must drag the card, not the link.
         draggable={false}
-        className={`text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-primary-hover ${
+        className={`line-clamp-3 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-primary-hover ${
           stage.isDone ? 'text-muted line-through' : ''
         }`}
       >

@@ -1,11 +1,13 @@
-import { useId, useState, type ReactNode } from 'react'
-import { daysBetween, formatTime, toDay, todayIso } from '../dates'
+import { useId, useRef, useState, type ReactNode } from 'react'
+import { daysBetween, formatTime, isDueDate, MIN_DUE, toDay, todayIso } from '../dates'
 import { formatDate } from '../formatDate'
 import { useAway } from '../hooks/useAway'
 import { useCard } from '../hooks/useCard'
 import { useKanban, type Card, type Priority } from '../hooks/useKanban'
 import { usePeople, type Member } from '../hooks/usePeople'
+import { useShowMessage } from '../hooks/useShowMessage'
 import { cardPage as text } from '../text/cardPage'
+import { common } from '../text/common'
 import { leave } from '../text/leave'
 import { AwayTag } from './AwayTag'
 import { Button } from './Button'
@@ -22,9 +24,9 @@ const priorities: { value: Priority; color: string }[] = [
 ]
 
 const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-12 font-semibold'
-const addButton = 'py-1 text-13 font-semibold text-primary hover:text-primary-hover pointer-coarse:min-h-10'
+const addButton = 'py-1 text-13 font-semibold text-primary hover:text-primary-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
 const pickList = 'mt-1.5 rounded-box border border-border bg-surface p-1 shadow-[0_8px_20px_var(--color-menu-shadow)]'
-const removeButton = 'ml-auto grid size-7 flex-none place-items-center rounded-[6px] text-muted hover:bg-page-tint hover:text-text pointer-coarse:size-10'
+const removeButton = 'ml-auto grid size-7 flex-none place-items-center rounded-[6px] text-muted hover:bg-page-tint hover:text-text max-tablet:size-10 pointer-coarse:size-10'
 
 interface CardFieldsProps {
   boardId: string
@@ -241,7 +243,7 @@ function PriorityField({ boardId, card, isReadOnly }: FieldProps) {
         {priorities.map(({ value, color }) => (
           <label
             key={value}
-            className={`relative flex h-8 cursor-pointer items-center justify-center rounded-full text-13 font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary pointer-coarse:h-10 ${
+            className={`relative flex h-8 cursor-pointer items-center justify-center rounded-full text-13 font-semibold transition-colors has-focus-visible:outline-2 has-focus-visible:outline-primary max-tablet:h-10 pointer-coarse:h-10 ${
               value === card.priority
                 ? `${color} shadow-[0_1px_3px_var(--color-tab-shadow)]`
                 : 'text-body hover:text-text'
@@ -264,7 +266,10 @@ function PriorityField({ boardId, card, isReadOnly }: FieldProps) {
 
 function DueDate({ boardId, card, isReadOnly }: FieldProps) {
   const { update, stage } = useCard(boardId, card.id)
-  const [isEditing, setIsEditing] = useState(false)
+  const showMessage = useShowMessage()
+  /** What is in the date box. undefined: it is closed. */
+  const [draft, setDraft] = useState<string>()
+  const draftRef = useRef<string>(undefined)
   const { due } = card
   const days = due ? daysBetween(todayIso(), due) : 0
   const label = due
@@ -281,19 +286,41 @@ function DueDate({ boardId, card, isReadOnly }: FieldProps) {
     else update({ due: null }, text.actions.dueRemoved)
   }
 
+  function edit(value: string | undefined) {
+    draftRef.current = value
+    setDraft(value)
+  }
+
+  // Saved once, when the box is left or Enter is pressed: a change arrives with every key typed.
+  function finish() {
+    const next = draftRef.current
+    edit(undefined)
+    // Empty: the date is not complete. Removing it has its own button.
+    if (!next || next === due) return
+    if (isDueDate(next)) save(next)
+    else showMessage(common.dueInvalid)
+  }
+
   return (
     <Field label={text.due}>
-      {isEditing && !isReadOnly ? (
+      {draft !== undefined && !isReadOnly ? (
         <div className="flex flex-col items-start">
           <input
             type="date"
             autoFocus
             aria-label={text.due}
-            value={due ?? ''}
-            onChange={(event) => {
-              if (event.target.value) save(event.target.value)
+            min={MIN_DUE}
+            max="9999-12-31"
+            value={draft}
+            onChange={(event) => edit(event.target.value)}
+            onBlur={finish}
+            onKeyDown={(event) => {
+              if (event.key !== 'Enter' && event.key !== 'Escape') return
+              // Escape leaves the date as it was, without closing the card.
+              event.preventDefault()
+              if (event.key === 'Enter') finish()
+              else edit(undefined)
             }}
-            onBlur={() => setIsEditing(false)}
             className="h-10 w-full rounded-control border border-input-border bg-surface px-2.5 text-14 text-text pointer-coarse:text-16"
           />
           {due && (
@@ -301,8 +328,8 @@ function DueDate({ boardId, card, isReadOnly }: FieldProps) {
               type="button"
               // Before the input loses the focus and closes.
               onPointerDown={() => {
+                edit(undefined)
                 save(null)
-                setIsEditing(false)
               }}
               className={addButton}
             >
@@ -317,8 +344,8 @@ function DueDate({ boardId, card, isReadOnly }: FieldProps) {
           ) : (
             <button
               type="button"
-              onClick={() => setIsEditing(true)}
-              className="-mx-1.5 rounded-[6px] px-1.5 text-left text-14 hover:bg-page-tint pointer-coarse:min-h-10"
+              onClick={() => edit(due ?? '')}
+              className="-mx-1.5 rounded-[6px] px-1.5 text-left text-14 hover:bg-page-tint max-tablet:min-h-10 pointer-coarse:min-h-10"
             >
               {label}
             </button>
@@ -358,7 +385,7 @@ function Labels({ boardId, card, isReadOnly }: FieldProps) {
                 onClick={() =>
                   update({ labels: card.labels.filter((item) => item !== label) }, text.actions.labelRemoved, label)
                 }
-                className="-mr-1 grid size-4 place-items-center pointer-coarse:size-7"
+                className="-mr-1 grid size-4 place-items-center max-tablet:size-8 pointer-coarse:size-8"
               >
                 <CloseIcon size={11} />
               </button>

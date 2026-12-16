@@ -16,11 +16,13 @@ import { usePending } from '../../hooks/usePending'
 import { useShowMessage } from '../../hooks/useShowMessage'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
-import { fromMarkdown, toPlainText } from '../../richContent'
+import { fromMarkdown, toPreviewLines } from '../../richContent'
 import { integrations as text } from '../../text/integrations'
 import { tabTitle } from '../../text/common'
 
 const panel = 'rounded-panel border border-card-border bg-surface'
+/** Lines of a note shown in the list; "Meeting details" has all of it. */
+const PREVIEW_LINES = 3
 
 /** Apps connected to one workspace. Workspace Admins only. */
 export function IntegrationsPage() {
@@ -222,9 +224,15 @@ function NoteRow({ note }: { note: GranolaNote }) {
             </>
           )}
         </div>
-        <p className="mt-1.5 line-clamp-2 text-13 leading-normal wrap-anywhere text-body">
-          {toPlainText(fromMarkdown(note.content))}
-        </p>
+        <div className="mt-1.5 text-13 leading-normal text-body">
+          {toPreviewLines(fromMarkdown(note.content), PREVIEW_LINES).map((line, index) => (
+            // The lines of one note never move, so their place is their identity.
+            <p key={index} className={`flex gap-1.5 ${line.kind === 'heading' ? 'font-semibold' : ''}`}>
+              {line.kind === 'item' && <span aria-hidden="true">•</span>}
+              <span className="min-w-0 truncate">{line.text}</span>
+            </p>
+          ))}
+        </div>
         <Button variant="secondary" size="xs" className="mt-2.5 pointer-coarse:h-10" onClick={() => setIsShowingMeeting(true)}>
           {text.meeting.open}
         </Button>

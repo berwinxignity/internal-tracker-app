@@ -7,14 +7,7 @@
     <title>Internal Tracker</title>
   </head>
   <body>
-    <script>
-      // Before the styles arrive, the browser paints a dark page for people who use the dark theme.
-      try {
-        var theme = localStorage.getItem('admin-theme')
-        var dark = theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
-        if (dark && /^\/(t|admin)\//.test(location.pathname)) document.documentElement.style.colorScheme = 'dark'
-      } catch (error) {}
-    </script>
+    <script src="/theme-start.js"></script>
     <div id="root"><p style="font: 14px system-ui; text-align: center; padding-top: 45vh">Loading…</p></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

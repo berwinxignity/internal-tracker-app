@@ -3,7 +3,7 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { CalendarIcon, CloseIcon, DownloadIcon, LockIcon, SearchIcon, ShieldCheckIcon } from './icons'
 import { Select } from './Select'
-import { getTimeZone } from '../dates'
+import { getTimeZone, isYesterday } from '../dates'
 import { downloadFile } from '../downloadFile'
 import { type AuditCategory, type AuditEvent } from '../hooks/useAuditLog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
@@ -49,10 +49,8 @@ const formatDay = (time: number) =>
 const formatFull = (time: number) => `${formatDay(time)}, ${new Date(time).toLocaleTimeString('en-GB', { timeZone: getTimeZone() })}`
 
 function formatWhen(time: number) {
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
   if (formatDay(time) === formatDay(Date.now())) return text.today(formatTime(time))
-  if (formatDay(time) === formatDay(yesterday.getTime())) return text.yesterday(formatTime(time))
+  if (isYesterday(time)) return text.yesterday(formatTime(time))
   return `${formatDay(time)} ${formatTime(time)}`
 }
 

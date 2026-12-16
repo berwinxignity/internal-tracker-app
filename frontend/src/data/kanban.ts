@@ -1,6 +1,7 @@
 /** Stand-in for the backend that holds stages and cards. Kept in memory; changes disappear on refresh. */
 import { toDay, todayIso } from '../dates'
 import { api } from '../api'
+import { MAX_CARD_TITLE } from '../validation'
 import { createStore } from './createStore'
 
 export type Priority = 'Low' | 'Medium' | 'High'
@@ -77,7 +78,9 @@ function change(key: string, getChanges: (kanban: Kanban) => Partial<Kanban>) {
 
 /** The backend gives the card its number (AL-1, AL-2...), so this waits for it. */
 export async function addCard(key: string, values: Pick<Card, 'title' | 'stageId' | 'assigneeIds'>): Promise<Card> {
-  const added = toLocalCard(await api<Card>('POST', `/workspace/boards/${boardIdOf(key)}/cards`, values))
+  // The backend refuses a longer title.
+  const body = { ...values, title: values.title.slice(0, MAX_CARD_TITLE) }
+  const added = toLocalCard(await api<Card>('POST', `/workspace/boards/${boardIdOf(key)}/cards`, body))
   change(key, ({ cards }) => ({ cards: [...cards, added] }))
   return added
 }

@@ -4,6 +4,7 @@ import { Button } from '../../components/Button'
 import { CardComments } from '../../components/CardComments'
 import { CardFields } from '../../components/CardFields'
 import { CardSteps } from '../../components/CardSteps'
+import { Dialog } from '../../components/Dialog'
 import { LargeDialog } from '../../components/LargeDialog'
 import { CloseIcon } from '../../components/icons'
 import { RichText } from '../../components/RichText'
@@ -18,7 +19,8 @@ import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { isEmptyContent, type RichContent } from '../../richContent'
 import { cardPage as text } from '../../text/cardPage'
-import { tabTitle } from '../../text/common'
+import { notFound, tabTitle } from '../../text/common'
+import { MAX_CARD_TITLE } from '../../validation'
 
 /** An open card, in a popup over its board. */
 export function CardPage() {
@@ -32,8 +34,32 @@ export function CardPage() {
 
   if (!card && movedTo && movedTo !== boardId) return <Navigate to={paths.workspaceCard(tenantId, movedTo, cardId)} replace />
   if (!isLoaded && (!board || !card)) return null
-  if (!board || !card) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
+  // A board that is missing says so itself.
+  if (!board) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
+  if (!card) return <CardNotFound boardId={boardId} cardId={cardId} />
   return <CardPopup key={card.id} board={board} card={card} />
+}
+
+function CardNotFound({ boardId, cardId }: { boardId: string; cardId: string }) {
+  const navigate = useNavigate()
+  const { tenantId } = useTenant()
+  const titleId = useId()
+  const back = () => navigate(paths.workspaceBoard(tenantId, boardId), { replace: true })
+
+  return (
+    <Dialog size="sm" labelledBy={titleId} onClose={back}>
+      <title>{tabTitle(notFound.card.title)}</title>
+      <div className="flex flex-col items-center gap-3 px-[18px] py-7 text-center">
+        <h2 id={titleId} className="text-20 font-bold">
+          {notFound.card.title}
+        </h2>
+        <p className="text-14 leading-[1.55] wrap-anywhere text-body">{notFound.card.intro(cardId)}</p>
+        <Button size="bar" onClick={back}>
+          {notFound.card.back}
+        </Button>
+      </div>
+    </Dialog>
+  )
 }
 
 function CardPopup({ board, card }: { board: Board; card: Card }) {
@@ -83,7 +109,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
                     type="button"
                     aria-pressed={id === tab}
                     onClick={() => setTab(id)}
-                    className={`h-[38px] border-b-2 px-0.5 text-14 font-semibold pointer-coarse:h-11 ${
+                    className={`h-[38px] border-b-2 px-0.5 text-14 font-semibold max-tablet:h-11 pointer-coarse:h-11 ${
                       id === tab ? 'border-primary text-text' : 'border-transparent text-muted'
                     }`}
                   >
@@ -131,8 +157,8 @@ function Title({ boardId, card, titleId, isReadOnly }: TitleProps) {
   const [draft, setDraft] = useState<string>()
 
   function save() {
-    const title = draft?.trim()
-    if (title && title !== card.title) update({ title }, text.actions.title, title)
+    const title = draft?.trim().slice(0, MAX_CARD_TITLE).trim()
+    if (title && draft !== card.title && title !== card.title) update({ title }, text.actions.title, title)
     setDraft(undefined)
   }
 
@@ -141,7 +167,7 @@ function Title({ boardId, card, titleId, isReadOnly }: TitleProps) {
       <textarea
         autoFocus
         rows={2}
-        maxLength={200}
+        maxLength={MAX_CARD_TITLE}
         aria-label={text.title}
         value={draft}
         onChange={(event) => setDraft(event.target.value)}
@@ -228,7 +254,7 @@ function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) 
             <button
               type="button"
               onClick={() => setDraft(description)}
-              className="mt-1.5 text-13 font-semibold text-primary hover:text-primary-hover pointer-coarse:min-h-10"
+              className="mt-1.5 text-13 font-semibold text-primary hover:text-primary-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
             >
               {hasDescription ? text.editDescription : text.noDescription}
             </button>

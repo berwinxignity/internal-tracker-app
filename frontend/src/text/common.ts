@@ -15,6 +15,9 @@ export const common = {
     none: 'No time zones match.',
     note: 'Every world time zone is available. Daylight saving is applied automatically.',
   },
+  showPassword: (name: string) => `Show ${name}`,
+  hidePassword: (name: string) => `Hide ${name}`,
+  dueInvalid: 'Enter a date from the year 2000 on.',
   ruleMet: 'met',
   ruleNotMet: 'not met',
   pageNotFound: 'Page not found',
@@ -25,6 +28,11 @@ export const notFound = {
   page: { title: 'Page not found', intro: 'This page doesn’t exist. Check the address.' },
   board: { title: 'Board not found', intro: 'This board doesn’t exist, was deleted, or you don’t have access to it.' },
   workspace: { title: 'Workspace not found or no access', intro: 'You are signed in to another workspace.' },
+  card: {
+    title: 'Card not found',
+    intro: (cardId: string) => `This board has no card ${cardId}. It may have been deleted, or you may not have access to it.`,
+    back: 'Back to board',
+  },
   toDashboard: 'Go to Dashboard',
   toWorkspace: 'Go to your workspace',
 }

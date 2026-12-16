@@ -1,4 +1,5 @@
 /** Stand-in for the client sign-in backend. Kept in memory; changes disappear on refresh. */
+import { MIN_PASSWORD_LENGTH } from '../validation'
 import { signOutAndLeave } from '../api'
 import { breachedPasswords } from './adminAccounts'
 import { createStore } from './createStore'
@@ -138,21 +139,11 @@ export async function resetPassword(
   return result
 }
 
-/** For someone who is signed in. */
-export async function changePassword(tenantId: string, email: string, current: string, next: string, code: string) {
-  await wait()
-  const result = tracker.attempt(toKey(tenantId, email), findByEmail(tenantId, email)?.password === current)
-  if (result === 'locked') return result
-  if (result === 'invalid') return 'invalidPassword'
-  const codeResult = await resetPassword(tenantId, email, next, code)
-  return codeResult === 'invalid' ? 'invalidCode' : codeResult
-}
-
 /** @param personal Values the password must not contain, such as the email. */
 export function getPasswordChecks(password: string, personal: readonly string[]) {
   const lower = password.toLowerCase()
   return {
-    longEnough: password.length >= 12,
+    longEnough: password.length >= MIN_PASSWORD_LENGTH,
     notBreached: password !== '' && !breachedPasswords.includes(lower),
     notPersonal: password !== '' && !personal.some((value) => value !== '' && lower.includes(normalize(value))),
   }

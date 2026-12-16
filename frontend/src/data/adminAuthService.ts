@@ -2,6 +2,7 @@
  * Stand-in for the sign-in backend. Everything is kept in memory and resets on refresh.
  * Only hooks use this file; real API calls replace it later.
  */
+import { MIN_PASSWORD_LENGTH } from '../validation'
 import { adminAccounts, breachedPasswords } from './adminAccounts'
 import { sampleAuthenticator } from './adminAuthenticator'
 import { createAttemptTracker, type AuthResult } from './signInAttempts'
@@ -15,7 +16,6 @@ export interface PasswordChecks {
 }
 
 const SAMPLE_DELAY_MS = 400
-const MIN_PASSWORD_LENGTH = 12
 
 const tracker = createAttemptTracker()
 
@@ -24,11 +24,6 @@ const findAccount = (email: string) => adminAccounts.find((account) => account.e
 const wait = () => new Promise((resolve) => setTimeout(resolve, SAMPLE_DELAY_MS))
 
 const attempt = (email: string, isCorrect: boolean) => tracker.attempt(normalize(email), isCorrect)
-
-export async function checkPassword(email: string, password: string): Promise<AuthResult> {
-  await wait()
-  return attempt(email, findAccount(email)?.password === password)
-}
 
 /** A correct code also clears the failed attempts. A correct password alone does not. */
 export async function checkCode(email: string, code: string): Promise<AuthResult> {

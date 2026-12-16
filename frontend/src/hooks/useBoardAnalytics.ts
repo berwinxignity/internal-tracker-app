@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 import { detailsStore, getDetails, getLastActivity, toDetailsKey } from '../data/cardDetails'
-import { addDays, daysBetween, todayIso, toLocalDate } from '../dates'
+import { addDays, daysBetween, todayIso, toLocalDate, toMonday } from '../dates'
 import { useAway } from './useAway'
 import type { Board } from './useBoards'
 import { useKanban, type Card } from './useKanban'
@@ -24,9 +24,6 @@ function getAverageDays(cards: readonly Card[]) {
   const times = cards.flatMap(({ created, closed }) => (closed ? [daysBetween(created, closed)] : []))
   return times.length > 0 ? times.reduce((sum, days) => sum + days, 0) / times.length : undefined
 }
-
-/** Monday of the week of a date. */
-const toMonday = (date: string) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7))
 
 /** Numbers of one board. The backend must work them out, and only for Workspace Admins. */
 export function useBoardAnalytics(board: Board, period: Period) {

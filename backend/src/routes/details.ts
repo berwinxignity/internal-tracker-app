@@ -11,6 +11,7 @@ import {
   type CardRow,
   type Ctx,
 } from './workspace.js'
+import { isPicture } from '../images.js'
 
 /**
  * Everything on the open card: description, checklist steps, comments (replies, likes, reactions, a picture with
@@ -203,7 +204,7 @@ export async function detailsRoutes(app: FastifyInstance) {
       const match = typeof picture.src === 'string' ? /^data:(image\/[a-z+]+);base64,([A-Za-z0-9+/=]+)$/.exec(picture.src) : null
       if (!match || !IMAGE_TYPES.includes(match[1]!)) return reply.code(400).send({ error: 'invalid_image' })
       const bytes = Buffer.from(match[2]!, 'base64')
-      if (bytes.length === 0 || bytes.length > MAX_IMAGE_BYTES) return reply.code(400).send({ error: 'invalid_image' })
+      if (bytes.length > MAX_IMAGE_BYTES || !isPicture(match[1]!, bytes)) return reply.code(400).send({ error: 'invalid_image' })
       const pins = (Array.isArray(picture.pins) ? picture.pins : [])
         .slice(0, 30)
         .map((pin: { x?: unknown; y?: unknown; note?: unknown }) => ({ x: Number(pin.x), y: Number(pin.y), note: asText(pin.note, 500) }))

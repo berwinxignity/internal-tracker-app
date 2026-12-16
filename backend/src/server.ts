@@ -13,6 +13,7 @@ import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
 import { workspaceRoutes } from './routes/workspace.js'
+import { apiSecurityHeaders } from './securityHeaders.js'
 
 requireSessionSecret()
 
@@ -21,6 +22,13 @@ const app = Fastify({ logger: true })
 // credentials: true lets the browser send the sign-in cookie to the API.
 await app.register(cors, { origin: config.corsOrigin, credentials: true })
 await app.register(cookie)
+
+// A route that sets one of these itself keeps its own value.
+const securityHeaders = Object.entries(apiSecurityHeaders(config.cookieSecure))
+app.addHook('onSend', async (_request, reply, payload) => {
+  for (const [name, value] of securityHeaders) if (!reply.hasHeader(name)) reply.header(name, value)
+  return payload
+})
 
 // Never send internal messages (table names, SQL errors) to the browser; they go to the server log only.
 app.setErrorHandler((error, request, reply) => {

@@ -26,7 +26,7 @@ export function checkTicket(ticket: ExtractedTicket, input: MeetingInput): Check
 
   return {
     ...ticket,
-    title: ticket.title.trim().slice(0, 200),
+    title: ticket.title.trim().slice(0, 120),
     owner_id,
     board_id: existing ? existing.boardId : board_id,
     existing_card_id: existing?.id ?? null,

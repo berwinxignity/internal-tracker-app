@@ -58,6 +58,8 @@ One sign-in for everyone. The **email decides the role**; the front end never ch
 | `POST /api/auth/verify-code` `{ticket, code}` | Right code: sets the sign-in cookie (`sid`, httpOnly) and returns `{role, name, email}`. A code works once |
 | `GET /api/auth/me` | The signed-in person, or 401. The front end calls it on page load to choose where to go |
 | `POST /api/auth/logout` | Ends the session |
+| `GET /api/auth/password` | `{changedAt}`: when the signed-in person's password was last set |
+| `POST /api/auth/password` `{currentPassword, newPassword, code}` | Change password, for all three roles. New one: 12+ characters, not the current one, not holding the email, not a common one. Success ends **every** session of the person, this one too. Wrong password or code: 400, and it counts towards the same 5-try lock as sign-in |
 
 Needs `SESSION_SECRET` (32+ characters) in `.env`. All three roles sign in end to end. The code can be a 6-digit authenticator code or a recovery code (`7KQ2-M9XD`, each works once; capitals, spaces and the dash do not matter). `/api/auth/me` returns `role` (`platform_admin`, `tenant_admin` or `tenant_user`) and, for clients, `tenantRef`.
 
@@ -117,11 +119,17 @@ Added to the diagram (migration client `0003`): `users.photo`; `boards.descripti
 
 Added to the diagram (migration client `0004`): `card_comments.seq`, `reply_to`, `deleted_at`; `card_steps.seq`; `comment_likes`; `comment_reactions`; `attachment_pins`. Comments and steps are numbered by `seq`, as on the screen.
 
+## Safety rules
+
+- Every answer carries the headers of `src/securityHeaders.ts`; `Strict-Transport-Security` only when `NODE_ENV=production`.
+- A card title over 120 characters and an assignee who may not be on the card are refused (400).
+- A comment picture must be a PNG, JPEG, GIF or WebP by its content, not only by its label (`src/images.ts`).
+
 ## Not done yet
 
 - Board "About", leave and handovers, reminders, notifications, people and board-access invitations, the Activity Log.
 - Recovery codes for accounts made by invitation (none are made yet, so use the profile page when it is connected).
-- Authenticator setup screens (QR code, new recovery codes, replace device), forgot password, change password, invitations, and all other API routes. Until onboarding is built, authenticator keys come from `admin:create` and `user:create`.
+- Authenticator setup screens (QR code, new recovery codes, replace device), forgot password, invitations, and all other API routes. Until onboarding is built, authenticator keys come from `admin:create` and `user:create`.
 - The lock is kept in memory (a server restart clears it).
 - Connecting the front end (it still uses sample data in `frontend/src/data/`).
 - **Values the diagram does not give** are guesses, marked `assumed` in the SQL: default values, the allowed values of
@@ -131,4 +139,4 @@ Added to the diagram (migration client `0004`): `card_comments.seq`, `reply_to`,
 
 ## Set a new password for a client person
 
-`npm run user:password -- --client 1001 --email a@b.com` asks for the new password (not shown). Use it until "Forgot password" is built. A lock after 5 wrong tries is cleared by restarting the backend.
+`npm run user:password -- --client 1001 --email a@b.com` asks for the new password (not shown). Signed-in people change theirs on their profile page; use this one for a forgotten password, until "Forgot password" is built. A lock after 5 wrong tries is cleared by restarting the backend.

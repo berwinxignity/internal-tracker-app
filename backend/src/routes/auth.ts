@@ -1,9 +1,9 @@
 import type { FastifyInstance } from 'fastify'
 import { audit } from '../audit.js'
 import { clearFailures, isLocked, recordFailure } from '../auth/attempts.js'
-import { verifyAgainstDummy, verifyPassword } from '../auth/password.js'
+import { hashPassword, isAllowedPassword, verifyAgainstDummy, verifyPassword } from '../auth/password.js'
 import { looksLikeRecoveryCode, useRecoveryCode, type RecoveryTarget } from '../auth/recovery.js'
-import { currentUser, endSession, roleOf, startAdminSession, startTenantSession, workspaceNameOf } from '../auth/sessions.js'
+import { COOKIE_NAME, currentUser, endSession, roleOf, startAdminSession, startTenantSession, workspaceNameOf, type SessionUser } from '../auth/sessions.js'
 import { makeTicket, readTicket } from '../auth/ticket.js'
 import { verifyTotp } from '../auth/totp.js'
 import { adminPool, poolForTenantRef, tenantPool } from '../db/pools.js'
@@ -36,6 +36,51 @@ async function checkSecondStep(
 
 const LOCKED = { error: 'locked', message: 'Too many tries. Try again in 15 minutes.' }
 const INVALID = { error: 'invalid', message: 'Wrong email, password or code.' }
+
+/** The signed-in person's own account, in the database that holds it. */
+async function accountOf(user: SessionUser) {
+  if (user.adminId) {
+    const row = (
+      await adminPool.query<{ password_hash: string; totp_secret: string | null; totp_last_step: string | null; changed_at: Date }>(
+        `SELECT a.password_hash, a.totp_secret, a.totp_last_step,
+                coalesce((SELECT max(l.at) FROM audit_log l WHERE l.admin_id = a.id AND l.action = 'admin.password_changed'), a.created_at) AS changed_at
+           FROM platform_admins a WHERE a.id = $1`,
+        [user.adminId],
+      )
+    ).rows[0]
+    return row ? { ...row, id: user.adminId, pool: adminPool, table: 'platform_admins' as const, recovery: 'admin' as const } : null
+  }
+  const pool = user.tenantRef ? await poolForTenantRef(user.tenantRef, true) : null
+  if (!pool || !user.userId) return null
+  const row = (
+    await pool.query<{ password_hash: string; totp_secret: string | null; totp_last_step: string | null; changed_at: Date; tenant_id: string }>(
+      `SELECT u.password_hash, u.totp_secret, u.totp_last_step, m.tenant_id,
+              coalesce((SELECT max(l.at) FROM audit_log l WHERE l.actor_user_id = u.id AND l.action = 'user.password_set'), u.created_at) AS changed_at
+         FROM users u JOIN tenant_memberships m ON m.user_id = u.id
+        WHERE u.id = $1`,
+      [user.userId],
+    )
+  ).rows[0]
+  return row ? { ...row, id: user.userId, pool, table: 'users' as const, recovery: 'user' as const } : null
+}
+
+/** Saves the new password and ends every session of that person (requirements 6.1). All or nothing. */
+async function savePassword(pool: pg.Pool, table: 'platform_admins' | 'users', ownerId: string, passwordHash: string) {
+  // Table and column names are fixed values, never from the request.
+  const [sessions, owner] = table === 'platform_admins' ? ['admin_sessions', 'admin_id'] : ['sessions', 'user_id']
+  const client = await pool.connect()
+  try {
+    await client.query('BEGIN')
+    await client.query(`UPDATE ${table} SET password_hash = $1 WHERE id = $2`, [passwordHash, ownerId])
+    await client.query(`DELETE FROM ${sessions} WHERE ${owner} = $1`, [ownerId])
+    await client.query('COMMIT')
+  } catch (error) {
+    await client.query('ROLLBACK')
+    throw error
+  } finally {
+    client.release()
+  }
+}
 
 /**
  * One sign-in for everyone. The email decides who the person is:
@@ -149,6 +194,49 @@ export async function authRoutes(app: FastifyInstance) {
   app.get('/api/auth/me', async (request, reply) => {
     const user = await currentUser(request)
     return user ?? reply.code(401).send({ error: 'not_signed_in' })
+  })
+
+  /** When the signed-in person's password was last set: the last change, else the day the account was made. */
+  app.get('/api/auth/password', async (request, reply) => {
+    const user = await currentUser(request)
+    const account = user && (await accountOf(user))
+    if (!account) return reply.code(401).send({ error: 'not_signed_in' })
+    return { changedAt: account.changed_at.toISOString() }
+  })
+
+  /**
+   * Change password: needs the current password and an authenticator code (requirements 4.2). Wrong tries count
+   * towards the same lock as sign-in. Every session ends, this one too, so the person signs in again.
+   */
+  app.post('/api/auth/password', async (request, reply) => {
+    const user = await currentUser(request)
+    const account = user && (await accountOf(user))
+    if (!user || !account) return reply.code(401).send({ error: 'not_signed_in' })
+
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const { currentPassword, newPassword, code } = body
+    if (!isText(currentPassword, 256) || !isText(newPassword, 256) || !isText(code, 20)) return reply.code(400).send({ error: 'invalid_request' })
+
+    const email = normalize(user.email)
+    if (isLocked(email)) return reply.code(429).send(LOCKED)
+    // 400, not 401: the person is still signed in.
+    const fail = (error: 'invalid_password' | 'invalid_code') =>
+      recordFailure(email) ? reply.code(429).send(LOCKED) : reply.code(400).send({ error })
+
+    if (!(await verifyPassword(currentPassword, account.password_hash))) return fail('invalid_password')
+    // Before the code, which works only once.
+    if (!isAllowedPassword(newPassword, currentPassword, email)) return reply.code(400).send({ error: 'weak_password' })
+    if (!account.totp_secret) return reply.code(409).send({ error: 'authenticator_not_set' })
+    const ok = await checkSecondStep(account.pool, account.recovery, account.table, account.id, account.totp_secret, account.totp_last_step, code.trim())
+    if (!ok) return fail('invalid_code')
+
+    clearFailures(email)
+    await savePassword(account.pool, account.table, account.id, await hashPassword(newPassword))
+    if ('tenant_id' in account) await audit(account.pool, request, { userId: account.id, tenantId: account.tenant_id, action: 'user.password_set' })
+    else await adminPool.query(`INSERT INTO audit_log (admin_id, action) VALUES ($1, 'admin.password_changed')`, [account.id])
+
+    reply.clearCookie(COOKIE_NAME, { path: '/' })
+    return { ok: true }
   })
 
   app.post('/api/auth/logout', async (request, reply) => {

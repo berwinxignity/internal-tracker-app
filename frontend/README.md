@@ -16,9 +16,13 @@ You need Node.js 22 or newer. Inside this folder:
 
 If new styles do not appear while the app is running, stop it (Ctrl + C) and run `npm run dev` again.
 
+## Production
+
+`npm run preview` serves the built app with the security headers in `securityHeaders.ts`. The production web server must send the same ones; do not serve source maps or `src/`. Scripts written inside a page are blocked, so put them in a file (see `public/theme-start.js`).
+
 ## Tests
 
-`npm test` checks that dates follow the chosen time zone (`tests/dates.test.mjs`).
+`npm test` checks that dates follow the chosen time zone (`tests/dates.test.mjs`) and how meeting note previews are cut into lines (`tests/preview.test.mjs`).
 
 ## Pages
 

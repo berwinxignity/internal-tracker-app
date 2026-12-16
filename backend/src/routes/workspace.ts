@@ -26,7 +26,9 @@ export const asText = (value: unknown, max: number) => (typeof value === 'string
 const asIds = (value: unknown): string[] => (Array.isArray(value) ? [...new Set(value.filter(isUuid))] : [])
 export const isUuid = (value: unknown): value is string =>
   typeof value === 'string' && /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)
-const isDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value)
+/** A due date: a whole date from 2000 on, so a half-typed year is never saved. */
+const isDueDay = (value: unknown): value is string => typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value) && value >= '2000-01-01' && !Number.isNaN(Date.parse(value))
+const MAX_CARD_TITLE = 120
 
 export async function requireTenant(request: FastifyRequest, reply: FastifyReply): Promise<Ctx | null> {
   const user = await currentUser(request)
@@ -204,6 +206,25 @@ async function assignableIds(ctx: Ctx, boardId: string, ids: string[]): Promise<
   )
   return rows.map((row) => row.user_id)
 }
+
+/**
+ * The assignees asked for, or null when one of them may not be on the card (or is nobody). Someone already on
+ * the card may stay, for example a person who was deactivated since.
+ */
+async function checkedAssignees(ctx: Ctx, boardId: string, value: unknown, cardId?: string): Promise<string[] | null> {
+  if (value === undefined) return []
+  if (!Array.isArray(value) || !value.every(isUuid)) return null
+  const ids = [...new Set(value.map((id) => id.toLowerCase()))]
+  const allowed = new Set(await assignableIds(ctx, boardId, ids))
+  if (cardId) {
+    const { rows } = await ctx.pool.query<{ user_id: string }>('SELECT user_id FROM card_assignees WHERE card_id = $1', [cardId])
+    for (const row of rows) allowed.add(row.user_id)
+  }
+  return ids.every((id) => allowed.has(id)) ? ids : null
+}
+
+/** Longer titles are refused, not cut. */
+const isTooLong = (title: unknown) => typeof title === 'string' && title.trim().length > MAX_CARD_TITLE
 
 /** Replaces who is assigned to a card. */
 async function setAssignees(client: pg.PoolClient, ctx: Ctx, cardId: string, userIds: string[]) {
@@ -476,10 +497,10 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const board = await boardForWrite(ctx, request, reply, false)
     if (!board) return
     const body = (request.body ?? {}) as Record<string, unknown>
-    const title = asText(body.title, 200)
+    const title = asText(body.title, MAX_CARD_TITLE)
     const stage = await stageOf(ctx, board.id, body.stageId)
-    if (!title || !stage) return reply.code(400).send({ error: 'invalid_request' })
-    const assignees = await assignableIds(ctx, board.id, asIds(body.assigneeIds))
+    const assignees = await checkedAssignees(ctx, board.id, body.assigneeIds)
+    if (!title || isTooLong(body.title) || !stage || !assignees) return reply.code(400).send({ error: 'invalid_request' })
 
     const cardId = await inTransaction(ctx.pool, async (client) => {
       // Numbers are never used twice: each card takes the next one of the workspace.
@@ -512,6 +533,9 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
     if (!card) return
     const body = (request.body ?? {}) as Record<string, unknown>
+    // Checked before anything is saved, so a refused request changes nothing.
+    const assignees = body.assigneeIds === undefined ? undefined : await checkedAssignees(ctx, card.board_id, body.assigneeIds, card.id)
+    if (assignees === null || isTooLong(body.title)) return reply.code(400).send({ error: 'invalid_request' })
 
     await inTransaction(ctx.pool, async (client) => {
       const sets: string[] = ['updated_at = now()']
@@ -520,13 +544,13 @@ export async function workspaceRoutes(app: FastifyInstance) {
         values.push(value)
         sets.push(`${column} = $${values.length}`)
       }
-      if (typeof body.title === 'string' && asText(body.title, 200)) set('title', asText(body.title, 200))
+      if (typeof body.title === 'string' && asText(body.title, MAX_CARD_TITLE)) set('title', asText(body.title, MAX_CARD_TITLE))
       if (body.priority === 'Low' || body.priority === 'Medium' || body.priority === 'High') set('priority', body.priority)
-      if (body.due === null || isDay(body.due)) set('due_date', body.due)
+      if (body.due === null || isDueDay(body.due)) set('due_date', body.due)
       values.push(card.id)
       await client.query(`UPDATE cards SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
 
-      if (Array.isArray(body.assigneeIds)) await setAssignees(client, ctx, card.id, await assignableIds(ctx, card.board_id, asIds(body.assigneeIds)))
+      if (assignees) await setAssignees(client, ctx, card.id, assignees)
       if (Array.isArray(body.labels)) {
         const labels = [...new Set(body.labels.map((label) => asText(label, 40)).filter(Boolean))]
         await setLabels(client, ctx, card.id, labels)

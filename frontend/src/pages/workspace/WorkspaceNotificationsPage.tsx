@@ -5,7 +5,7 @@ import { ButtonLink } from '../../components/ButtonLink'
 import { ArchiveIcon, ArrowUpIcon, BellIcon, CheckIcon, ClockIcon, CommentIcon, LockIcon } from '../../components/icons'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import { TextLink } from '../../components/TextLink'
-import { getTimeZone, toLocalDate, todayIso } from '../../dates'
+import { getTimeZone, isYesterday, toLocalDate, todayIso } from '../../dates'
 import { useTenant } from '../../hooks/useTenant'
 import {
   useWorkspaceNotifications,
@@ -109,10 +109,8 @@ export function WorkspaceNotificationsPage() {
 function formatWhen(iso: string) {
   const date = new Date(iso)
   const time = date.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone: getTimeZone() })
-  const yesterday = new Date()
-  yesterday.setDate(yesterday.getDate() - 1)
   if (toLocalDate(date) === todayIso()) return time
-  if (date.toDateString() === yesterday.toDateString()) return text.yesterday(time)
+  if (isYesterday(date.getTime())) return text.yesterday(time)
   const day = date
     .toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: getTimeZone() })
     .replace('Sept', 'Sep')

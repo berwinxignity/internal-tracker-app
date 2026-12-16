@@ -108,21 +108,26 @@ export function KanbanStage({
       <section
         data-stage-id={stage.id}
         aria-label={text.collapsed(stage.name, cards.length)}
-        className={`${column} w-[54px] items-center gap-3 py-2.5`}
+        className={`${column} w-[54px]`}
         style={toneColors}
         {...dropHandlers}
       >
+        {/* The whole column opens it again, not only the icon. */}
         <button
           type="button"
           aria-label={text.expand(stage.name)}
           data-tooltip={text.expand(stage.name)}
           onClick={onToggleCollapse}
-          className={`grid flex-none place-items-center ${headerButton}`}
+          className="group flex w-full flex-1 cursor-pointer flex-col items-center gap-3 rounded-[inherit] py-2.5"
         >
-          <ExpandIcon size={16} />
+          <span className="grid size-7 flex-none place-items-center rounded-[7px] text-body group-hover:bg-border group-hover:text-text pointer-coarse:size-9">
+            <ExpandIcon size={16} />
+          </span>
+          <span className="text-14 font-bold whitespace-nowrap [writing-mode:vertical-rl]">
+            {stage.name} <span className="font-medium text-muted">· {text.collapsedCue}</span>
+          </span>
+          {count}
         </button>
-        <span className="text-14 font-bold whitespace-nowrap [writing-mode:vertical-rl]">{stage.name}</span>
-        {count}
       </section>
     )
   }

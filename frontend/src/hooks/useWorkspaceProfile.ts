@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { renamePerson } from '../data/cardDetails'
+import { changePassword } from '../data/password'
 import * as auth from '../data/workspaceAuth'
 import * as data from '../data/workspaceProfile'
-import { todayIso } from '../dates'
 import { useRecordEvent } from './useAuditLog'
 import { usePlatformSettings } from './usePlatformSettings'
 import { useTenant } from './useTenant'
@@ -41,14 +41,7 @@ export function useWorkspaceProfile() {
       return longEnough && notBreached && notPersonal && password !== current
     },
 
-    async changePassword(current: string, next: string, code: string) {
-      const result = await auth.changePassword(tenantId, email, current, next, code)
-      if (result === 'success') {
-        update({ passwordSet: todayIso() })
-        recordOwn('Password changed', 'auth.password_changed', 'Password changed')
-      }
-      return result
-    },
+    changePassword,
 
     replaceDevice: () => recordOwn('Authenticator replaced', 'auth.mfa_replaced', 'New device enrolled'),
 

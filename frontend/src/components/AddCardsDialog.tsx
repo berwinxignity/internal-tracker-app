@@ -2,6 +2,7 @@ import { useId, useRef, useState } from 'react'
 import { useKanban, type Stage } from '../hooks/useKanban'
 import { usePeople } from '../hooks/usePeople'
 import { addCards as text } from '../text/addCards'
+import { MAX_CARD_TITLE } from '../validation'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { DiscardDialog } from './DiscardDialog'
@@ -9,7 +10,6 @@ import { CloseIcon, PlusIcon } from './icons'
 
 const MAX_ROWS = 50
 const START_ROWS = 3
-const MAX_TITLE = 200
 
 const input =
   'w-full rounded-control border border-input-border bg-surface px-3 text-14 font-normal text-text placeholder:text-muted pointer-coarse:text-16'
@@ -136,7 +136,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
           <input
             aria-label={text.modes.common}
             placeholder={text.headingPlaceholder}
-            maxLength={MAX_TITLE}
+            maxLength={MAX_CARD_TITLE}
             value={heading}
             onChange={(event) => setHeading(event.target.value)}
             className={`${input} mt-2.5 h-10`}
@@ -159,7 +159,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
                     autoFocus={row.id === addedId}
                     aria-label={text.rowTitle(index + 1)}
                     placeholder={text.rowTitlePlaceholder}
-                    maxLength={MAX_TITLE}
+                    maxLength={MAX_CARD_TITLE}
                     value={row.title}
                     onChange={(event) => changeRow(row.id, { title: event.target.value })}
                     className={`${input} h-10`}

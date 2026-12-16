@@ -3,13 +3,17 @@ import { Button } from './Button'
 import { CodeInput, emptyCode } from './CodeInput'
 import { Dialog } from './Dialog'
 import { ErrorMessage } from './ErrorMessage'
+import { PasswordRule } from './PasswordRule'
 import { SuccessMessage } from './SuccessMessage'
 import { TextField } from './TextField'
+import { goToSignIn } from '../api'
 import { downloadFile } from '../downloadFile'
 import { usePending } from '../hooks/usePending'
+import type { PasswordResult } from '../hooks/usePasswordChanged'
 import { adminAuthenticator } from '../text/adminAuthenticator'
 import { adminProfile } from '../text/adminProfile'
 import { common } from '../text/common'
+import { MIN_PASSWORD_LENGTH } from '../validation'
 
 const text = adminProfile.dialogs
 
@@ -107,11 +111,7 @@ type PasswordField = keyof typeof emptyPasswords
 
 interface ChangePasswordDialogProps {
   isAllowed: (password: string, current: string) => boolean
-  onChange: (
-    current: string,
-    next: string,
-    code: string,
-  ) => Promise<'success' | 'invalidPassword' | 'invalidCode' | 'locked'>
+  onChange: (current: string, next: string, code: string) => Promise<PasswordResult>
   onClose: () => void
 }
 
@@ -136,7 +136,8 @@ export function ChangePasswordDialog({ isAllowed, onChange, onClose }: ChangePas
     if (result === 'success') setIsDone(true)
     else if (result === 'invalidPassword') setErrors({ current: words.currentInvalid })
     else if (result === 'invalidCode') setErrors({ code: common.codeInvalid })
-    else setErrors({ form: common.locked })
+    else if (result === 'weakPassword') setErrors({ next: words.invalid })
+    else setErrors({ form: result === 'locked' ? common.locked : common.serverError })
   }
 
   const fieldProps = (name: PasswordField) => ({
@@ -157,16 +158,36 @@ export function ChangePasswordDialog({ isAllowed, onChange, onClose }: ChangePas
       isPending={isPending}
       isDone={isDone}
       onSubmit={() => void submit()}
-      onClose={onClose}
+      // Changing the password signed this device out too, so closing goes to the sign-in page.
+      onClose={isDone ? goToSignIn : onClose}
     >
       {isDone ? (
         <SuccessMessage>{words.success}</SuccessMessage>
       ) : (
         <>
           {errors.form && <ErrorMessage>{errors.form}</ErrorMessage>}
-          <TextField {...fieldProps('current')} label={words.current} autoComplete="current-password" />
-          <TextField {...fieldProps('next')} label={words.next} autoComplete="new-password" hint={words.hint} />
-          <TextField {...fieldProps('repeat')} label={words.repeat} autoComplete="new-password" />
+          <TextField
+            {...fieldProps('current')}
+            label={words.current}
+            revealName={words.current.toLowerCase()}
+            autoComplete="current-password"
+          />
+          <TextField
+            {...fieldProps('next')}
+            label={words.next}
+            revealName={words.next.toLowerCase()}
+            autoComplete="new-password"
+            hint={words.hint}
+          />
+          <ul className="relative -mt-2">
+            <PasswordRule isMet={values.next.length >= MIN_PASSWORD_LENGTH} label={words.ruleLength} />
+          </ul>
+          <TextField
+            {...fieldProps('repeat')}
+            label={words.repeat}
+            revealName={words.repeat.toLowerCase()}
+            autoComplete="new-password"
+          />
           <CodeField
             value={code}
             error={errors.code}

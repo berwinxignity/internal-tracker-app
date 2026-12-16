@@ -8,11 +8,12 @@ import { SuccessMessage } from '../../components/SuccessMessage'
 import { TextField } from '../../components/TextField'
 import { TimeZoneSelect } from '../../components/TimeZoneSelect'
 import { UploadButton } from '../../components/UploadButton'
+import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useAdminProfile } from '../../hooks/useAdminProfile'
 import { useAdminSession } from '../../hooks/useAdminSession'
 import { useAuthenticatorSetup } from '../../hooks/useAuthenticatorSetup'
-import { usePasswordReset } from '../../hooks/usePasswordReset'
+import { usePasswordChanged } from '../../hooks/usePasswordChanged'
 import { usePlatformSettings } from '../../hooks/usePlatformSettings'
 import { paths } from '../../paths'
 import { adminProfile as text } from '../../text/adminProfile'
@@ -167,18 +168,13 @@ function Item({ icon, iconColor, title, badge, detail, action }: ItemProps) {
 }
 
 function Security() {
-  const { profile, changePassword, replaceDevice, regenerateRecoveryCodes } = useAdminProfile()
-  const { session, verifyCode } = useAdminSession()
+  const { profile, isPasswordAllowed, changePassword, replaceDevice, regenerateRecoveryCodes } = useAdminProfile()
+  const passwordChangedAt = usePasswordChanged()
+  const { verifyCode } = useAdminSession()
   const { qrPath, setupKey } = useAuthenticatorSetup()
-  const { getPasswordChecks } = usePasswordReset()
   const [dialog, setDialog] = useState<'password' | 'replace' | 'codes'>()
   const close = () => setDialog(undefined)
   const words = text.security
-
-  function isPasswordAllowed(password: string) {
-    const checks = getPasswordChecks(session?.email ?? '', password)
-    return checks.longEnough && checks.notBreached && checks.differentFromLast
-  }
 
   const openButton = (label: string, name: typeof dialog) => (
     <Button
@@ -199,7 +195,7 @@ function Security() {
         icon={<LockIcon size={20} />}
         iconColor="bg-primary-soft text-link-strong"
         title={words.password}
-        detail={words.passwordChanged(profile.passwordChanged)}
+        detail={passwordChangedAt ? words.passwordChanged(formatDate(toDay(passwordChangedAt))) : ''}
         action={openButton(words.change, 'password')}
       />
       <Item

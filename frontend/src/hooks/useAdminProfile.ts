@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import * as auth from '../data/adminAuthService'
 import { adminProfile, type AdminProfile } from '../data/adminProfile'
+import { changePassword } from '../data/password'
 import { useAdminSession } from './useAdminSession'
 
 export function useAdminProfile() {
@@ -13,14 +14,12 @@ export function useAdminProfile() {
     profile,
     updateProfile,
 
-    async changePassword(currentPassword: string, newPassword: string, code: string) {
-      const passwordResult = await auth.checkPassword(email, currentPassword)
-      if (passwordResult === 'invalid') return 'invalidPassword'
-      if (passwordResult === 'locked') return 'locked'
-      const result = await auth.resetPassword(email, newPassword, code)
-      if (result === 'success') updateProfile({ passwordChanged: 'just now' })
-      return result === 'invalid' ? 'invalidCode' : result
+    isPasswordAllowed(password: string, current: string) {
+      const { longEnough, notBreached } = auth.getPasswordChecks(email, password)
+      return longEnough && notBreached && password !== current && !password.toLowerCase().includes(email.toLowerCase())
     },
+
+    changePassword,
 
     replaceDevice() {
       const now = new Date()

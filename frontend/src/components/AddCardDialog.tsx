@@ -3,8 +3,11 @@ import { useBoards, type Board } from '../hooks/useBoards'
 import { useKanban, type Priority } from '../hooks/useKanban'
 import { usePeople } from '../hooks/usePeople'
 import { useShowMessage } from '../hooks/useShowMessage'
+import { isDueDate, MIN_DUE } from '../dates'
 import { isEmptyContent, type RichContent } from '../richContent'
 import { addCard as text } from '../text/addCard'
+import { common } from '../text/common'
+import { MAX_CARD_TITLE } from '../validation'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { DiscardDialog } from './DiscardDialog'
@@ -12,7 +15,6 @@ import { CloseIcon } from './icons'
 import { RichTextEditor } from './RichTextEditor'
 import { Select } from './Select'
 
-const MAX_TITLE = 200
 const priorities: readonly Priority[] = ['Low', 'Medium', 'High']
 
 const label = 'mb-2 block text-12 font-bold tracking-[.06em] text-muted uppercase'
@@ -93,6 +95,7 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
   const [chosenAssigneeId, setAssigneeId] = useState(me?.id ?? '')
   const [priority, setPriority] = useState<Priority>('Medium')
   const [due, setDue] = useState('')
+  const [isDueWrong, setIsDueWrong] = useState(false)
   const [details, setDetails] = useState<RichContent>()
   const [isAsking, setIsAsking] = useState(false)
   const [isSaving, setIsSaving] = useState(false)
@@ -108,6 +111,7 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
     event.preventDefault()
     const cardTitle = title.trim()
     if (!cardTitle) return setIsTitleMissing(true)
+    if (due && !isDueDate(due)) return setIsDueWrong(true)
     if (!stage || isCreating.current) return // a second click must not add the card twice
     isCreating.current = true
     setIsSaving(true)
@@ -146,7 +150,7 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
             id={`${titleId}-card`}
             autoFocus
             required
-            maxLength={MAX_TITLE}
+            maxLength={MAX_CARD_TITLE}
             placeholder={text.titlePlaceholder}
             aria-invalid={isTitleMissing}
             value={title}
@@ -200,10 +204,19 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
               <input
                 type="date"
                 aria-label={text.due}
+                min={MIN_DUE}
                 value={due}
-                onChange={(event) => setDue(event.target.value)}
+                onChange={(event) => {
+                  setDue(event.target.value)
+                  setIsDueWrong(false)
+                }}
                 className={input}
               />
+              {isDueWrong && (
+                <span role="alert" className="mt-1 block text-12 font-medium text-danger">
+                  {common.dueInvalid}
+                </span>
+              )}
             </Field>
           </div>
         )}

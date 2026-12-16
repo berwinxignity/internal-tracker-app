@@ -6,7 +6,9 @@ import { Switch } from '../../components/Switch'
 import { TextField } from '../../components/TextField'
 import { TimeZoneSelect } from '../../components/TimeZoneSelect'
 import { UploadButton } from '../../components/UploadButton'
+import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
+import { usePasswordChanged } from '../../hooks/usePasswordChanged'
 import { usePeople } from '../../hooks/usePeople'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useShowMessage } from '../../hooks/useShowMessage'
@@ -168,6 +170,7 @@ function Security() {
     replaceDevice,
     signOutOthers,
   } = useWorkspaceProfile()
+  const passwordChangedAt = usePasswordChanged()
   const showMessage = useShowMessage()
   const [dialog, setDialog] = useState<'password' | 'replace'>()
   const close = () => setDialog(undefined)
@@ -179,7 +182,7 @@ function Security() {
       <p className={`${description} mb-2.5`}>{words.intro}</p>
       <Item
         title={words.password}
-        detail={words.passwordSet(formatDate(profile.passwordSet))}
+        detail={passwordChangedAt ? words.passwordSet(formatDate(toDay(passwordChangedAt))) : ''}
         action={
           <Button variant="secondary" size="bar" className={itemButton} onClick={() => setDialog('password')}>
             {words.change}

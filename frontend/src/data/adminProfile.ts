@@ -14,7 +14,6 @@ export interface AdminProfile {
   photo: string | null
   /** Empty: use the platform default. */
   timeZone: string
-  passwordChanged: string
   mfaSince: string
   unusedRecoveryCodes: number
   devices: readonly AdminDevice[]
@@ -23,7 +22,6 @@ export interface AdminProfile {
 export const adminProfile = createStore<AdminProfile>({
   photo: null,
   timeZone: '',
-  passwordChanged: 'not recorded yet',
   mfaSince: new Date().toISOString().slice(0, 10),
   unusedRecoveryCodes: 10,
   devices: [],

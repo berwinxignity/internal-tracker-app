@@ -85,6 +85,28 @@ export function toPlainText({ type, text, attrs, content = [] }: RichContent): s
   return content.map(toPlainText).join(isInline ? '' : ' ').trim()
 }
 
+export interface PreviewLine {
+  kind: 'heading' | 'item' | 'text'
+  text: string
+}
+
+/** The first lines, for a short preview: headings and points stay apart. Lines without words ("---") are left out. */
+export function toPreviewLines(content: RichContent, count: number): PreviewLine[] {
+  const lines: PreviewLine[] = []
+  function walk(node: RichContent, isItem: boolean) {
+    if (lines.length >= count) return
+    if (node.type === 'paragraph' || node.type === 'heading') {
+      const text = toPlainText(node)
+      if (!/[\p{L}\p{N}]/u.test(text)) return
+      lines.push({ kind: node.type === 'heading' ? 'heading' : isItem ? 'item' : 'text', text })
+    } else {
+      for (const part of node.content ?? []) walk(part, isItem || node.type === 'listItem')
+    }
+  }
+  walk(content, false)
+  return lines
+}
+
 export const isEmptyContent = (content: RichContent) => toPlainText(content) === ''
 
 export const isSameContent = (a: RichContent, b: RichContent) => JSON.stringify(a) === JSON.stringify(b)

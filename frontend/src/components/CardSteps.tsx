@@ -6,6 +6,8 @@ import { CloseIcon } from './icons'
 const text = cardPage.steps
 const MAX_LENGTH = 200
 const checkbox = 'size-[18px] flex-none accent-primary'
+/** Around a tick box, so a finger has more than the box to hit. */
+const tickArea = 'grid flex-none place-items-center max-tablet:size-8 pointer-coarse:size-8'
 const field =
   'field-sizing-content w-full min-w-0 resize-none rounded-[6px] bg-transparent px-1.5 py-1 text-14 leading-[1.5] wrap-anywhere placeholder:text-muted pointer-coarse:text-16'
 
@@ -56,7 +58,9 @@ export function CardSteps({ boardId, cardId, isReadOnly }: CardStepsProps) {
       </ul>
       {!isReadOnly && (
         <div className="flex items-center gap-2 py-0.5 pointer-coarse:min-h-11">
-          <input type="checkbox" disabled aria-hidden="true" className={checkbox} />
+          <span className={tickArea}>
+            <input type="checkbox" disabled aria-hidden="true" className={checkbox} />
+          </span>
           <input
             aria-label={text.add}
             placeholder={text.add}
@@ -90,14 +94,16 @@ function StepRow({ boardId, cardId, step, isReadOnly }: CardStepsProps & { step:
 
   return (
     <li className="group flex items-center gap-2 py-0.5 pointer-coarse:min-h-11">
-      <input
-        type="checkbox"
-        aria-label={step.text}
-        checked={step.isDone}
-        disabled={isReadOnly}
-        onChange={() => toggleStep(step.id)}
-        className={checkbox}
-      />
+      <label className={tickArea}>
+        <input
+          type="checkbox"
+          aria-label={step.text}
+          checked={step.isDone}
+          disabled={isReadOnly}
+          onChange={() => toggleStep(step.id)}
+          className={checkbox}
+        />
+      </label>
       {isReadOnly ? (
         <span className={`${field} ${isDoneStyle}`}>{step.text}</span>
       ) : (
@@ -121,7 +127,7 @@ function StepRow({ boardId, cardId, step, isReadOnly }: CardStepsProps & { step:
             aria-label={text.delete(step.text)}
             data-tooltip={text.deleteTitle}
             onClick={() => deleteStep(step.id)}
-            className="grid size-7 flex-none place-items-center rounded-[6px] text-muted group-hover:opacity-100 hover:bg-page-tint hover:text-danger focus-visible:opacity-100 pointer-coarse:size-10 pointer-fine:opacity-0"
+            className="grid size-7 flex-none place-items-center rounded-[6px] text-muted group-hover:opacity-100 hover:bg-page-tint hover:text-danger focus-visible:opacity-100 max-tablet:size-10 pointer-coarse:size-10 pointer-fine:opacity-0"
           >
             <CloseIcon size={14} />
           </button>

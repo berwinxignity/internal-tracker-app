@@ -132,6 +132,13 @@ function BoardView({ board }: { board: Board }) {
     if (nearest) setShownStageId(nearest.dataset.stageId)
   }
 
+  const hasNoMatch = (query !== '' || filters.length > 0) && !cards.some(isVisible)
+
+  function clearSearch() {
+    setSearch('')
+    setFilters([])
+  }
+
   function move(card: Card, stage: Stage, beforeId: string | null) {
     moveCard(card.id, stage.id, beforeId)
     setLandedId(card.id)
@@ -243,6 +250,18 @@ function BoardView({ board }: { board: Board }) {
         </div>
       )}
 
+      {hasNoMatch && (
+        <div
+          role="status"
+          className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-box border border-border bg-surface px-3.5 py-2 text-13 text-body tablet:mx-6 desktop:mx-7"
+        >
+          {text.noMatch}
+          <Button variant="secondary" size="xs" className="max-tablet:h-10 pointer-coarse:h-10" onClick={clearSearch}>
+            {text.clearSearch}
+          </Button>
+        </div>
+      )}
+
       <nav
         aria-label={text.stages}
         className="relative flex flex-none gap-2 overflow-x-auto px-4 pt-0.5 pb-2.5 [scrollbar-width:none] tablet:hidden"
@@ -331,54 +350,62 @@ function AddStage({ boardId }: { boardId: string }) {
     setName('')
   }
 
+  // The button and the form share this place, so opening the form moves no column.
+  const place = 'relative h-[52px] w-[240px] flex-none snap-start self-start tablet:min-w-[112px] tablet:flex-[0_1_240px]'
+
   if (!isOpen) {
     return (
-      <button
-        type="button"
-        onClick={() => setIsOpen(true)}
-        className="h-[52px] w-[240px] flex-none snap-start self-start tablet:min-w-[112px] tablet:flex-[0_1_240px] rounded-icon border-2 border-dashed border-input-border text-14 font-semibold text-body hover:text-text"
-      >
-        {text.stage.add}
-      </button>
+      <div className={place}>
+        <button
+          type="button"
+          onClick={() => setIsOpen(true)}
+          className="size-full rounded-icon border-2 border-dashed border-input-border text-14 font-semibold text-body hover:text-text"
+        >
+          {text.stage.add}
+        </button>
+      </div>
     )
   }
 
   return (
-    <form
-      className="flex w-[240px] flex-none snap-start self-start flex-col gap-2 rounded-icon border-2 border-dashed border-input-border bg-surface p-3"
-      onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
-        event.preventDefault()
-        if (!name.trim() || isTaken) return
-        addStage(name.trim())
-        close()
-      }}
-    >
-      <input
-        autoFocus
-        aria-label={text.stage.name}
-        aria-invalid={isTaken || undefined}
-        placeholder={text.stage.name}
-        maxLength={40}
-        value={name}
-        onChange={(event) => setName(event.target.value)}
-        onKeyDown={(event) => {
-          if (event.key === 'Escape') close()
+    <div className={place}>
+      {/* Lies over the last column when the place is narrow. Held on the right, so it never adds sideways scrolling. */}
+      <form
+        className="absolute top-0 right-0 z-10 flex w-[240px] flex-col gap-2 rounded-icon border-2 border-dashed border-input-border bg-surface p-3"
+        onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
+          event.preventDefault()
+          if (!name.trim() || isTaken) return
+          addStage(name.trim())
+          close()
         }}
-        className="h-10 w-full rounded-control border border-input-border bg-surface px-3 text-14 text-text placeholder:text-muted aria-invalid:border-danger pointer-coarse:text-16"
-      />
-      {isTaken && (
-        <span role="alert" className="text-12 font-medium text-danger">
-          {text.stage.nameTaken}
-        </span>
-      )}
-      <div className="flex gap-2">
-        <Button type="submit" size="xs" disabled={!name.trim() || isTaken}>
-          {text.add}
-        </Button>
-        <Button variant="secondary" size="xs" onClick={close}>
-          {text.cancel}
-        </Button>
-      </div>
-    </form>
+      >
+        <input
+          autoFocus
+          aria-label={text.stage.name}
+          aria-invalid={isTaken || undefined}
+          placeholder={text.stage.name}
+          maxLength={40}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
+          onKeyDown={(event) => {
+            if (event.key === 'Escape') close()
+          }}
+          className="h-10 w-full rounded-control border border-input-border bg-surface px-3 text-14 text-text placeholder:text-muted aria-invalid:border-danger pointer-coarse:text-16"
+        />
+        {isTaken && (
+          <span role="alert" className="text-12 font-medium text-danger">
+            {text.stage.nameTaken}
+          </span>
+        )}
+        <div className="flex gap-2">
+          <Button type="submit" size="xs" disabled={!name.trim() || isTaken}>
+            {text.add}
+          </Button>
+          <Button variant="secondary" size="xs" onClick={close}>
+            {text.cancel}
+          </Button>
+        </div>
+      </form>
+    </div>
   )
 }

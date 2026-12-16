@@ -1,6 +1,7 @@
 import { useEffect, useState, useSyncExternalStore } from 'react'
 import * as data from '../data/granola'
 import { fromMarkdown } from '../richContent'
+import { MAX_CARD_TITLE } from '../validation'
 import { useBoards } from './useBoards'
 import { getKanban, useAddCard, useAllKanbans } from './useKanban'
 import { useTenant } from './useTenant'
@@ -60,7 +61,7 @@ export function useGranola() {
     async createCard(note: data.GranolaNote, boardId: string) {
       const stage = getKanban(kanbans, tenantId, boardId).stages[0]
       if (!stage) return undefined
-      const title = note.title.slice(0, 200)
+      const title = note.title.slice(0, MAX_CARD_TITLE)
       const card = await addCard(boardId, { title, stageId: stage.id, assigneeIds: [] }, fromMarkdown(`${note.content}\n\nGranola note ID: ${note.id}`))
       await data.saveNoteCard(note.id, { id: card.id, boardId })
       return card

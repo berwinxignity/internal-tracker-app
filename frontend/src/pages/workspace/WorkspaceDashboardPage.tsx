@@ -6,7 +6,7 @@ import { ArrowUpIcon, ClockIcon, PlusIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import { TextLink } from '../../components/TextLink'
-import { getTimeZone } from '../../dates'
+import { formatToday } from '../../dates'
 import { useBoards } from '../../hooks/useBoards'
 import { useTenant } from '../../hooks/useTenant'
 import { useWorkspaceSession } from '../../hooks/useWorkspaceAuth'
@@ -26,7 +26,6 @@ export function WorkspaceDashboardPage() {
   const { tenantId } = useTenant()
   const { session } = useWorkspaceSession()
   const { overdue } = useWorkspaceDashboard()
-  const today = new Date().toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone: getTimeZone() })
 
   return (
     <main className="flex flex-col gap-[22px] px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
@@ -41,7 +40,7 @@ export function WorkspaceDashboardPage() {
       </div>
       <PageHeading
         title={text.welcome(session?.name.split(' ')[0] ?? '')}
-        intro={text.intro(today.replace(/^(\w+) /, '$1, '), overdue.length)}
+        intro={text.intro(formatToday(), overdue.length)}
       />
       <CardNumbers />
       <PeopleNumbers />

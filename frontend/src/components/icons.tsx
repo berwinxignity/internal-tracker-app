@@ -23,6 +23,23 @@ export function CheckIcon({ size }: { size: number }) {
   )
 }
 
+export function EyeIcon({ size }: { size: number }) {
+  return (
+    <Icon width={size} height={size} strokeWidth={1.8}>
+      <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z" />
+      <circle cx="12" cy="12" r="3" />
+    </Icon>
+  )
+}
+
+export function EyeOffIcon({ size }: { size: number }) {
+  return (
+    <Icon width={size} height={size} strokeWidth={1.8}>
+      <path d="M10.6 5.1A10 10 0 0 1 12 5c6.500 0 10 7 10 7a17 17 0 0 1-3 3.900M6.600 6.600C3.600 8.500 2 12 2 12s3.500 7 10 7a9.700 9.700 0 0 0 5.400-1.600M9.900 9.900a3 3 0 0 0 4.200 4.200M3 3l18 18" />
+    </Icon>
+  )
+}
+
 export function ShieldIcon({ size }: { size: number }) {
   return (
     <Icon width={size} height={size} strokeWidth={1.8}>

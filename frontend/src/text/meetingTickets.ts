@@ -2,7 +2,8 @@ export const meetingTickets = {
   title: 'Ticket suggestions',
   intro: 'The AI reads a meeting and suggests tickets. Nothing is created until you approve it.',
   auto: 'Read new meetings automatically',
-  autoHint: 'Meetings recorded from now on are sent to the AI (Claude). Older ones are not.',
+  autoHint:
+    'Meetings recorded from now on are sent to the AI (Claude). Older ones are not. Notes can hold passwords or other secrets, which would be sent too. To choose meeting by meeting, leave this off and use “Suggest tickets” on a note.',
   autoOn: 'New meetings are read automatically',
   autoOff: 'Automatic reading switched off',
   checked: (time: string) => `Last checked ${time}`,

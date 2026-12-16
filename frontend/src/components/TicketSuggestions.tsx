@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { formatTime } from '../dates'
+import { formatTime, isDueDate, MIN_DUE } from '../dates'
 import { useBoards } from '../hooks/useBoards'
 import { useLoadMeetingTickets, useMeetingTickets, type ReadMeeting, type Suggestion } from '../hooks/useMeetingTickets'
 import { usePeople } from '../hooks/usePeople'
@@ -7,7 +7,9 @@ import { usePending } from '../hooks/usePending'
 import { useShowMessage } from '../hooks/useShowMessage'
 import { useTenant } from '../hooks/useTenant'
 import { paths } from '../paths'
+import { common } from '../text/common'
 import { meetingTickets as text } from '../text/meetingTickets'
+import { MAX_CARD_TITLE } from '../validation'
 import { Button } from './Button'
 import { ButtonLink } from './ButtonLink'
 import { Select } from './Select'
@@ -188,7 +190,8 @@ function Pending({ suggestion, meetingTitle }: { suggestion: Suggestion; meeting
   const words = text.ticket
   const board = boards.find(({ id }) => id === boardId)
   const people = getBoardPeople(board?.memberIds ?? [])
-  const isReady = isComment || (title.trim() !== '' && board !== undefined)
+  const isDueWrong = due !== '' && !isDueDate(due)
+  const isReady = isComment || (title.trim() !== '' && board !== undefined && !isDueWrong)
 
   async function handleApprove() {
     if (isPending) return // a second click must not create the card twice
@@ -225,7 +228,7 @@ function Pending({ suggestion, meetingTitle }: { suggestion: Suggestion; meeting
       )}
       <div>
         <span className={label}>{words.title}</span>
-        <input aria-label={words.title} maxLength={200} value={title} onChange={(event) => setTitle(event.target.value)} className={`${input} h-10`} />
+        <input aria-label={words.title} maxLength={MAX_CARD_TITLE} value={title} onChange={(event) => setTitle(event.target.value)} className={`${input} h-10`} />
       </div>
       <div>
         <span className={label}>{words.description}</span>
@@ -263,7 +266,12 @@ function Pending({ suggestion, meetingTitle }: { suggestion: Suggestion; meeting
           </div>
           <div className="min-w-0">
             <span className={label}>{words.due}</span>
-            <input type="date" aria-label={words.due} value={due} onChange={(event) => setDue(event.target.value)} className={`${input} h-10`} />
+            <input type="date" min={MIN_DUE} aria-label={words.due} value={due} onChange={(event) => setDue(event.target.value)} className={`${input} h-10`} />
+            {isDueWrong && (
+              <span role="alert" className="text-12 font-medium text-danger">
+                {common.dueInvalid}
+              </span>
+            )}
           </div>
         </div>
       )}

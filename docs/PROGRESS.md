@@ -36,6 +36,49 @@ Analysis: https://claude.ai/artifact/VZnEBiTtsJUdwM6goPYAzp.
 - **Meeting details** (same day): a panel per note with attendees, planned and estimated actual length, organiser, note and calendar IDs, talk time per speaker and the transcript. Read live, never stored; Workspace Admins only. Real names only when Granola identified the speaker. Cards made from a note carry its note ID. `npm test` in `backend/`.
 - Open: add notes to a board automatically; older notes than the newest 20.
 
+## Security test S1 to S6 (asked by the user, 16 Dec 2026)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Tests, lint and both builds pass.
+
+- S1 nothing to change: `support-tracker-token` is not from this app (not in the code or git history). Sign-in uses an HttpOnly, SameSite=Lax cookie (Secure in production), 12 hours, ended on the server at sign-out.
+- S2 a card title over 120 characters is refused (400). S3 an assignee who is unknown, from another workspace or without board access is refused (400); someone already on the card may stay.
+- S4 security headers on the API (`backend/src/securityHeaders.ts`) and the built pages (`frontend/securityHeaders.ts`, sent by `npm run preview`). The theme script moved to `public/theme-start.js`. **The production web server must send the same page headers** (there is none yet).
+- S5 the automatic-reading hint now warns about secrets (new wording). Choosing notes for automatic reading is not built: by hand, use "Suggest tickets".
+- S6 the build has no source maps and no `/src`. Comment pictures are now checked by their content too.
+- Checked on throwaway databases: signed out, a User, a second workspace, uploads. Built app loaded in headless Edge (signed out only): nothing blocked.
+
+## Site audit, deep test D1 to D8 (asked by the user, 16 Dec 2026)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Tests, lint and both builds pass; not tried in the browser.
+
+- D1 due date is saved once, on leaving the box or Enter (Escape cancels), and only from the year 2000 on (screens and backend).
+- D2 board shows "No cards match" with Clear. D3 an unknown card shows "Card not found" (new wording and popup, not in the design).
+- D4 a half-written comment (text, picture, reply) is kept per card until posted or the page reloads. The box still moves down when a step is added.
+- D6 card titles: at most 120 characters (screens and backend), 3 lines on the board. D7 larger tap areas on narrow screens in the card popup.
+- D5 not changed: requirements and design list only moves, assignment, priority and due date under Activity. **Asked the user** whether to add comments.
+- D8 not changed: **asked the user** which of the "Inactive 7+ days" tile and panel to remove (the design has both).
+- **Not tested** (from the report): archive and delete, removing assignees, a second user, the non-admin role, move to another board, attachments, mentions, email.
+
+## Change password connected (asked by the user, 16 Dec 2026)
+
+- Platform Admin profile and Workspace Admin settings now change the real password (`POST /api/auth/password`; current password and authenticator code). Before, the popup only pretended.
+- As requirements 6.1 say, the change ends all of the person's sessions: "Done" goes to `/login`. "Last changed" / "Set" shows the real date.
+- Tested end to end on throwaway databases (both account types); not tried in the browser.
+- **Still open:** the breached-password check is only a list of 4 common passwords; a locked account is not told by email; forgot password, replace device and recovery codes are still pretend.
+
+## Site audit, full control check (asked by the user, 16 Dec 2026)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Tests, lint and both builds pass; not tried in the browser.
+
+- N6 "Add stage" opens over the last column, so the board no longer scrolls sideways.
+- N7 a collapsed column says "Collapsed", and a click anywhere on it opens it. It still stays collapsed after a reload (on purpose).
+- N8 Change password: show/hide button on the three boxes, and the 12-character rule ticks while typing. Not in the design.
+- N9 Granola note previews: the first 3 lines, headings and points apart.
+- F4 the Notifications page chose "Yesterday" by the device's zone. It and the Activity Log now use the chosen zone. `npm test` covers the dates of the Dashboard, Activity Log, Notifications and Analytics weeks (the date functions, not the screens).
+- N4 migration client `0008` adds "Board created" for boards made before the log recorded them. **Not applied yet:** ask the user, then `npm run db:migrate` in `backend/`.
+- N5 not changed, **asked the user:** is it right that every Workspace Admin reads the full meeting notes? N2, N3 already fixed; F9 unchanged (the design has both).
+- **Not done:** automated tests of the areas the report lists as not tested.
+
 ## Site audit retest (14 Dec 2026)
 
 - F4: card created and finished days, and "joined", were UTC days; now worked out in the chosen zone. `npm test` checks the date helpers with a zone unlike the device's (the screens themselves are not covered).

@@ -32,11 +32,15 @@ export const boardPage = {
   addSeveralTooltip: 'Add several cards at once',
   add: 'Add',
   cancel: 'Cancel',
+  noMatch: 'No cards match',
+  clearSearch: 'Clear',
   stage: {
     label: (name: string) => `${name} stage`,
     collapsed: (name: string, count: number) => `${name} stage, collapsed, ${count} cards`,
     doneStage: 'Done stage',
     collapse: (name: string) => `Collapse ${name} stage`,
+    /** Written on a collapsed column, after its name. */
+    collapsedCue: 'Collapsed',
     expand: (name: string) => `Expand ${name} stage`,
     actions: (name: string) => `${name} stage actions`,
     moveLeft: 'Move left',

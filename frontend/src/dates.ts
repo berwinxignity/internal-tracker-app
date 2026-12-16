@@ -21,6 +21,15 @@ export const todayIso = () => toLocalDate(new Date())
 export const addDays = (date: string, days: number) =>
   new Date(Date.parse(date) + days * DAY_MS).toISOString().slice(0, 10)
 
+/** The earliest due date a card can have. */
+export const MIN_DUE = '2000-01-01'
+
+/** A whole date from 2000 on. While a year is being typed, a date box gives dates such as '0002-12-10'. */
+export const isDueDate = (date: string) => /^\d{4}-\d{2}-\d{2}$/.test(date) && date >= MIN_DUE && !Number.isNaN(Date.parse(date))
+
+/** Monday of the week of a date. */
+export const toMonday = (date: string) => addDays(date, -((new Date(date).getUTCDay() + 6) % 7))
+
 /** Days from the first date to the second. */
 export const daysBetween = (from: string, to: string) => Math.round((Date.parse(to) - Date.parse(from)) / DAY_MS)
 
@@ -35,6 +44,15 @@ export function timeAgo(time: string) {
   const hours = Math.floor(minutes / 60)
   return hours < 24 ? ago(hours, 'hour') : ago(Math.floor(hours / 24), 'day')
 }
+
+/** True for a moment on the day before today, both in the chosen time zone. */
+export const isYesterday = (time: number) => toLocalDate(new Date(time)) === addDays(todayIso(), -1)
+
+/** 'Monday, 14 December': today in the chosen time zone. */
+export const formatToday = () =>
+  new Date()
+    .toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long', timeZone })
+    .replace(/^(\w+),? /, '$1, ')
 
 /** '09:20' in the chosen time zone. */
 export const formatClock = (time: string) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })

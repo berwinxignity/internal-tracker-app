@@ -16,8 +16,6 @@ export interface WorkspaceProfile {
   photo: string | null
   /** Empty: use the workspace default. */
   timeZone: string
-  /** Year-month-day. */
-  passwordSet: string
   /** Other devices that are signed in. */
   otherDevices: readonly string[]
   preferences: readonly NotificationPreference[]
@@ -28,7 +26,6 @@ const preference = (label: string, email: boolean): NotificationPreference => ({
 const newProfile: WorkspaceProfile = {
   photo: null,
   timeZone: '',
-  passwordSet: new Date().toISOString().slice(0, 10),
   otherDevices: [],
   preferences: [
     preference('Card assigned to me', true),

@@ -1,6 +1,7 @@
 import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { formatTime, timeAgo } from '../dates'
 import { useCard, type Comment, type CommentImage } from '../hooks/useCard'
+import { useCommentDraft } from '../hooks/useCommentDraft'
 import { usePeople, type Member } from '../hooks/usePeople'
 import { fromText, isEmptyContent, isSameContent, toPlainText, type RichContent } from '../richContent'
 import { cardPage } from '../text/cardPage'
@@ -32,7 +33,12 @@ interface CardCommentsProps {
 export function CardComments({ boardId, cardId, people, isReadOnly }: CardCommentsProps) {
   const { details, addComment } = useCard(boardId, cardId)
   const { currentPerson } = usePeople()
-  const [replyToId, setReplyToId] = useState<number>()
+  const draft = useCommentDraft(cardId)
+  const [replyToId, setReplyId] = useState(() => draft.read().replyTo)
+  const setReplyToId = (id: number | undefined) => {
+    setReplyId(id)
+    draft.keep({ replyTo: id })
+  }
   const [flashId, setFlashId] = useState<number>()
   const composerRef = useRef<Editor>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -67,6 +73,7 @@ export function CardComments({ boardId, cardId, people, isReadOnly }: CardCommen
               </div>
             )}
             <Composer
+              cardId={cardId}
               editorRef={composerRef}
               people={people}
               submitLabel={replyTo ? text.reply : text.post}
@@ -102,18 +109,25 @@ export function CardComments({ boardId, cardId, people, isReadOnly }: CardCommen
   )
 }
 
-const textButton = 'font-semibold text-primary hover:text-primary-hover pointer-coarse:py-2'
+const textButton = 'font-semibold text-primary hover:text-primary-hover max-tablet:py-2 pointer-coarse:py-2'
 
 interface ComposerProps {
+  cardId: string
   editorRef: RefObject<Editor | null>
   people: readonly Member[]
   submitLabel: string
   onSubmit: (content: RichContent, image: CommentImage | undefined) => void
 }
 
-function Composer({ editorRef, people, submitLabel, onSubmit }: ComposerProps) {
-  const [draft, setDraft] = useState<RichContent>()
-  const [image, setImage] = useState<CommentImage>()
+function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: ComposerProps) {
+  const kept = useCommentDraft(cardId)
+  const [initialContent] = useState(() => kept.read().content)
+  const [draft, setDraft] = useState(initialContent)
+  const [image, setPicture] = useState(() => kept.read().image)
+  const setImage = (next: CommentImage | undefined) => {
+    setPicture(next)
+    kept.keep({ image: next })
+  }
   const [isPinning, setIsPinning] = useState(false)
   const [error, setError] = useState('')
   const { currentPerson } = usePeople()
@@ -136,8 +150,10 @@ function Composer({ editorRef, people, submitLabel, onSubmit }: ComposerProps) {
   function submit() {
     if (!canSubmit) return
     onSubmit(draft ?? fromText(''), image)
-    setImage(undefined)
+    setPicture(undefined)
     editorRef.current?.commands.clearContent(true)
+    // After clearing, which reports the empty text.
+    kept.clear()
   }
 
   return (
@@ -148,7 +164,11 @@ function Composer({ editorRef, people, submitLabel, onSubmit }: ComposerProps) {
         placeholder={text.placeholder}
         people={people}
         heightClass="min-h-16"
-        onChange={setDraft}
+        initialContent={initialContent}
+        onChange={(content) => {
+          setDraft(content)
+          kept.keep({ content })
+        }}
         onSubmit={submit}
       />
       {image && (
@@ -203,7 +223,7 @@ function Composer({ editorRef, people, submitLabel, onSubmit }: ComposerProps) {
             <button
               type="button"
               onClick={() => fileRef.current?.click()}
-              className="inline-flex h-[34px] items-center gap-1.5 rounded-control border border-input-border bg-surface px-2.5 text-13 font-semibold text-label hover:bg-inset hover:text-text pointer-coarse:h-10"
+              className="inline-flex h-[34px] items-center gap-1.5 rounded-control border border-input-border bg-surface px-2.5 text-13 font-semibold text-label hover:bg-inset hover:text-text max-tablet:h-10 pointer-coarse:h-10"
             >
               <AttachIcon size={16} />
               {pinText.attach}
@@ -211,7 +231,7 @@ function Composer({ editorRef, people, submitLabel, onSubmit }: ComposerProps) {
           )}
           <span className="text-12 text-muted">{pinText.rules}</span>
         </span>
-        <Button size="xs" disabled={!canSubmit} onClick={submit}>
+        <Button size="xs" className="max-tablet:h-10 pointer-coarse:h-10" disabled={!canSubmit} onClick={submit}>
           {submitLabel}
         </Button>
       </div>
@@ -236,7 +256,7 @@ function IconButton({ label, title = label, isPressed, isDanger, onClick, childr
       aria-pressed={isPressed}
       data-tooltip={title}
       onClick={onClick}
-      className={`inline-flex h-8 min-w-8 flex-none items-center justify-center gap-[5px] rounded-control px-[7px] text-13 font-semibold pointer-coarse:h-10 pointer-coarse:min-w-10 ${
+      className={`inline-flex h-8 min-w-8 flex-none items-center justify-center gap-[5px] rounded-control px-[7px] text-13 font-semibold max-tablet:h-10 max-tablet:min-w-10 pointer-coarse:h-10 pointer-coarse:min-w-10 ${
         isDanger ? 'text-body hover:bg-danger-soft hover:text-danger' : 'hover:bg-page-tint'
       } ${isPressed ? 'text-link-strong' : 'text-body'}`}
     >
@@ -382,7 +402,7 @@ function CommentItem({
                 aria-pressed={names.includes(currentPerson.name)}
                 disabled={isReadOnly}
                 onClick={() => toggleReaction(comment.id, emoji)}
-                className={`inline-flex h-7 items-center gap-[5px] rounded-full border px-[9px] text-13 font-semibold ${
+                className={`inline-flex h-7 items-center gap-[5px] rounded-full border px-[9px] text-13 font-semibold max-tablet:h-9 pointer-coarse:h-9 ${
                   names.includes(currentPerson.name)
                     ? 'border-card-hover bg-primary-soft text-link-strong'
                     : 'border-border bg-surface text-label'
@@ -442,7 +462,7 @@ function CommentItem({
                   toggleReaction(comment.id, emoji)
                   close()
                 }}
-                className="size-[34px] rounded-full text-18 hover:bg-page-tint"
+                className="size-[34px] rounded-full text-18 hover:bg-page-tint max-tablet:size-10"
               >
                 {emoji}
               </button>
