@@ -58,6 +58,7 @@ export function MeetingDetails({ note, onClose }: { note: GranolaNote; onClose: 
 function Details({ meeting }: { meeting: Meeting }) {
   const facts = [
     [text.when, formatTime(meeting.time)],
+    [text.ended, meeting.endedAt === null ? text.unknown : formatTime(meeting.endedAt)],
     [text.planned, meeting.plannedMinutes === null ? text.unknown : text.minutes(meeting.plannedMinutes)],
     [text.actual, meeting.actualMinutes === null ? text.unknown : text.about(meeting.actualMinutes)],
     [text.organiser, meeting.organiser ?? text.unknown],

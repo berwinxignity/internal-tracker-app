@@ -16,12 +16,23 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Meeting-to-ticket, phase 1 (asked by the user, 14 Dec 2026)
+
+Analysis: https://claude.ai/artifact/VZnEBiTtsJUdwM6goPYAzp.
+
+- **Integrations page:** "Ticket suggestions" box. A switch reads meetings created from then on (checked every 2 minutes); "Suggest tickets" on a note reads one now. Each suggestion can be edited, then approved (new card, or a comment on an existing card) or rejected. Nothing is created without approval.
+- **Backend:** `meetingWorker.ts`, `extract.ts` (Claude Opus 5.5, structured output, server-side fallback), `checks.ts`, `routes/meetingTickets.ts`; tables in migration client `0007`. Webhook receiver at `/api/webhooks/granola/<workspace number>` (signature checked).
+- **Needs:** `ANTHROPIC_API_KEY` in `backend/.env`. Meetings are sent to Claude only after that.
+- **Not tested** with Claude (no key) or with a real webhook (needs a public address).
+- **Not built yet (phases 2, 3):** folder-to-board and client mapping, automatic creation, decisions kept across meetings, dependencies.
+
 ## Granola connected for real (asked by the user, 14 Dec 2026)
 
 - Settles the Integrations page: the key is checked with Granola and stored encrypted (migration client `0006`, `backend/src/granola.ts`, `routes/granola.ts`). The page lists the 20 newest notes, has Refresh, and remembers which note became which card.
 - Granola shares only notes with a generated summary. Keys: Granola desktop app, Connect → Personal API keys (https://docs.granola.ai/introduction).
 - A key entered before today was never saved: connect again. **Not tested against Granola** (no key in development).
 - **Review comment:** show the notes the way Granola does. The panel now starts with them (headings and points); transcript and talk time open with a button.
+- **When a meeting ended** (user requirement): shown on each note and in Meeting details, from the last transcript line. Granola has no field for it (`updated_at` changes with any edit; the calendar time is only the plan). Not known without a transcript.
 - **Meeting details** (same day): a panel per note with attendees, planned and estimated actual length, organiser, note and calendar IDs, talk time per speaker and the transcript. Read live, never stored; Workspace Admins only. Real names only when Granola identified the speaker. Cards made from a note carry its note ID. `npm test` in `backend/`.
 - Open: add notes to a board automatically; older notes than the newest 20.
 

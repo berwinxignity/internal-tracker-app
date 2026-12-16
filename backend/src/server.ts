@@ -10,6 +10,8 @@ import { authRoutes } from './routes/auth.js'
 import { invitationRoutes } from './routes/invitations.js'
 import { detailsRoutes } from './routes/details.js'
 import { granolaRoutes } from './routes/granola.js'
+import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
+import { startMeetingWorker } from './meetingWorker.js'
 import { workspaceRoutes } from './routes/workspace.js'
 
 requireSessionSecret()
@@ -44,9 +46,14 @@ await app.register(workspaceRoutes)
 await app.register(detailsRoutes)
 await app.register(activityRoutes)
 await app.register(granolaRoutes)
+await app.register(meetingTicketRoutes)
+await app.register(granolaWebhookRoutes)
 await app.register(timeZoneRoutes)
 
+const stopMeetingWorker = await startMeetingWorker()
+
 const stop = async () => {
+  stopMeetingWorker()
   await app.close()
   await closeAllPools()
 }

@@ -33,7 +33,8 @@ export const integrations = {
     summary: 'Notes',
     noSummary: 'Granola has no notes for this meeting.',
     showTranscript: 'Show transcript and talk time',
-    when: 'When',
+    when: 'Started',
+    ended: 'Ended',
     planned: 'Planned',
     actual: 'Actual',
     organiser: 'Organiser',
@@ -58,8 +59,8 @@ export const integrations = {
     title: 'Granola notes',
     intro: 'Choose a board for a note to add it as a card in the board’s first stage. The note becomes the card’s description.',
     count: (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}`,
-    meeting: (date: string, minutes: number | null, people: number) =>
-      [date, minutes !== null && `${minutes} min`, people > 0 && `${people} ${people === 1 ? 'person' : 'people'}`]
+    meeting: (date: string, actual: number | null, planned: number | null, people: number) =>
+      [date, actual !== null ? `${actual} min` : planned !== null && `${planned} min planned`, people > 0 && `${people} ${people === 1 ? 'person' : 'people'}`]
         .filter(Boolean)
         .join(' · '),
     board: 'Board',
@@ -70,6 +71,9 @@ export const integrations = {
     created: (cardId: string, board: string) => `${cardId} created on ${board}`,
     open: 'Open card',
     openNote: 'Open in Granola',
+    suggest: 'Suggest tickets',
+    suggesting: 'Reading the meeting. Suggestions appear above.',
+    ended: (time: string) => `Ended ${time}`,
     noBoards: 'Create a board first.',
     none: 'No notes yet. Granola only shares notes that have a summary; write or record one, then press Refresh.',
     reading: 'Reading your notes…',

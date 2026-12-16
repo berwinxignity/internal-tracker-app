@@ -36,6 +36,9 @@ export function timeAgo(time: string) {
   return hours < 24 ? ago(hours, 'hour') : ago(Math.floor(hours / 24), 'day')
 }
 
+/** '09:20' in the chosen time zone. */
+export const formatClock = (time: string) => new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone })
+
 /** '2 Dec 2026, 09:20' in the chosen time zone. */
 export const formatTime = (time: string) =>
   new Date(time)

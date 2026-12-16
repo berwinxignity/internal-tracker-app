@@ -8,7 +8,11 @@ export interface GranolaNote {
   title: string
   /** ISO date and time of the meeting. */
   time: string
-  /** null: the meeting was not in a calendar. */
+  /** When it ended, from the transcript. null: not known. */
+  endedAt: string | null
+  /** How long it took, from the transcript. */
+  actualMinutes: number | null
+  /** Planned length. null: the meeting was not in a calendar. */
   minutes: number | null
   attendees: readonly string[]
   /** Summary and action items, as Markdown. */
@@ -23,6 +27,8 @@ export interface Meeting {
   /** The note's ID in Granola. */
   id: string
   time: string
+  /** From the transcript. null: not known. */
+  endedAt: string | null
   /** From the calendar. */
   plannedMinutes: number | null
   /** Estimated from the transcript. */

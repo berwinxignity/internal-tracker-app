@@ -22,11 +22,28 @@ export function speakerLabel({ speaker }: TranscriptItem): string {
   return speaker.diarization_label ?? 'Unknown speaker'
 }
 
+/**
+ * When the meeting ended: when the last line of the transcript ends. Granola has no field for it
+ * (updated_at changes whenever the note is edited). null without a transcript with usable times.
+ */
+export function endOf(items: readonly TranscriptItem[]): string | null {
+  const first = Math.min(...items.map((item) => Date.parse(item.start_time)))
+  const last = Math.max(...items.map((item) => Date.parse(item.end_time)))
+  // Some phone recordings give every line the same time: the moment the transcript was written.
+  return items.length > 0 && last > first ? new Date(last).toISOString() : null
+}
+
+/** Minutes from the first line of the transcript to the last. null without usable times. */
+export function lengthOf(items: readonly TranscriptItem[]): number | null {
+  const first = Math.min(...items.map((item) => Date.parse(item.start_time)))
+  const last = Math.max(...items.map((item) => Date.parse(item.end_time)))
+  const minutes = Math.round((last - first) / 60_000)
+  return items.length > 0 && minutes > 0 ? minutes : null
+}
+
 /** Talk time and the length of the meeting, both estimated from the times of the lines. */
 export function summarise(items: readonly TranscriptItem[]) {
   const totals = new Map<string, { seconds: number; lines: number }>()
-  let first = Infinity
-  let last = -Infinity
   for (const item of items) {
     const start = Date.parse(item.start_time)
     const end = Date.parse(item.end_time)
@@ -34,15 +51,12 @@ export function summarise(items: readonly TranscriptItem[]) {
     total.lines++
     if (end > start) total.seconds += (end - start) / 1000
     totals.set(speakerLabel(item), total)
-    if (start < first) first = start
-    if (end > last) last = end
   }
   const spoken = [...totals.values()].reduce((sum, total) => sum + total.seconds, 0)
-  // Some phone recordings give every line the same time: then there is nothing to work out.
-  const minutes = Math.round((last - first) / 60_000)
 
   return {
-    actualMinutes: minutes > 0 ? minutes : null,
+    endedAt: endOf(items),
+    actualMinutes: lengthOf(items),
     speakers: [...totals]
       .map(([label, { seconds, lines }]) => ({
         label,

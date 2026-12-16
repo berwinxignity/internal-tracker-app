@@ -6,10 +6,12 @@ import { ErrorMessage } from '../../components/ErrorMessage'
 import { MeetingDetails } from '../../components/MeetingDetails'
 import { CheckIcon } from '../../components/icons'
 import { Select } from '../../components/Select'
+import { TicketSuggestions } from '../../components/TicketSuggestions'
 import { TextField } from '../../components/TextField'
-import { formatTime, toDay } from '../../dates'
+import { formatClock, formatTime, toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useGranola, useLoadGranola, type GranolaNote } from '../../hooks/useGranola'
+import { useSuggestTickets } from '../../hooks/useMeetingTickets'
 import { usePending } from '../../hooks/usePending'
 import { useShowMessage } from '../../hooks/useShowMessage'
 import { useTenant } from '../../hooks/useTenant'
@@ -36,6 +38,7 @@ export function IntegrationsPage() {
       {problem && (
         <ErrorMessage>{text.problems[problem]}</ErrorMessage>
       )}
+      {connection && <TicketSuggestions />}
       {connection && (
         <section aria-labelledby="granola-notes" aria-busy={isReading} className={panel}>
           <div className="border-b border-divider px-[18px] py-4 tablet:px-[22px]">
@@ -188,6 +191,7 @@ function NoteRow({ note }: { note: GranolaNote }) {
   const { isPending, run } = usePending()
   const [boardId, setBoardId] = useState('')
   const [isShowingMeeting, setIsShowingMeeting] = useState(false)
+  const suggestTickets = useSuggestTickets()
   const made = getCard(note)
   const words = text.notes
 
@@ -207,7 +211,8 @@ function NoteRow({ note }: { note: GranolaNote }) {
       <div className="min-w-0">
         <b className="text-15 wrap-anywhere">{note.title}</b>
         <div className="mt-0.5 text-12 text-muted">
-          {words.meeting(formatTime(note.time), note.minutes, note.attendees.length)}
+          {words.meeting(formatTime(note.time), note.actualMinutes, note.minutes, note.attendees.length)}
+          {note.endedAt && ` · ${words.ended(formatClock(note.endedAt))}`}
           {note.url && (
             <>
               {' · '}
@@ -222,6 +227,18 @@ function NoteRow({ note }: { note: GranolaNote }) {
         </p>
         <Button variant="secondary" size="xs" className="mt-2.5 pointer-coarse:h-10" onClick={() => setIsShowingMeeting(true)}>
           {text.meeting.open}
+        </Button>
+        <Button
+          variant="secondary"
+          size="xs"
+          className="mt-2.5 ml-2 pointer-coarse:h-10"
+          onClick={() => {
+            suggestTickets(note.id)
+              .then(() => showMessage(text.notes.suggesting))
+              .catch(() => undefined) // not saved: a message says so
+          }}
+        >
+          {text.notes.suggest}
         </Button>
         {isShowingMeeting && <MeetingDetails note={note} onClose={() => setIsShowingMeeting(false)} />}
       </div>

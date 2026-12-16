@@ -1,5 +1,5 @@
 // Granola's public API (https://docs.granola.ai). Only this file talks to Granola.
-import { summarise, type TranscriptItem } from './meeting.js'
+import { endOf, lengthOf, summarise, type TranscriptItem } from './meeting.js'
 
 const BASE_URL = 'https://public-api.granola.ai/v1'
 /** Notes shown on the page, newest first. One list call and one call per note stay within Granola's burst limit of 25. */
@@ -44,6 +44,8 @@ interface FullNote extends ListedNote {
   owner: Person
   summary_text: string
   summary_markdown: string | null
+  /** Only when asked for with include=transcript. */
+  transcript?: TranscriptItem[] | null
 }
 
 export interface Note {
@@ -51,6 +53,10 @@ export interface Note {
   title: string
   /** When the meeting started. */
   time: string
+  /** null: there is no transcript to tell it by. */
+  endedAt: string | null
+  /** How long it took, from the transcript. */
+  actualMinutes: number | null
   /** null: the meeting was not in a calendar. */
   minutes: number | null
   attendees: string[]
@@ -88,6 +94,8 @@ const toNote = (note: FullNote): Note => {
     id: note.id,
     title: note.title ?? 'Untitled meeting',
     time: start ?? note.created_at,
+    endedAt: endOf(note.transcript ?? []),
+    actualMinutes: lengthOf(note.transcript ?? []),
     minutes: start && end ? Math.round((Date.parse(end) - Date.parse(start)) / 60_000) : null,
     attendees: note.attendees.map((person) => person.name ?? person.email),
     content: note.summary_markdown ?? note.summary_text,
@@ -108,13 +116,20 @@ export async function listNotes(apiKey: string, workspace: string): Promise<Note
     const known = cache.get(key)
     if (known?.updatedAt === listed.updated_at) return known.note
     try {
-      const note = toNote(await get<FullNote>(apiKey, `/notes/${encodeURIComponent(listed.id)}`))
+      // The transcript comes along to tell when the meeting ended. A very long one is refused: read without it.
+      const path = `/notes/${encodeURIComponent(listed.id)}`
+      const note = toNote(
+        await get<FullNote>(apiKey, `${path}?include=transcript`).catch((error: unknown) => {
+          if (error instanceof GranolaError && error.problem === 'unreachable') return get<FullNote>(apiKey, path)
+          throw error
+        }),
+      )
       if (cache.size >= MAX_CACHED) cache.clear()
       cache.set(key, { updatedAt: listed.updated_at, note })
       return note
     } catch {
       // Shown without its summary this time; the next refresh asks again.
-      return { id: listed.id, title: listed.title ?? 'Untitled meeting', time: listed.created_at, minutes: null, attendees: [], content: '', url: '' }
+      return { id: listed.id, title: listed.title ?? 'Untitled meeting', time: listed.created_at, endedAt: null, actualMinutes: null, minutes: null, attendees: [], content: '', url: '' }
     }
   }
 
@@ -175,5 +190,32 @@ export async function readMeeting(apiKey: string, noteId: string) {
     transcript,
     isCut: read.isCut,
     ...summarise(read.items),
+  }
+}
+
+/** The newest meetings created after a moment, for the automatic suggestions. */
+export async function listNewNotes(apiKey: string, since: string): Promise<{ id: string; title: string }[]> {
+  const { notes } = await get<{ notes: ListedNote[] }>(apiKey, `/notes?page_size=30&created_after=${encodeURIComponent(since)}`)
+  return notes.map((note) => ({ id: note.id, title: note.title ?? 'Untitled meeting' }))
+}
+
+/** What the AI reads of one meeting. */
+export async function readForAnalysis(apiKey: string, noteId: string) {
+  const note = await get<FullNote>(apiKey, `/notes/${encodeURIComponent(noteId)}`)
+  let items: TranscriptItem[] = []
+  try {
+    items = (await readTranscript(apiKey, noteId)).items
+  } catch (error) {
+    // Transcripts switched off or deleted: the notes are still worth reading.
+    if (!(error instanceof GranolaError) || (error.problem !== 'not_allowed' && error.problem !== 'unreachable')) throw error
+  }
+  const { title, time, content } = toNote(note)
+  return {
+    title,
+    time,
+    endedAt: endOf(items),
+    notes: content,
+    people: note.attendees.map((person) => ({ name: person.name, email: person.email })),
+    lines: summarise(items).lines,
   }
 }
