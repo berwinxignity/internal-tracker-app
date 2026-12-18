@@ -15,10 +15,12 @@ interface CodeInputProps {
   error?: string
   size?: 'md' | 'lg'
   firstBoxRef?: Ref<HTMLInputElement>
+  /** Puts the cursor in the first box as soon as it is shown. For screens that only ask for the code. */
+  autoFocus?: boolean
 }
 
 /** Six boxes for an authenticator code. Typing moves to the next box; a whole code can be pasted. */
-export function CodeInput({ label, value, onChange, error, size = 'md', firstBoxRef }: CodeInputProps) {
+export function CodeInput({ label, value, onChange, error, size = 'md', firstBoxRef, autoFocus }: CodeInputProps) {
   const errorId = useId()
   const rowRef = useRef<HTMLDivElement>(null)
 
@@ -68,6 +70,7 @@ export function CodeInput({ label, value, onChange, error, size = 'md', firstBox
           <input
             key={index}
             ref={index === 0 ? firstBoxRef : undefined}
+            autoFocus={autoFocus && index === 0}
             aria-label={common.digit(index + 1)}
             aria-invalid={error ? true : undefined}
             inputMode="numeric"

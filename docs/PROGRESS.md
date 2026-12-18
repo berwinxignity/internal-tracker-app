@@ -16,6 +16,69 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Site audit, 17 Dec 23:15 (asked by the user)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt.
+
+- **A1:** closing a card puts the focus back on that card.
+- **A2:** the card link's name starts with the card number.
+- **A3:** "Skip to main content" link (shown only on keyboard focus) in all three layouts; side menu labels are no longer headings.
+- **P1:** the AI check is made once at start and then refreshed in the background, so the meeting suggestions no longer wait for it.
+- **N10:** while the AI is not set up the switch shows off and cannot be pressed; the reason is said once. The saved choice is kept.
+- **N12, "0 notes":** the board and the note count appear only once the data has arrived.
+- **No change:** A4 (the report does not name the 4 buttons), people list speed (query 10 ms; not reproduced), S7 (admins only), S8 (5 wrong tries lock for 15 minutes; no limit per computer yet, counts reset on restart), S1 (not from this app), S4b (development server only).
+
+## Cursor on the code screens (review comment, 17 Dec 2026)
+
+"Confirm it's you" (and its recovery code) and the forgot password code step now start with the cursor in the box. The authenticator set-up screens are left as they are: the QR code has to be scanned first.
+
+## Time tracking and hours on the board (asked by the user, 17 Dec 2026)
+
+Picks 9 and 50 from the second feature demo (https://claude.ai/artifact/2rFH58bvEXGCxGK1TNjcu8).
+
+- **Card popup:** **Start timer / Stop timer** under Spent hours. One timer per person: starting another stops the first and adds its time. Under a minute adds nothing; more than 24 hours counts as 24.
+- **Board:** each card shows its total time, and each column the total of the cards shown.
+- **Backend:** table `card_timer`, client migration `0010` (applied).
+- **Page:** /t/<workspace number>/admin/boards/<board>, then open a card.
+- **Waiting for the user's review.** Still to build from these picks, one group at a time: 54 comment to card and 56 note for the reviewer; 70 where I stopped and 71 I need help; 37 private notes and 63 saved replies; 17 email to card (needs a mail service that passes incoming emails to the app).
+
+## Drop a file to make a card (asked by the user, 17 Dec 2026)
+
+- **Board:** drop a file on a column (or "Add a card from a file" in the column menu, for phones): one card per file, named after it, with the file on it. Up to 10 at once, 10 MB each.
+- **Card popup:** "Files" lists them to download, add (press or drop) and remove (own files; a Workspace Admin any). Noted under Activity.
+- **Backend:** `routes/cardFiles.ts`, table `card_attachments` (already there, no migration). Files are only ever downloaded, never shown in the page. Up to 20 a card.
+- **Checked:** tests, lint and both builds. Not tried in a browser.
+- **Found while building, not fixed (ask the user):** a file added with the paperclip inside a description or comment is kept only as a browser address, so it is lost on refresh.
+
+## Spent hours on cards (asked by the user, 17 Dec 2026)
+
+Time tracking is outside the first scope of the requirements; the user asked for it anyway. Entered by hand (a timer was added later, see above).
+
+- **Card popup:** "Spent hours" under Steps: total, who added how much and when, and a row to add hours (1.5 or 1:30) with a note. People remove their own entries; a Workspace Admin any. Noted under Activity.
+- **Page:** /t/<workspace number>/admin/boards/<board>/cards/<card>.
+- **Backend:** `routes/cardTime.ts`, table `card_time` in client migration `0009`. Applied on 17 Dec, with 0008.
+- **Not built:** totals in analytics or per client.
+- **Checked:** tests, lint and both builds. Not tried in a browser.
+
+## Site audit retest, 17 Dec (asked by the user, 17 Dec 2026)
+
+Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt.
+
+- **N10 fixed:** the backend checks whether the AI can be called (`isAiReady` in `extract.ts`, a free request). If not, automatic reading cannot be switched on, nothing new is collected, and the page shows a plain message. Developers: set `ANTHROPIC_API_KEY` in `backend/.env` (or `ant auth login`) and restart the backend.
+- **N11:** placeholder rows while the notes are first read. The list was already kept between visits to the page, and each note's details are kept by the backend.
+- **S1, S4b:** no change. `support-tracker-token` is not from this app. The development server sends no Content-Security-Policy; the built pages do, and the production web server must too.
+- **F4:** nothing to fix; to see it, choose another time zone in Settings.
+- **Waiting for the user:** D5 (comments under Activity), D8 ("Inactive 7+ days" tile or panel), N5 (meeting notes visible to every admin).
+
+## Similar card warning (asked by the user, 17 Dec 2026)
+
+The first of 8 features the user picked from the feature demo (https://claude.ai/artifact/UoSha8s9Darp5fCormiBMe).
+
+- **Built:** while a title is typed in **Add a card** and in **add several cards**, up to 3 cards of the chosen board that may be the same work are listed under it (id, title, stage). Adding is still allowed. Front end only (similarCards.ts, components/SimilarCards.tsx).
+- **Page:** /t/<workspace number>/admin/dashboard, Add a card (or C).
+- **Checked:** npm test (15 pass), lint and build. Not tried in a browser. Waiting for the user's review.
+- **Still to build, one at a time:** leave handover, how-to library, simple rules, morning email, client view, waiting on (blocked cards), weekly update.
+
 ## Meeting-to-ticket, phase 1 (asked by the user, 14 Dec 2026)
 
 Analysis: https://claude.ai/artifact/VZnEBiTtsJUdwM6goPYAzp.
@@ -75,7 +138,7 @@ Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Tests, lint and both 
 - N8 Change password: show/hide button on the three boxes, and the 12-character rule ticks while typing. Not in the design.
 - N9 Granola note previews: the first 3 lines, headings and points apart.
 - F4 the Notifications page chose "Yesterday" by the device's zone. It and the Activity Log now use the chosen zone. `npm test` covers the dates of the Dashboard, Activity Log, Notifications and Analytics weeks (the date functions, not the screens).
-- N4 migration client `0008` adds "Board created" for boards made before the log recorded them. **Not applied yet:** ask the user, then `npm run db:migrate` in `backend/`.
+- N4 migration client `0008` adds "Board created" for boards made before the log recorded them. Applied on 17 Dec.
 - N5 not changed, **asked the user:** is it right that every Workspace Admin reads the full meeting notes? N2, N3 already fixed; F9 unchanged (the design has both).
 - **Not done:** automated tests of the areas the report lists as not tested.
 

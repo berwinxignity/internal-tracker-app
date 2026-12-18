@@ -1,11 +1,13 @@
-import { Fragment, useId, useState, type DragEvent, type CSSProperties, type ReactNode } from 'react'
+import { Fragment, useId, useRef, useState, type DragEvent, type CSSProperties, type ReactNode } from 'react'
 import { useKanban, type Card, type Stage } from '../hooks/useKanban'
+import { formatMinutes } from '../hours'
 import { boardPage } from '../text/boardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
+  AttachIcon,
   CheckIcon,
   CollapseIcon,
   ExpandIcon,
@@ -36,6 +38,8 @@ interface KanbanStageProps {
   onDragOver: (beforeId: string | null) => void
   onDragLeave: () => void
   onDrop: () => void
+  /** Files dropped on the stage, or chosen from its menu: each becomes a card. */
+  onDropFiles: (files: File[]) => void
   onMessage: (message: string) => void
   renderCard: (card: Card) => ReactNode
 }
@@ -54,10 +58,16 @@ export function KanbanStage({
   onDragOver,
   onDragLeave,
   onDrop,
+  onDropFiles,
   onMessage,
   renderCard,
 }: KanbanStageProps) {
-  const isHot = dropBeforeId !== undefined
+  const [isFileOver, setIsFileOver] = useState(false)
+  const minutes = cards.reduce((sum, card) => sum + card.minutes, 0)
+  const fileInput = useRef<HTMLInputElement>(null)
+  const isHot = dropBeforeId !== undefined || isFileOver
+  /** Files from outside the page, not a card being moved. */
+  const isFileDrag = (event: DragEvent) => !isReadOnly && !draggedId && event.dataTransfer.types.includes('Files')
   const { stages } = useKanban(boardId)
   // Open stages take the colours 1 to 6 in turn; the Done stage is always green.
   const openStages = stages.filter((item) => !item.isDone)
@@ -82,14 +92,23 @@ export function KanbanStage({
   }
 
   const dropHandlers = {
-    onDragOver: handleDragOver,
+    onDragOver: (event: DragEvent<HTMLElement>) => {
+      if (!isFileDrag(event)) return handleDragOver(event)
+      event.preventDefault()
+      event.dataTransfer.dropEffect = 'copy'
+      setIsFileOver(true)
+    },
     onDragLeave: (event: DragEvent<HTMLElement>) => {
       const isInside = event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)
-      if (!isInside) onDragLeave()
+      if (isInside) return
+      setIsFileOver(false)
+      onDragLeave()
     },
     onDrop: (event: DragEvent<HTMLElement>) => {
       event.preventDefault()
-      onDrop()
+      if (!isFileDrag(event)) return onDrop()
+      setIsFileOver(false)
+      onDropFiles([...event.dataTransfer.files])
     },
   }
 
@@ -154,6 +173,11 @@ export function KanbanStage({
         )}
         <h2 className="min-w-0 leading-tight wrap-break-word">{stage.name}</h2>
         {count}
+        {minutes > 0 && (
+          <span data-tooltip={boardPage.spent(formatMinutes(minutes))} className="text-12 font-medium whitespace-nowrap text-muted">
+            {formatMinutes(minutes)}
+          </span>
+        )}
         <span className="flex-1" />
         <button
           type="button"
@@ -164,7 +188,21 @@ export function KanbanStage({
         >
           <CollapseIcon size={16} />
         </button>
-        {!isReadOnly && <StageMenu boardId={boardId} stage={stage} onMessage={onMessage} />}
+        {!isReadOnly && (
+          <>
+            <StageMenu boardId={boardId} stage={stage} onMessage={onMessage} onPickFile={() => fileInput.current?.click()} />
+            <input
+              ref={fileInput}
+              type="file"
+              multiple
+              hidden
+              onChange={(event) => {
+                onDropFiles([...(event.target.files ?? [])])
+                event.target.value = '' // the same file can be chosen again
+              }}
+            />
+          </>
+        )}
       </div>
       <div
         className={`flex flex-col gap-2.5 ${
@@ -178,6 +216,11 @@ export function KanbanStage({
           </Fragment>
         ))}
         {dropBeforeId === null && slot}
+        {isFileOver && (
+          <div className="grid h-[104px] flex-none place-items-center rounded-box border-2 border-dashed border-primary bg-drop-slot px-2 text-center text-12 font-semibold text-link-strong">
+            {text.dropFile}
+          </div>
+        )}
       </div>
     </section>
   )
@@ -189,7 +232,7 @@ interface StagePartProps {
   onMessage: (message: string) => void
 }
 
-function StageMenu({ boardId, stage, onMessage }: StagePartProps) {
+function StageMenu({ boardId, stage, onMessage, onPickFile }: StagePartProps & { onPickFile: () => void }) {
   const { stages, moveStage } = useKanban(boardId)
   const [isDeleting, setIsDeleting] = useState(false)
   const index = stages.findIndex((item) => item.id === stage.id)
@@ -215,6 +258,10 @@ function StageMenu({ boardId, stage, onMessage }: StagePartProps) {
           }
           return (
             <>
+              <PopupMenuItem icon={<AttachIcon size={18} />} onClick={run(onPickFile)}>
+                {text.fromFile}
+              </PopupMenuItem>
+              <hr className="my-1.5 border-card-border" />
               {index > 0 && (
                 <PopupMenuItem icon={<ArrowLeftIcon size={18} />} onClick={run(() => move(-1))}>
                   {text.moveLeft}

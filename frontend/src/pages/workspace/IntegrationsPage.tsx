@@ -49,7 +49,7 @@ export function IntegrationsPage() {
                 {text.notes.title}
               </h2>
               <span className="flex items-center gap-3">
-                <span className="text-13 text-muted">{text.notes.count(notes.length)}</span>
+                {(notes.length > 0 || !isReading) && <span className="text-13 text-muted">{text.notes.count(notes.length)}</span>}
                 <Button variant="secondary" size="xs" disabled={isReading} onClick={() => void refresh()}>
                   {text.notes.refresh}
                 </Button>
@@ -57,9 +57,10 @@ export function IntegrationsPage() {
             </div>
             <p className="mt-0.5 text-13 text-muted">{text.notes.intro}</p>
           </div>
-          {notes.length === 0 && !problem && (
+          {notes.length === 0 && !problem && isReading && <NotesPlaceholder />}
+          {notes.length === 0 && !problem && !isReading && (
             <p role="status" className="px-[18px] py-4 text-14 text-muted tablet:px-[22px]">
-              {isReading ? text.notes.reading : text.notes.none}
+              {text.notes.none}
             </p>
           )}
           <ul>
@@ -275,5 +276,20 @@ function NoteRow({ note }: { note: GranolaNote }) {
         </div>
       )}
     </li>
+  )
+}
+
+/** Grey rows in the shape of notes, while Granola is being asked. */
+function NotesPlaceholder() {
+  return (
+    <div role="status">
+      <span className="sr-only">{text.notes.reading}</span>
+      {[1, 2, 3].map((row) => (
+        <div key={row} aria-hidden="true" className="animate-pulse border-t border-divider px-[18px] py-4 first-of-type:border-t-0 motion-reduce:animate-none tablet:px-[22px]">
+          <div className="h-4 w-2/5 rounded-control bg-border" />
+          <div className="mt-2 h-3 w-4/5 rounded-control bg-border" />
+        </div>
+      ))}
+    </div>
   )
 }

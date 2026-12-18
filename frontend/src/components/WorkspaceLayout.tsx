@@ -23,6 +23,7 @@ import { ReminderRuleDialog } from './ReminderRuleDialog'
 import { ShortMessage } from './ShortMessage'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { WorkspaceSideMenu } from './WorkspaceSideMenu'
+import { SkipLink } from './SkipLink'
 
 const MENU_ID = 'workspace-menu'
 
@@ -70,6 +71,7 @@ export function WorkspaceLayout() {
     <div
       className={`flex bg-page text-text ${isFullScreen ? 'h-dvh overflow-hidden' : 'min-h-dvh overflow-x-clip'}`}
     >
+      <SkipLink />
       <ScrollRestoration />
       {isMenuOpen && (
         <div aria-hidden="true" onClick={closeMenu} className="fixed inset-0 z-[65] bg-scrim desktop:hidden" />

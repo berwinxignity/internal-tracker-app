@@ -1,8 +1,10 @@
-import { useId, useState } from 'react'
+import { useEffect, useId, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { CardComments } from '../../components/CardComments'
 import { CardFields } from '../../components/CardFields'
+import { CardFiles } from '../../components/CardFiles'
+import { CardHours } from '../../components/CardHours'
 import { CardSteps } from '../../components/CardSteps'
 import { Dialog } from '../../components/Dialog'
 import { LargeDialog } from '../../components/LargeDialog'
@@ -72,6 +74,13 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
   const isReadOnly = board.status === 'archived'
   const people = getBoardPeople(board.memberIds)
   const close = () => navigate(paths.workspaceBoard(tenantId, board.id))
+  // However it is closed, keyboard users go back to the card they were on, not to the top of the page.
+  useEffect(
+    () => () => {
+      document.querySelector<HTMLElement>(`[data-card-id="${card.id}"] a`)?.focus()
+    },
+    [card.id],
+  )
   const tabs = [
     { id: 'comments', label: text.comments(details.comments.filter((comment) => !comment.isDeleted).length) },
     { id: 'activity', label: text.activity },
@@ -101,6 +110,8 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
             <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
             <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
+            <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
+            <CardHours cardId={card.id} isReadOnly={isReadOnly} />
             <div>
               <div className="flex gap-[18px] border-b border-border">
                 {tabs.map(({ id, label }) => (

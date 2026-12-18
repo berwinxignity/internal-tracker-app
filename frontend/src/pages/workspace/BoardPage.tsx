@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type SubmitEvent, type DragEvent } from 'react'
 import { Outlet, useParams } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
 import { AddCardsDialog } from '../../components/AddCardsDialog'
@@ -6,6 +6,7 @@ import { Button } from '../../components/Button'
 import { AddSeveralIcon, ExitFullScreenIcon, FullScreenIcon, KeyboardIcon, SearchIcon } from '../../components/icons'
 import { KanbanCard } from '../../components/KanbanCard'
 import { KanbanStage } from '../../components/KanbanStage'
+import { useCardsFromFiles } from '../../hooks/useCardFiles'
 import { Key } from '../../components/Key'
 import { LeaveNotices } from '../../components/LeaveNotices'
 import { todayIso } from '../../dates'
@@ -36,7 +37,9 @@ export function BoardPage() {
   const board = [...boards, ...archived].find((item) => item.id === boardId)
   const isLoaded = useIsWorkspaceLoaded()
 
-  if (!board) return isLoaded ? <WorkspaceNotFoundPage what="board" /> : null
+  // Before the stages arrive, the board would show the three that every new board starts with.
+  if (!isLoaded) return null
+  if (!board) return <WorkspaceNotFoundPage what="board" />
   return <BoardView key={board.id} board={board} />
 }
 
@@ -83,6 +86,7 @@ function BoardView({ board }: { board: Board }) {
   const scrollerRef = useRef<HTMLDivElement>(null)
   const [landedId, setLandedId] = useState<string>()
   const isReadOnly = board.status === 'archived'
+  const addFromFiles = useCardsFromFiles(board.id)
   const query = search.trim().toLowerCase()
   const doneId = stages.find((stage) => stage.isDone)?.id
   const today = todayIso()
@@ -157,8 +161,26 @@ function BoardView({ board }: { board: Board }) {
     endDrag()
   }
 
+  async function makeCards(files: File[], stage: Stage) {
+    const { added, withoutFile, leftOut } = await addFromFiles(files, stage.id)
+    const [first] = added
+    const words = [
+      first && added.length === 1 ? text.files.added(first.cardId, first.name) : added.length > 1 ? text.files.addedMany(added.length) : '',
+      ...withoutFile.map(text.files.notSaved),
+      leftOut > 0 ? text.files.leftOut(leftOut) : '',
+    ].filter(Boolean)
+    if (words.length) showMessage(words.join(' · '))
+  }
+
+  /** A file that misses a stage must not make the browser leave the app to open it. */
+  const keepFileOut = (event: DragEvent) => {
+    if (event.dataTransfer.types.includes('Files')) event.preventDefault()
+  }
+
   return (
     <main
+      onDragOver={keepFileOut}
+      onDrop={keepFileOut}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
       style={{ background: board.background ? `var(--color-board-bg-${board.background})` : undefined }}
     >
@@ -315,6 +337,7 @@ function BoardView({ board }: { board: Board }) {
             }}
             onDragLeave={() => setDrop((current) => (current?.stageId === stage.id ? undefined : current))}
             onDrop={() => dropOn(stage)}
+            onDropFiles={(files) => void makeCards(files, stage)}
             onMessage={showMessage}
             renderCard={(card) => (
               <KanbanCard

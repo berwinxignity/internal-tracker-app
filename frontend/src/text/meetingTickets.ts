@@ -15,11 +15,12 @@ export const meetingTickets = {
   save: 'Save secret',
   saved: 'Webhook secret saved',
   none: 'No meetings read yet. Switch on automatic reading, or press “Suggest tickets” on a note below.',
+  notRead: 'Not read yet.',
   queued: 'Waiting to be read…',
   processing: 'The AI is reading this meeting…',
   retry: 'Try again',
   errors: {
-    ai_not_set_up: 'The AI is not set up: add ANTHROPIC_API_KEY to backend/.env and restart the backend.',
+    ai_not_set_up: 'Suggestions are not available yet: the AI has not been set up. Ask the person who runs this app.',
     ai_busy: 'The AI is busy. Try again in a minute.',
     ai_refused: 'The AI declined to read this meeting.',
     ai_too_long: 'This meeting is too long to read in one go.',

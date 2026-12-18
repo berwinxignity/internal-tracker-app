@@ -7,6 +7,7 @@ import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { DiscardDialog } from './DiscardDialog'
 import { CloseIcon, PlusIcon } from './icons'
+import { SimilarCards } from './SimilarCards'
 
 const MAX_ROWS = 50
 const START_ROWS = 3
@@ -43,7 +44,7 @@ interface AddCardsDialogProps {
 
 /** Creates several cards at once. */
 export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsDialogProps) {
-  const { stages, addCard } = useKanban(boardId)
+  const { stages, cards, addCard } = useKanban(boardId)
   const { me } = usePeople()
   const [target, setTarget] = useState(stage)
   const [mode, setMode] = useState<Mode>('common')
@@ -54,6 +55,8 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
   const addedId = nextId > START_ROWS ? nextId - 1 : undefined
   const [isAsking, setIsAsking] = useState(false)
   const isCreating = useRef(false)
+  /** No warnings while saving: each new card would be found as a copy of the row it came from. */
+  const [isSaving, setIsSaving] = useState(false)
   const titleId = useId()
   const isCommon = mode === 'common'
   const filled = rows.filter((row) => (isCommon ? heading.trim() && row.description.trim() : row.title.trim()))
@@ -71,6 +74,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
   async function create() {
     if (isCreating.current) return // a second click must not add the cards twice
     isCreating.current = true
+    setIsSaving(true)
     // One after another, so the cards keep the order they were typed in.
     for (const [index, row] of filled.entries()) {
       const title = (isCommon ? heading : row.title).trim()
@@ -79,6 +83,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
       } catch {
         setRows(filled.slice(index)) // keeps only the ones not saved, ready to try again
         isCreating.current = false
+        setIsSaving(false)
         return
       }
     }
@@ -142,6 +147,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
             className={`${input} mt-2.5 h-10`}
           />
         )}
+        {isCommon && !isSaving && <SimilarCards title={heading} cards={cards} stages={stages} />}
         <div className="mt-3.5 mb-2 text-13 font-semibold text-label">{text.cards}</div>
         <ol className="flex flex-col gap-2.5">
           {rows.map((row, index) => (
@@ -165,6 +171,7 @@ export function AddCardsDialog({ boardId, stage, onMessage, onClose }: AddCardsD
                     className={`${input} h-10`}
                   />
                 )}
+                {!isCommon && !isSaving && <SimilarCards title={row.title} cards={cards} stages={stages} />}
                 <textarea
                   autoFocus={isCommon && row.id === addedId}
                   rows={2}

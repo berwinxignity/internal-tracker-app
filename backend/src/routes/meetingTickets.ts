@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { audit } from '../audit.js'
 import { decrypt, encrypt } from '../auth/seal.js'
 import { poolForTenantRef } from '../db/pools.js'
+import { isAiReady } from '../extract.js'
 import { isNoteId } from '../granola.js'
 import { queueMeeting, type Settings, wakeMeetingWorker } from '../meetingWorker.js'
 import { isSignedBy } from '../webhookSignature.js'
@@ -44,6 +45,7 @@ export async function meetingTicketRoutes(app: FastifyInstance) {
     const cardId = (number: unknown) => (typeof number === 'number' ? `${ctx.prefix}-${number}` : null)
     return {
       auto: settings?.auto === true,
+      aiReady: await isAiReady(),
       since: settings?.since ?? null,
       lastCheckedAt: settings?.lastCheckedAt ?? null,
       lastError: settings?.lastError || null,
@@ -66,6 +68,8 @@ export async function meetingTicketRoutes(app: FastifyInstance) {
     const body = (request.body ?? {}) as Record<string, unknown>
     const settings = await settingsOf(ctx)
     if (!settings) return notFound(reply)
+    // Switching it on without an AI would only fill the page with failed meetings.
+    if (body.auto === true && !(await isAiReady())) return reply.code(409).send({ error: 'ai_not_set_up' })
     const changes: Partial<Settings> = {}
     if (typeof body.auto === 'boolean') {
       changes.auto = body.auto

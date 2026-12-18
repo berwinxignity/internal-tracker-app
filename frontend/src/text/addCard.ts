@@ -23,4 +23,6 @@ export const addCard = {
   noBoards: 'Create a board first. A card always belongs to a board.',
   added: (cardId: string, board: string) => `${cardId} added to ${board}`,
   unsaved: 'The card you typed has not been added.',
+  similar: 'This may already exist on this board:',
+  similarCard: (cardId: string, title: string, stage: string) => `${cardId} · ${title} (${stage})`,
 }

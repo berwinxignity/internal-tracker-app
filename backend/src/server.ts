@@ -8,10 +8,13 @@ import { timeZoneRoutes } from './routes/timeZones.js'
 import { adminRoutes } from './routes/admin.js'
 import { authRoutes } from './routes/auth.js'
 import { invitationRoutes } from './routes/invitations.js'
+import { cardFileRoutes } from './routes/cardFiles.js'
+import { cardTimeRoutes } from './routes/cardTime.js'
 import { detailsRoutes } from './routes/details.js'
 import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
+import { isAiReady } from './extract.js'
 import { workspaceRoutes } from './routes/workspace.js'
 import { apiSecurityHeaders } from './securityHeaders.js'
 
@@ -52,6 +55,8 @@ await app.register(adminRoutes)
 await app.register(invitationRoutes)
 await app.register(workspaceRoutes)
 await app.register(detailsRoutes)
+await app.register(cardTimeRoutes)
+await app.register(cardFileRoutes)
 await app.register(activityRoutes)
 await app.register(granolaRoutes)
 await app.register(meetingTicketRoutes)
@@ -69,3 +74,5 @@ process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 
 await app.listen({ port: config.port, host: '127.0.0.1' })
+// So that the first person to open Integrations does not wait for this.
+void isAiReady()

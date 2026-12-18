@@ -26,6 +26,8 @@ export interface Card {
   created: string
   /** Day it was moved to Done, year-month-day. null when it is open. */
   closed: string | null
+  /** Time spent on it, in minutes. */
+  minutes: number
 }
 
 export interface Kanban {

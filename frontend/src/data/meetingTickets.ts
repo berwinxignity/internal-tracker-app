@@ -41,6 +41,8 @@ export interface ReadMeeting {
 
 export interface MeetingTickets {
   auto: boolean
+  /** false: the AI has no key or sign-in, so automatic reading cannot be switched on. */
+  aiReady: boolean
   since: string | null
   lastCheckedAt: string | null
   lastError: string | null

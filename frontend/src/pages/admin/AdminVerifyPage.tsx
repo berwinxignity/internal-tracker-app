@@ -79,6 +79,7 @@ function CodeForm({ onVerified }: { onVerified: (user: SignedInUser) => void }) 
           value={code}
           error={error}
           firstBoxRef={firstBoxRef}
+          autoFocus
           onChange={(value) => {
             setCode(value)
             setError(undefined)
@@ -119,6 +120,7 @@ function RecoveryForm({ onVerified }: { onVerified: (user: SignedInUser) => void
     <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-6">
       <TextField
         ref={inputRef}
+        autoFocus
         fieldSize="lg"
         label={text.recovery.label}
         placeholder={text.recovery.placeholder}

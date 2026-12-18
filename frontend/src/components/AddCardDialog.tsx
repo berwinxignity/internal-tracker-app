@@ -14,6 +14,7 @@ import { DiscardDialog } from './DiscardDialog'
 import { CloseIcon } from './icons'
 import { RichTextEditor } from './RichTextEditor'
 import { Select } from './Select'
+import { SimilarCards } from './SimilarCards'
 
 const priorities: readonly Priority[] = ['Low', 'Medium', 'High']
 
@@ -84,7 +85,7 @@ interface CardFormProps {
 }
 
 function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormProps) {
-  const { stages, addCard, updateCard } = useKanban(board.id)
+  const { stages, cards, addCard, updateCard } = useKanban(board.id)
   const { me, getBoardPeople } = usePeople()
   const showMessage = useShowMessage()
   const people = getBoardPeople(board.memberIds)
@@ -165,6 +166,8 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
               {text.titleMissing}
             </p>
           )}
+          {/* Not while saving: the new card would be found as a copy of itself. */}
+          {!isSaving && <SimilarCards title={title} cards={cards} stages={stages} />}
         </div>
         <button
           type="button"

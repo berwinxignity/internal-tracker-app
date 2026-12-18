@@ -1,0 +1,137 @@
+import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import type pg from 'pg'
+import { asText, findCard, forbid, inTransaction, isUuid, notFound, requireTenant, type Ctx } from './workspace.js'
+
+/**
+ * Hours spent on a card. Anyone who can open the card reads them and adds their own;
+ * an entry is removed by the person who added it or by a Workspace Admin.
+ * A person has at most one timer running; stopping it adds an entry.
+ */
+const PATH = '/api/workspace/cards/:cardId/time'
+const DAY_MINUTES = 24 * 60
+
+/** The signed-in person and a card they may open, or null when the answer is already sent. */
+async function openCard(request: FastifyRequest, reply: FastifyReply) {
+  const ctx = await requireTenant(request, reply)
+  if (!ctx) return null
+  const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
+  return card ? { ctx, card } : null
+}
+
+interface Row {
+  id: string
+  userId: string
+  name: string
+  minutes: number
+  note: string
+  at: Date
+}
+
+const SELECT = `SELECT t.id, t.user_id AS "userId", u.name, t.minutes, t.note, t.created_at AS at
+                  FROM card_time t JOIN users u ON u.id = t.user_id`
+
+/**
+ * Ends the signed-in person's timer, if one is running, and adds its time.
+ * Under a minute adds nothing; a timer left on for more than a day counts as a day.
+ */
+async function stopTimer(client: pg.PoolClient, ctx: Ctx) {
+  const { rows } = await client.query<{ cardId: string; number: number; seconds: number }>(
+    `DELETE FROM card_timer t USING cards c WHERE t.user_id = $1 AND c.id = t.card_id
+     RETURNING t.card_id AS "cardId", c.number, extract(epoch FROM now() - t.started_at)::float AS seconds`,
+    [ctx.userId],
+  )
+  const timer = rows[0]
+  if (!timer) return null
+  const minutes = timer.seconds < 60 ? 0 : Math.min(DAY_MINUTES, Math.round(timer.seconds / 60))
+  const added =
+    minutes > 0
+      ? await client.query<{ id: string }>('INSERT INTO card_time (tenant_id, card_id, user_id, minutes) VALUES ($1, $2, $3, $4) RETURNING id', [
+          ctx.tenantId,
+          timer.cardId,
+          ctx.userId,
+          minutes,
+        ])
+      : null
+  return { cardId: `${ctx.prefix}-${timer.number}`, minutes, entryId: added?.rows[0]!.id }
+}
+
+export async function cardTimeRoutes(app: FastifyInstance) {
+  app.get(PATH, async (request, reply) => {
+    const found = await openCard(request, reply)
+    if (!found) return
+    const { ctx, card } = found
+    const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.card_id = $1 ORDER BY t.created_at DESC`, [card.id])
+    const timer = await ctx.pool.query<{ seconds: number }>(
+      'SELECT extract(epoch FROM now() - started_at)::float AS seconds FROM card_timer WHERE user_id = $1 AND card_id = $2',
+      [ctx.userId, card.id],
+    )
+    return {
+      entries: rows.map(({ userId, ...row }) => ({ ...row, canRemove: ctx.isAdmin || userId === ctx.userId })),
+      // How long, not since when: the clock of the device may be wrong.
+      runningSeconds: timer.rows[0]?.seconds ?? null,
+    }
+  })
+
+  app.post(`${PATH}/start`, async (request, reply) => {
+    const found = await openCard(request, reply)
+    if (!found) return
+    const { ctx, card } = found
+    const stopped = await inTransaction(ctx.pool, async (client) => {
+      const running = await client.query('SELECT 1 FROM card_timer WHERE user_id = $1 AND card_id = $2', [ctx.userId, card.id])
+      if (running.rowCount) return null
+      const other = await stopTimer(client, ctx)
+      await client.query('INSERT INTO card_timer (user_id, tenant_id, card_id) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [
+        ctx.userId,
+        ctx.tenantId,
+        card.id,
+      ])
+      return other
+    })
+    return { stopped: stopped && { cardId: stopped.cardId, minutes: stopped.minutes } }
+  })
+
+  app.post(`${PATH}/stop`, async (request, reply) => {
+    const found = await openCard(request, reply)
+    if (!found) return
+    const { ctx, card } = found
+    const stopped = await inTransaction(ctx.pool, async (client) => {
+      const running = await client.query('SELECT 1 FROM card_timer WHERE user_id = $1 AND card_id = $2', [ctx.userId, card.id])
+      return running.rowCount ? stopTimer(client, ctx) : null
+    })
+    if (!stopped?.entryId) return { entry: null }
+    const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.id = $1`, [stopped.entryId])
+    const { userId: _own, ...entry } = rows[0]!
+    return { entry: { ...entry, canRemove: true } }
+  })
+
+  app.post(PATH, async (request, reply) => {
+    const found = await openCard(request, reply)
+    if (!found) return
+    const { ctx, card } = found
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const minutes = body.minutes
+    if (typeof minutes !== 'number' || !Number.isInteger(minutes) || minutes < 1 || minutes > DAY_MINUTES) {
+      return reply.code(400).send({ error: 'invalid_request' })
+    }
+    const added = await ctx.pool.query<{ id: string }>(
+      'INSERT INTO card_time (tenant_id, card_id, user_id, minutes, note) VALUES ($1, $2, $3, $4, $5) RETURNING id',
+      [ctx.tenantId, card.id, ctx.userId, minutes, asText(body.note, 300)],
+    )
+    const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.id = $1`, [added.rows[0]!.id])
+    const { userId: _own, ...entry } = rows[0]!
+    return { ...entry, canRemove: true }
+  })
+
+  app.post(`${PATH}/:id/delete`, async (request, reply) => {
+    const found = await openCard(request, reply)
+    if (!found) return
+    const { ctx, card } = found
+    const { id } = request.params as { id: string }
+    if (!isUuid(id)) return notFound(reply)
+    const { rows } = await ctx.pool.query<{ userId: string }>('SELECT user_id AS "userId" FROM card_time WHERE id = $1 AND card_id = $2', [id, card.id])
+    if (!rows[0]) return notFound(reply)
+    if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
+    await ctx.pool.query('DELETE FROM card_time WHERE id = $1', [id])
+    return { ok: true }
+  })
+}

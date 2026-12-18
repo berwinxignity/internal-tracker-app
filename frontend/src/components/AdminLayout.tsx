@@ -23,6 +23,7 @@ import {
   UsersIcon,
 } from './icons'
 import { ShortcutsDialog } from './ShortcutsDialog'
+import { SkipLink } from './SkipLink'
 
 const menuItems = [
   { to: paths.adminDashboard, label: text.menu.dashboard, Icon: DashboardIcon },
@@ -67,6 +68,7 @@ export function AdminLayout() {
 
   return (
     <div className="flex min-h-dvh overflow-x-clip bg-app-page text-text">
+      <SkipLink />
       <ScrollRestoration />
       {isMenuOpen && (
         <div aria-hidden="true" onClick={closeMenu} className="fixed inset-0 z-[65] bg-scrim desktop:hidden" />

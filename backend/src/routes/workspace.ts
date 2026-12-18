@@ -112,6 +112,8 @@ export interface CardRow {
   closed: Date | null
   assignee_ids: string[]
   labels: string[]
+  /** Time spent on it, in minutes. */
+  minutes: number
 }
 
 const toCard = (ctx: Ctx, row: CardRow) => ({
@@ -124,6 +126,7 @@ const toCard = (ctx: Ctx, row: CardRow) => ({
   assigneeIds: row.assignee_ids,
   created: row.created,
   closed: row.closed,
+  minutes: row.minutes,
 })
 
 export const CARD_SELECT = `
@@ -132,7 +135,8 @@ export const CARD_SELECT = `
          c.created_at AS created,
          c.closed_at AS closed,
          coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
-         coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels
+         coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels,
+         coalesce((SELECT sum(tm.minutes) FROM card_time tm WHERE tm.card_id = c.id), 0)::int AS minutes
     FROM cards c`
 
 /** "HF-146" -> the card with number 146. Only people who can open its board may use it. */

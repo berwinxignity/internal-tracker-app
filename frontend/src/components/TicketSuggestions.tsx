@@ -38,7 +38,9 @@ export function TicketSuggestions() {
         <div className="mt-3 flex items-start gap-3">
           <Switch
             label={text.auto}
-            isOn={state.auto}
+            // Nothing is read while the AI is not set up. The choice is kept, and comes back with the AI.
+            isOn={state.auto && state.aiReady}
+            disabled={!state.aiReady}
             onToggle={() => {
               saveSettings({ auto: !state.auto })
                 .then(() => showMessage(state.auto ? text.autoOff : text.autoOn))
@@ -48,8 +50,9 @@ export function TicketSuggestions() {
           <div className="min-w-0 text-13">
             <b className="text-14">{text.auto}</b>
             <p className="text-muted">{text.autoHint}</p>
-            {state.auto && state.lastCheckedAt && <p className="text-muted">{text.checked(formatTime(state.lastCheckedAt))}</p>}
-            {state.auto && state.lastError && (
+            {!state.aiReady && <p className="text-danger">{text.errors.ai_not_set_up}</p>}
+            {state.aiReady && state.auto && state.lastCheckedAt && <p className="text-muted">{text.checked(formatTime(state.lastCheckedAt))}</p>}
+            {state.aiReady && state.auto && state.lastError && (
               <p className="text-danger">{text.errors[state.lastError as keyof typeof text.errors] ?? text.errors.failed}</p>
             )}
           </div>
@@ -58,7 +61,7 @@ export function TicketSuggestions() {
       </div>
       {state.meetings.length === 0 && <p className={`${row} text-14 text-muted`}>{text.none}</p>}
       {state.meetings.map((meeting) => (
-        <Meeting key={meeting.noteId} meeting={meeting} />
+        <Meeting key={meeting.noteId} meeting={meeting} aiReady={state.aiReady} />
       ))}
     </section>
   )
@@ -106,7 +109,7 @@ function Webhook({ path, hasSecret }: { path: string; hasSecret: boolean }) {
   )
 }
 
-function Meeting({ meeting }: { meeting: ReadMeeting }) {
+function Meeting({ meeting, aiReady }: { meeting: ReadMeeting; aiReady: boolean }) {
   const { retry } = useMeetingTickets()
   const { status, suggestions } = meeting
 
@@ -115,7 +118,9 @@ function Meeting({ meeting }: { meeting: ReadMeeting }) {
       <h3 className="text-15 font-bold wrap-anywhere">{meeting.title}</h3>
       {status === 'queued' && <p className="mt-1 text-13 text-muted">{text.queued}</p>}
       {status === 'processing' && <p className="mt-1 text-13 text-muted">{text.processing}</p>}
-      {status === 'failed' && (
+      {/* Why is said once, at the top of the box. */}
+      {status === 'failed' && !aiReady && <p className="mt-1 text-13 text-muted">{text.notRead}</p>}
+      {status === 'failed' && aiReady && (
         <div className="mt-1.5 flex flex-wrap items-center gap-2.5 text-13">
           <span className="min-w-0 flex-1 text-danger">{text.errors[meeting.error as keyof typeof text.errors] ?? text.errors.failed}</span>
           <Button variant="secondary" size="xs" onClick={() => void retry(meeting.noteId).catch(() => undefined)}>

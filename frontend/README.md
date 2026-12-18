@@ -37,7 +37,7 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/boards` | Board list | 2.3 |
 | `/t/1001/admin/boards/new` | Create board popup | 2.3 |
 | `/t/1001/admin/boards/q4-route-planning` | Kanban board | 2.4 |
-| `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | Card details (Workspace Admins can also move it to another board) | 2.5 |
+| `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | Card details (Workspace Admins can also move it to another board) Its **Files** part (`components/CardFiles.tsx`) keeps a card’s files; a file dropped on a board column makes a card. Its **Spent hours** part (`components/CardHours.tsx`) records time by hand or with a timer; the board shows each card’s and column’s total. | 2.5 |
 | `/t/1001/admin/boards/q4-route-planning/about` | About this board (Add several cards is on the board) | 2.9 |
 | `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | A card with a picture and pins in its comments | 2.10 |
 | `/t/1001/admin/boards/q4-route-planning/analytics` | Board analytics | 2.12 |
@@ -45,7 +45,7 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/people` | Set leave under a member's status. On a board: leave notice, Reminder rule ("…" menu), Send reminder (in a card) | 2.11 |
 | `/t/1001/admin/people/activity` | Activity Log of the workspace | 2.8 |
 | `/t/1001/admin/notifications` | Notifications | 2.8 |
-| `/t/1001/admin/dashboard` | Dashboard. **Add a card** (or C) opens a popup to add a card to any board (`components/AddCardDialog.tsx`). The same button is in the top-left corner of each board | Extra |
+| `/t/1001/admin/dashboard` | Dashboard. **Add a card** (or C) opens a popup to add a card to any board (`components/AddCardDialog.tsx`). The same button is in the top-left corner of each board. While a title is typed, here and in "add several cards", cards of that board that may be the same work are listed (`similarCards.ts`) | Extra |
 | `/t/1001/admin/integrations` | Integrations: connect Granola with a real API key, then turn meeting notes into cards on a board | Extra |
 | `/t/1001/admin/settings` | Profile & Settings, with Sign out | 2.8 |
 | `/t/1001/admin/dashboard` | Workspace dashboard | 2.2 |

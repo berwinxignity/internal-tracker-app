@@ -165,10 +165,10 @@ export function WorkspaceSideMenu({
           )}
         </NavLink>
       ))}
-      <h2 className={sectionTitle}>{text.starred}</h2>
+      <p className={sectionTitle}>{text.starred}</p>
       {starred.map(renderBoard)}
       {starred.length === 0 && <p className="px-3 py-1.5 text-13 text-muted">{text.noStarred}</p>}
-      <h2 className={sectionTitle}>{text.recent}</h2>
+      <p className={sectionTitle}>{text.recent}</p>
       {recent.map(renderBoard)}
       <div data-popup-area={openPopup?.key === 'more' || undefined}>
         <button

@@ -4,7 +4,7 @@ import type pg from 'pg'
 import { decrypt } from './auth/seal.js'
 import { checkTicket } from './checks.js'
 import { adminPool, tenantPool } from './db/pools.js'
-import { AiError, extractTickets, type MeetingInput } from './extract.js'
+import { AiError, extractTickets, type MeetingInput, isAiReady } from './extract.js'
 import { GranolaError, listNewNotes, readForAnalysis } from './granola.js'
 
 const EVERY_MS = 2 * 60 * 1000
@@ -153,7 +153,8 @@ async function pass() {
       const pool = tenantPool(db_name)
       const connection = await findConnection(pool)
       if (!connection) continue
-      if (connection.settings.auto && connection.settings.since) await collect(pool, connection)
+      // Without an AI nothing new is collected; "since" stays, so those meetings are picked up once it is set up.
+      if (connection.settings.auto && connection.settings.since && (await isAiReady())) await collect(pool, connection)
       await processQueue(pool, connection)
     } catch (error) {
       console.error(`Meetings of ${db_name}:`, (error as Error).message)

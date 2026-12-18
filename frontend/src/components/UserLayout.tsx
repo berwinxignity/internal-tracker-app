@@ -17,6 +17,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { ShortMessage } from './ShortMessage'
 import { SideMenuFrame } from './SideMenuFrame'
+import { SkipLink } from './SkipLink'
 
 const MENU_ID = 'user-menu'
 
@@ -47,6 +48,7 @@ export function UserLayout() {
 
   return (
     <div className={`flex bg-page text-text ${isFullScreen ? 'h-dvh overflow-hidden' : 'min-h-dvh overflow-x-clip'}`}>
+      <SkipLink />
       <ScrollRestoration />
       {isMenuOpen && (
         <div aria-hidden="true" onClick={closeMenu} className="fixed inset-0 z-[65] bg-scrim desktop:hidden" />
@@ -56,7 +58,7 @@ export function UserLayout() {
           <BoardsIcon size={18} />
           {text.myBoards}
         </NavLink>
-        {boards.length > 0 && <h2 className={sectionTitle}>{text.yourBoards}</h2>}
+        {boards.length > 0 && <p className={sectionTitle}>{text.yourBoards}</p>}
         {boards.map((board) => (
           <NavLink key={board.id} to={paths.userBoard(tenantId, board.id)} onClick={closeMenu} className={navClass}>
             <span

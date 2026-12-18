@@ -94,6 +94,39 @@ For each ticket:
 
 Use null, never a guess, for anything the record does not show. Ids must be copied from the lists given. decisions: approvals and agreed changes. open_questions: what still waits for an answer. An empty list of tickets is a good answer for a meeting that calls for none.`
 
+/** No key and no sign-in, or one the service does not accept. */
+const isNotSetUp = (error: unknown) =>
+  error instanceof Anthropic.AuthenticationError ||
+  error instanceof Anthropic.PermissionDeniedError ||
+  // The SDK throws a plain error, before any request, when it finds no credential at all.
+  (error instanceof Error && error.message.includes('authentication method'))
+
+let checked: { ready: boolean; at: number } | undefined
+
+/**
+ * Whether meetings can be read. Asks for the model's details, which costs nothing and works with a key or with
+ * "ant auth login". The answer is kept: 5 minutes when ready, half a minute when not. An older answer is
+ * still given at once while a new one is fetched, so only the very first caller waits.
+ */
+export async function isAiReady(): Promise<boolean> {
+  if (checked && Date.now() - checked.at < (checked.ready ? 300_000 : 30_000)) return checked.ready
+  checking ??= askAi().finally(() => (checking = undefined))
+  return checked ? checked.ready : checking
+}
+
+let checking: Promise<boolean> | undefined
+
+async function askAi() {
+  let ready = true
+  try {
+    await new Anthropic({ maxRetries: 0, timeout: 5000 }).models.retrieve(MODEL)
+  } catch (error) {
+    ready = !isNotSetUp(error) // a network fault is not "not set up"
+  }
+  checked = { ready, at: Date.now() }
+  return ready
+}
+
 /** @returns the raw proposals; the caller checks every id and line number. */
 export async function extractTickets(input: MeetingInput): Promise<Extraction> {
   const transcript = input.meeting.transcript.map((line, index) => `${index + 1}. ${line.speaker}: ${line.text}`).join('\n')
@@ -123,10 +156,8 @@ export async function extractTickets(input: MeetingInput): Promise<Extraction> {
       })
       .finalMessage()
   } catch (error) {
-    if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) throw new AiError('ai_not_set_up')
+    if (isNotSetUp(error)) throw new AiError('ai_not_set_up')
     if (error instanceof Anthropic.RateLimitError) throw new AiError('ai_busy')
-    // The SDK throws a plain error, before any request, when it finds no credential at all.
-    if (error instanceof Error && error.message.includes('authentication method')) throw new AiError('ai_not_set_up')
     console.error('Claude request failed:', (error as Error).message)
     throw new AiError('ai_failed')
   }

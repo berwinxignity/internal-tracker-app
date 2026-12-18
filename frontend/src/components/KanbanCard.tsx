@@ -7,11 +7,12 @@ import { useCommentCount, useDescriptionText } from '../hooks/useCard'
 import { useKanban, type Card, type Priority, type Stage } from '../hooks/useKanban'
 import { usePeople } from '../hooks/usePeople'
 import { useTenant } from '../hooks/useTenant'
+import { formatMinutes } from '../hours'
 import { paths } from '../paths'
 import { boardPage as text } from '../text/boardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
-import { ArrowRightIcon, CalendarIcon, CommentIcon } from './icons'
+import { ArrowRightIcon, CalendarIcon, ClockIcon, CommentIcon } from './icons'
 import { PersonAvatar } from './PersonAvatar'
 
 const priorityColors: Record<Priority, string> = {
@@ -83,6 +84,7 @@ export function KanbanCard({
       </div>
       <Link
         to={paths.workspaceCard(tenantId, boardId, card.id)}
+        aria-label={`${card.id} ${card.title}`}
         // Dragging the title must drag the card, not the link.
         draggable={false}
         className={`line-clamp-3 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-primary-hover ${
@@ -117,6 +119,12 @@ export function KanbanCard({
           <CommentIcon size={13} />
           {commentCount}
         </span>
+        {card.minutes > 0 && (
+          <span data-tooltip={text.spent(formatMinutes(card.minutes))} className="inline-flex items-center gap-1 whitespace-nowrap text-muted">
+            <ClockIcon size={13} />
+            {formatMinutes(card.minutes)}
+          </span>
+        )}
         <span className="ml-auto flex pl-1.5">
           {people.map((person) => (
             <PersonAvatar

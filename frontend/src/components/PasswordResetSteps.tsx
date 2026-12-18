@@ -280,6 +280,7 @@ function CodeStep({ email, newPassword, onUpdated }: CodeStepProps) {
         value={code}
         error={error}
         firstBoxRef={firstBoxRef}
+        autoFocus
         onChange={(value) => {
           setCode(value)
           setError(undefined)
