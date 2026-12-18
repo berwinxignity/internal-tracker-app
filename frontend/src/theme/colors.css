@@ -4,6 +4,7 @@
  * - Names say what a colour is for, not which colour it is.
  * - The first block is the light theme, the second is the dark theme. Keep the same names in both.
  * - Keep text readable: contrast of at least 4.5:1 with its background.
+ * - Text in the main colour (links) uses --color-link, not --color-primary: the button blue is too dark to read on the dark theme.
  */
 
 /* ---------- Light theme ---------- */
@@ -16,11 +17,13 @@
   --color-primary-soft: #eff6ff; /* Soft background behind icons in the main colour */
   --color-on-primary: #ffffff; /* Text and icons on the main colour */
   --color-focus: var(--color-primary); /* Outline around the item selected with the keyboard */
+  --color-link: var(--color-primary); /* Links and text in the main colour */
+  --color-link-hover: var(--color-primary-hover); /* Links on hover */
 
   /* Text */
   --color-text: #0f172a; /* Main text, typed text in inputs */
   --color-body: #475569; /* Longer explanation text */
-  --color-muted: #64748b; /* Secondary text */
+  --color-muted: #5b6b82; /* Secondary text */
   --color-label: #334155; /* Labels above inputs */
 
   /* Backgrounds and lines */
@@ -248,21 +251,23 @@
   [data-theme='dark'] {
     --color-primary: #2563eb;
     --color-primary-hover: #1d4ed8;
-    --color-primary-soft: #1e3a5f;
+    --color-primary-soft: #162a4d;
     --color-on-primary: #ffffff;
-    --color-focus: #93b4f5;
+    --color-focus: #9cc2ff;
+    --color-link: #6ea8fe;
+    --color-link-hover: #9cc2ff;
 
-    --color-text: #e2e8f0;
-    --color-body: #cbd5e1;
-    --color-muted: #94a3b8;
-    --color-label: #cbd5e1;
+    --color-text: #e8edf7;
+    --color-body: #c5cfe0;
+    --color-muted: #9aa7bf;
+    --color-label: #cdd6e6;
 
-    --color-page: #0b1220;
-    --color-page-tint: #0b1220;
-    --color-inset: #0b1220;
-    --color-surface: #111827;
-    --color-border: #1f2937;
-    --color-input-border: #334155;
+    --color-page: #080c18;
+    --color-page-tint: #0d1424;
+    --color-inset: #0c1322;
+    --color-surface: #111a2e;
+    --color-border: #223049;
+    --color-input-border: #36456a;
 
     --color-danger: #fca5a5;
     --color-danger-soft: #450a0a;
@@ -289,18 +294,18 @@
     --color-brand-panel-text: #b6c3db;
     --color-brand-panel-note: #93a4c3;
 
-    --color-nav: #0b1736;
+    --color-nav: #050914;
     --color-nav-text: #c7d2e5;
     --color-nav-heading: #ffffff;
-    --color-nav-sub: #8fa3c7;
-    --color-nav-hover: #15254d;
-    --color-nav-active: #1e3a8a;
+    --color-nav-sub: #8da0c4;
+    --color-nav-hover: #111a33;
+    --color-nav-active: #1d3a8f;
     --color-scrim: rgb(15 23 42 / 45%);
     --color-drawer-shadow: rgb(15 23 42 / 25%);
-    --color-app-page: #0b1220;
-    --color-card-border: #1f2937;
-    --color-divider: #1f2937;
-    --color-tabs: #0b1220;
+    --color-app-page: #080c18;
+    --color-card-border: #223049;
+    --color-divider: #1b2740;
+    --color-tabs: #0d1424;
     --color-badge: #dc2626;
     --color-on-badge: #ffffff;
     --color-avatar: #1e3a5f;
@@ -324,11 +329,11 @@
     --color-pill-inactive: #334155;
     --color-pill-inactive-text: #e2e8f0;
     --color-expired: #fcd34d;
-    --color-row-hover: #1a2333;
-    --color-tab-shadow: rgb(0 0 0 / 30%);
+    --color-row-hover: #17223a;
+    --color-tab-shadow: rgb(0 0 0 / 35%);
     --color-info-text: #bfdbfe;
-    --color-menu-shadow: rgb(0 0 0 / 50%);
-    --color-image-backdrop: #0b1220; /* Behind a picture with pins */
+    --color-menu-shadow: rgb(0 0 0 / 55%);
+    --color-image-backdrop: #080c18; /* Behind a picture with pins */
     --color-pin-ring: rgb(37 99 235 / 35%);
     --color-dialog-scrim: rgb(0 0 0 / 60%);
     --color-dialog-shadow: rgb(0 0 0 / 50%);
@@ -359,8 +364,8 @@
     --color-audit-cards: #94a3b8;
     --color-audit-account: #c084fc;
 
-    --color-unread: #16213a;
-    --color-link-strong: #bfdbfe;
+    --color-unread: #14213b;
+    --color-link-strong: #c4dbff;
 
     --color-preview-light: #f6f7f9;
     --color-preview-light-line: #cbd5e1;
@@ -370,8 +375,8 @@
     --color-preview-dark-box: #111a2e;
     --color-preview-system-line: #64748b;
 
-    --color-auth-page: #0b1220;
-    --color-auth-ghost: #1f2937;
+    --color-auth-page: #080c18;
+    --color-auth-ghost: #1b2740;
     --color-onboarding: #0f1e3d;
     --color-onboarding-text: #cbd5e1;
     --color-onboarding-heading: #ffffff;
@@ -397,36 +402,36 @@
     --color-highlight-blue: #1e3a8a;
     --color-highlight-pink: #831843;
     --color-highlight-purple: #4c1d95;
-    --color-column-1: #14233f;
-    --color-column-1-card: #1a2a49;
-    --color-column-1-line: #274067;
-    --color-column-1-accent: #60a5fa;
-    --color-column-2: #2e2310;
-    --color-column-2-card: #372b16;
-    --color-column-2-line: #574216;
-    --color-column-2-accent: #fbbf24;
-    --color-column-3: #251b42;
-    --color-column-3-card: #2d2250;
-    --color-column-3-line: #43337a;
+    --color-column-1: #101e38;
+    --color-column-1-card: #172a4d;
+    --color-column-1-line: #26406e;
+    --color-column-1-accent: #5aa2ff;
+    --color-column-2: #2a230a;
+    --color-column-2-card: #382f10;
+    --color-column-2-line: #58461a;
+    --color-column-2-accent: #facc15;
+    --color-column-3: #221a40;
+    --color-column-3-card: #2c2352;
+    --color-column-3-line: #43377e;
     --color-column-3-accent: #a78bfa;
-    --color-column-4: #371a2a;
-    --color-column-4-card: #412133;
-    --color-column-4-line: #66304c;
+    --color-column-4: #361729;
+    --color-column-4-card: #441e34;
+    --color-column-4-line: #6d3351;
     --color-column-4-accent: #f472b6;
-    --color-column-5: #0f2d36;
-    --color-column-5-card: #143843;
-    --color-column-5-line: #1f5361;
+    --color-column-5: #0e2c35;
+    --color-column-5-card: #133a46;
+    --color-column-5-line: #1f5766;
     --color-column-5-accent: #22d3ee;
-    --color-column-6: #34190e;
-    --color-column-6-card: #402013;
-    --color-column-6-line: #653018;
-    --color-column-6-accent: #fb923c;
-    --color-column-done: #10301f;
-    --color-column-done-card: #153a27;
-    --color-column-done-line: #215a39;
+    --color-column-6: #361612;
+    --color-column-6-card: #451d17;
+    --color-column-6-line: #71312a;
+    --color-column-6-accent: #fb7a50;
+    --color-column-done: #0f2f21;
+    --color-column-done-card: #143c2a;
+    --color-column-done-line: #235b3d;
     --color-column-done-accent: #4ade80;
-    --color-stage: #172033; /* Column of a board */
-    --color-stage-hot: #1e2f4d; /* Column under a dragged card */
+    --color-stage: #141d33; /* Column of a board */
+    --color-stage-hot: #1c2c4d; /* Column under a dragged card */
     --color-stage-glass: rgb(15 23 42 / 55%); /* Column on a board with a background */
     --color-stage-glass-hot: rgb(30 58 95 / 78%);
     --color-stage-glass-border: rgb(255 255 255 / 12%);

@@ -1,3 +1,5 @@
+import { useActiveSlide } from '../../hooks/useActiveSlide'
+import { SlideMarker } from '../../components/SlideMarker'
 import { useEffect, useId, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
@@ -17,6 +19,7 @@ import { useCard } from '../../hooks/useCard'
 import { useCardBoard, type Card } from '../../hooks/useKanban'
 import { usePeople, type Member } from '../../hooks/usePeople'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
+import { useKanban } from '../../hooks/useKanban'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { isEmptyContent, type RichContent } from '../../richContent'
@@ -33,7 +36,10 @@ export function CardPage() {
   const board = [...boards, ...archived].find((item) => item.id === boardId)
   const movedTo = useCardBoard(cardId)
   const isLoaded = useIsWorkspaceLoaded()
+  // k-3 is the card K-3.
+  const sameKey = useKanban(boardId).cards.find(({ id }) => id !== cardId && id.toLowerCase() === cardId.toLowerCase())
 
+  if (!card && sameKey) return <Navigate to={paths.workspaceCard(tenantId, boardId, sameKey.id)} replace />
   if (!card && movedTo && movedTo !== boardId) return <Navigate to={paths.workspaceCard(tenantId, movedTo, cardId)} replace />
   if (!isLoaded && (!board || !card)) return null
   // A board that is missing says so itself.
@@ -70,6 +76,9 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
   const { getBoardPeople } = usePeople()
   const { details } = useCard(board.id, card.id)
   const [tab, setTab] = useState<'comments' | 'activity'>('comments')
+  /** Which way the new tab comes from: from the right when it is further right. */
+  const [direction, setDirection] = useState<1 | -1>(1)
+  const { container: tabsBox, marker: tabsMarker } = useActiveSlide<HTMLDivElement>(tab, '[aria-pressed="true"]', 'underline')
   const titleId = useId()
   const isReadOnly = board.status === 'archived'
   const people = getBoardPeople(board.memberIds)
@@ -113,21 +122,26 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
             <CardHours cardId={card.id} isReadOnly={isReadOnly} />
             <div>
-              <div className="flex gap-[18px] border-b border-border">
-                {tabs.map(({ id, label }) => (
+              <div ref={tabsBox} className="relative flex gap-[18px] border-b border-border">
+                <SlideMarker ref={tabsMarker} className="rounded-full bg-primary" />
+                {tabs.map(({ id, label }, index) => (
                   <button
                     key={id}
                     type="button"
                     aria-pressed={id === tab}
-                    onClick={() => setTab(id)}
-                    className={`h-[38px] border-b-2 px-0.5 text-14 font-semibold max-tablet:h-11 pointer-coarse:h-11 ${
-                      id === tab ? 'border-primary text-text' : 'border-transparent text-muted'
+                    onClick={() => {
+                      setDirection(index > tabs.findIndex((item) => item.id === tab) ? 1 : -1)
+                      setTab(id)
+                    }}
+                    className={`h-[38px] border-b-2 border-transparent px-0.5 text-14 font-semibold max-tablet:h-11 pointer-coarse:h-11 ${
+                      id === tab ? 'text-text' : 'text-muted'
                     }`}
                   >
                     {label}
                   </button>
                 ))}
               </div>
+              <div key={tab} className={direction > 0 ? 'motion-safe:animate-tab-right' : 'motion-safe:animate-tab-left'}>
               {tab === 'comments' ? (
                 <CardComments boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
               ) : (
@@ -140,6 +154,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
                   ))}
                 </ul>
               )}
+              </div>
             </div>
           </div>
           <CardFields
@@ -265,7 +280,7 @@ function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) 
             <button
               type="button"
               onClick={() => setDraft(description)}
-              className="mt-1.5 text-13 font-semibold text-primary hover:text-primary-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
+              className="mt-1.5 min-h-6 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
             >
               {hasDescription ? text.editDescription : text.noDescription}
             </button>

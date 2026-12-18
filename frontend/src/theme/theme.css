@@ -52,6 +52,23 @@
   --animate-card-land: card-land 0.6s cubic-bezier(0.2, 0.9, 0.3, 1.25);
   --animate-full-screen: full-screen 0.3s ease;
   --animate-slot-in: slot-in 0.2s ease-out;
+  --animate-tab-right: tab-from-right 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+  --animate-tab-left: tab-from-left 0.32s cubic-bezier(0.2, 0.7, 0.2, 1);
+
+  /* The content of a tab, coming from the side the new tab is on */
+  @keyframes tab-from-right {
+    from {
+      opacity: 0;
+      transform: translateX(24px);
+    }
+  }
+
+  @keyframes tab-from-left {
+    from {
+      opacity: 0;
+      transform: translateX(-24px);
+    }
+  }
 
   /* The board going to full screen */
   @keyframes full-screen {
@@ -105,5 +122,19 @@
   :focus-visible {
     outline: 2px solid var(--color-focus);
     outline-offset: 2px;
+  }
+}
+
+/* A board tile grows into its page (the browser morphs the two elements that share a name). */
+::view-transition-group(*) {
+  animation-duration: 0.45s;
+  animation-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation: none;
   }
 }

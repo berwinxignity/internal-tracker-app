@@ -1,6 +1,7 @@
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react'
 import { Button } from './Button'
-import { CodeInput, emptyCode } from './CodeInput'
+import { CodeInput } from './CodeInput'
+import { emptyCode } from '../emptyCode'
 import { Dialog } from './Dialog'
 import { ErrorMessage } from './ErrorMessage'
 import { PasswordRule } from './PasswordRule'

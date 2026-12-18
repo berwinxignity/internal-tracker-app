@@ -8,6 +8,7 @@ import { focusSearch, useShortcuts } from '../hooks/useShortcuts'
 import { useTenant } from '../hooks/useTenant'
 import { useApplyTheme } from '../hooks/useTheme'
 import { useWorkspaceSession } from '../hooks/useWorkspaceAuth'
+import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { useWorkspaceUnreadCount } from '../hooks/useWorkspaceNotifications'
 import { UserNotFoundPage } from '../pages/user/UserNotFoundPage'
 import { paths } from '../paths'
@@ -21,6 +22,7 @@ import { BellIcon, MenuIcon } from './icons'
 import { PersonAvatar } from './PersonAvatar'
 import { ReminderRuleDialog } from './ReminderRuleDialog'
 import { ShortMessage } from './ShortMessage'
+import { WelcomeGuide } from './WelcomeGuide'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { WorkspaceSideMenu } from './WorkspaceSideMenu'
 import { SkipLink } from './SkipLink'
@@ -35,6 +37,7 @@ export function WorkspaceLayout() {
   const { boards, archived, updateBoard } = useBoards()
   const { currentPerson } = usePeople()
   const unread = useWorkspaceUnreadCount()
+  const showGuide = useShowWelcomeGuide()
   const { isMenuOpen, setIsMenuOpen, menuButtonRef, message, isFullScreen, areShortcutsOpen, closeShortcuts, context } =
     useLayoutState()
   const [ruleBoardId, setRuleBoardId] = useState<string>()
@@ -45,9 +48,8 @@ export function WorkspaceLayout() {
   const ruleBoard = boards.find((board) => board.id === ruleBoardId)
   const boardMatch = useMatch(paths.workspaceBoard(':tenantId', ':boardId'))
   const cardMatch = useMatch(paths.workspaceCard(':tenantId', ':boardId', ':cardId'))
-  const aboutMatch = useMatch(paths.boardAbout(':tenantId', ':boardId'))
   const analyticsMatch = useMatch(paths.boardAnalytics(':tenantId', ':boardId'))
-  const openBoardId = (boardMatch ?? cardMatch ?? aboutMatch ?? analyticsMatch)?.params.boardId
+  const openBoardId = (boardMatch ?? cardMatch ?? analyticsMatch)?.params.boardId
   /** The board shown on the page. */
   const openBoard = [...boards, ...archived].find((board) => board.id === openBoardId)
   useApplyTheme()
@@ -171,8 +173,16 @@ export function WorkspaceLayout() {
         />
       )}
       {areShortcutsOpen && (
-        <ShortcutsDialog groups={shortcuts.workspace} onClose={closeShortcuts} />
+        <ShortcutsDialog
+          groups={shortcuts.workspace}
+          onClose={closeShortcuts}
+          onShowGuide={() => {
+            closeShortcuts()
+            showGuide()
+          }}
+        />
       )}
+      <WelcomeGuide isAdmin />
       <ShortMessage>{message}</ShortMessage>
     </div>
   )

@@ -10,8 +10,11 @@ export function assertSafeDbName(name: string): string {
   return name
 }
 
+/** Opening a connection takes about a quarter of a second, so idle ones are kept for a while (the default is 10 seconds). */
+const IDLE_MS = 5 * 60_000
+
 function makePool(database: string, max: number): pg.Pool {
-  const pool = new pg.Pool({ ...config.db, database: assertSafeDbName(database), max })
+  const pool = new pg.Pool({ ...config.db, database: assertSafeDbName(database), max, idleTimeoutMillis: IDLE_MS })
   // An idle connection can drop (server restart). Log it instead of crashing the process.
   pool.on('error', (error) => console.error(`Database ${database}:`, error.message))
   return pool

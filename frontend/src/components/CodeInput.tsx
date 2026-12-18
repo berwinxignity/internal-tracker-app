@@ -1,8 +1,6 @@
 import { useId, useRef, type ChangeEvent, type KeyboardEvent, type Ref } from 'react'
 import { common } from '../text/common'
 
-export const emptyCode: readonly string[] = ['', '', '', '', '', '']
-
 const sizes = {
   md: { row: 'gap-2 justify-between', box: 'tablet:h-14 tablet:w-12 tablet:text-22' },
   lg: { row: 'gap-2.5', box: 'tablet:h-[60px] tablet:w-[52px] tablet:text-24' },

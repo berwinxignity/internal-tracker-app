@@ -112,7 +112,7 @@ export function WorkspaceSideMenu({
             onClick={(event) => togglePopup(board.id, event)}
             className={`mr-1 grid size-[30px] flex-none place-items-center rounded-[6px] border pointer-coarse:size-10 ${
               isPopupOpen
-                ? 'border-primary bg-surface text-primary'
+                ? 'border-primary bg-surface text-link'
                 : 'border-transparent text-body desktop:pointer-fine:not-group-hover:not-focus-visible:opacity-0'
             }`}
           >
@@ -153,7 +153,7 @@ export function WorkspaceSideMenu({
           end
           onClick={handleNavigate}
           className={({ isActive }) =>
-            `${navItem} ${isActive ? 'bg-primary-soft font-semibold text-link-strong' : navItemIdle}`
+            `${navItem} ${isActive ? 'font-semibold text-link-strong' : navItemIdle}`
           }
         >
           <Icon size={18} />

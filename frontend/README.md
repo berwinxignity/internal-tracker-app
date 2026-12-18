@@ -38,7 +38,6 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/boards/new` | Create board popup | 2.3 |
 | `/t/1001/admin/boards/q4-route-planning` | Kanban board | 2.4 |
 | `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | Card details (Workspace Admins can also move it to another board) Its **Files** part (`components/CardFiles.tsx`) keeps a card’s files; a file dropped on a board column makes a card. Its **Spent hours** part (`components/CardHours.tsx`) records time by hand or with a timer; the board shows each card’s and column’s total. | 2.5 |
-| `/t/1001/admin/boards/q4-route-planning/about` | About this board (Add several cards is on the board) | 2.9 |
 | `/t/1001/admin/boards/q4-route-planning/cards/HF-146` | A card with a picture and pins in its comments | 2.10 |
 | `/t/1001/admin/boards/q4-route-planning/analytics` | Board analytics | 2.12 |
 | `/t/1001/admin/people` | People: members, invitations (`/invitations`), board access (`/boards`) | 2.7 |
@@ -62,6 +61,8 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/admin/settings` | Settings | 1.8 |
 | `/admin/profile` | My profile and Sign out | 1.8 |
 | `/admin/notifications` | Notifications | 1.8 |
+
+**Welcome guide:** the first time a person signs in to a client workspace, a popup with a few short steps opens (`components/WelcomeGuide.tsx`, words in `text/welcome.ts`). The backend remembers who has seen it. It can be opened again from the keyboard shortcuts list (press ?).
 
 ## Sign-in (real, from the backend)
 

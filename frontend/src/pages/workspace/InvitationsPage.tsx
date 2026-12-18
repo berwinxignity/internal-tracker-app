@@ -49,7 +49,7 @@ export function InvitationsPage() {
         {label}
       </button>
     )
-    const blue = 'text-primary hover:bg-primary-soft'
+    const blue = 'text-link hover:bg-primary-soft'
     const sendAgain = () => layout.showMessage(resend(id) ? text.resent(email) : text.tooMany)
     if (status === 'Expired') return [button(text.sendNew, blue, sendAgain)]
     if (status !== 'Pending') return []

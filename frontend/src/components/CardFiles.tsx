@@ -55,7 +55,7 @@ export function CardFiles({ cardId, isReadOnly }: { cardId: string; isReadOnly: 
         {files?.map((file) => (
           <li key={file.id} className="flex items-center gap-2 py-1 text-13 text-muted pointer-coarse:min-h-11">
             <span className="min-w-0 flex-1 wrap-anywhere">
-              <a href={fileAddress(file.id)} download={file.name} className="font-semibold text-primary hover:text-primary-hover">
+              <a href={fileAddress(file.id)} download={file.name} className="font-semibold text-link hover:text-link-hover">
                 {file.name}
               </a>{' '}
               · {formatFileSize(file.size)} · {file.by} · {formatDate(toDay(file.at))}
@@ -80,7 +80,7 @@ export function CardFiles({ cardId, isReadOnly }: { cardId: string; isReadOnly: 
             type="button"
             disabled={isAdding}
             onClick={() => input.current?.click()}
-            className="text-13 font-semibold text-primary hover:text-primary-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
+            className="min-h-6 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
           >
             {isAdding ? text.adding : text.add}
           </button>

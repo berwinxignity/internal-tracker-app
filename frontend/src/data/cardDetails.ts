@@ -130,8 +130,10 @@ export async function addComment(key: string, text: RichContent, replyTo?: numbe
   try {
     const comment = await api<Comment>('POST', path(key, '/comments'), { text, replyTo, image })
     change(key, ({ comments }) => ({ comments: [...comments, comment] }))
+    return comment
   } catch {
     await resync()
+    return undefined
   }
 }
 

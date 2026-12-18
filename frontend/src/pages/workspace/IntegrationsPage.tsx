@@ -162,7 +162,7 @@ function ConnectDialog({ onClose, onConnected }: { onClose: () => void; onConnec
           <p className="mt-1.5 text-14 leading-[1.55] text-body">{words.intro}</p>
         </div>
         <TextField
-          autoFocus
+          data-autofocus
           fieldSize="sm"
           label={words.key}
           type="password"
@@ -219,7 +219,7 @@ function NoteRow({ note }: { note: GranolaNote }) {
           {note.url && (
             <>
               {' · '}
-              <a href={note.url} target="_blank" rel="noopener noreferrer" className="text-primary hover:text-primary-hover">
+              <a href={note.url} target="_blank" rel="noopener noreferrer" className="text-link hover:text-link-hover">
                 {words.openNote}
               </a>
             </>

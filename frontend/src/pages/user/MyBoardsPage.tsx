@@ -23,7 +23,7 @@ export function MyBoardsPage() {
     return (
       <EmptyPage
         icon={<BoardsIcon size={34} />}
-        iconClass="bg-primary-soft text-primary"
+        iconClass="bg-primary-soft text-link"
         title={text.empty.title}
         intro={text.empty.intro}
       />

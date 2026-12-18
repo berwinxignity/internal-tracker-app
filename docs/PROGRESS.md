@@ -16,6 +16,66 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Two more transitions (picked by the user, 18 Dec 2026)
+
+- **Search that opens:** from tablet width up, the search in the top bar (workspace pages, User pages and Platform Admin) is a round button. It grows into the box when pressed, tabbed to or opened with the / key, stays open while something is typed, and shrinks back when left empty. On phones it stays a full-width box. Styles: `components/searchStyles.ts`.
+- **Button that confirms:** `Button` has a new `status` (`idle`, `busy`, `done`). The label gives way to a spinner and then a tick, and the button keeps its width. Hook: `hooks/useConfirmStatus.ts`. Used on: Save in workspace Settings (profile and time zone), Platform Admin profile and settings, the webhook secret Save in Integrations, and the board form (spinner only, the popup then closes). Buttons without `status` are unchanged; more can be switched over the same way.
+- **Reduce motion:** both stay still with the device setting "reduce motion".
+- **Not tried in a browser** (needs a sign-in). Checked: lint, build, tests, and that the styles are in the built CSS.
+
+## Four transitions (picked by the user from the pastel style page, 18 Dec 2026)
+
+Page: https://claude.ai/artifact/VLGWDgV23xKRZLV4ARHyvL (the user chose 4 of the 8 transitions).
+
+- **Sliding menu bubble:** the highlight of the open page in the side menus (Workspace Admin, User, Platform Admin) slides from item to item (`hooks/useActiveSlide.ts`, `components/SlideMarker.tsx`). The look of the highlight is the same as before.
+- **Sliding tabs:** the same slide for the People tabs, the Boards filter (All, Starred, Archived) and the card popup tabs. In the card popup the content of the new tab also comes in from the side it is on.
+- **Tile opens into its page:** a board tile on the Boards page grows into the board page (the browser View Transitions: both have the name `board-<id>`). Works in Chrome, Edge and Safari; other browsers just open the page as before.
+- **Numbers count up:** the numbers on both dashboards and the board analytics count up when they appear or change (`hooks/useCountUp.ts`, `components/CountUp.tsx`). Thousands now have a comma.
+- **Reduce motion:** with the device setting "reduce motion" none of them animate.
+- **Not tried in a browser** (needs a sign-in). Checked: lint, build, tests, and that the new styles are in the built CSS.
+- **Not done:** users' own board page (module 3.2 is not built yet), so the tile transition is for Workspace Admins only for now.
+
+## Dark theme and colours (asked by the user, 18 Dec 2026)
+
+- **Dark theme, in `theme/colors.css` only:** clearer layers (side menu darker than the page, top bar and cards lifted, stronger lines), brighter secondary text, richer board columns. "In Progress" is now golden and "Waiting" red-orange, so they no longer look alike.
+- **Links:** a new colour `--color-link` (and `--color-link-hover`). The button blue was too dark to read as text on dark pages (3.4 to 1; on hover 2.7 to 1). Links are now a lighter blue in the dark theme (7 to 1). In the light theme they are the same blue as before. All `text-primary` in the pages became `text-link`.
+- **Light theme:** secondary text is slightly darker (`--color-muted`), because it was under 4.5 to 1 on tinted columns.
+- **Checked with numbers (every text pair 4.5 to 1 or better) and a swatch page drawn from the real colour file. Not looked at in the real app: please look at both themes (Settings, Theme).**
+- **Not changed:** the buttons, the light theme colours and the logo blue.
+
+## D5: what is written to the logs (decided by the user, 18 Dec 2026)
+
+- **Card's Activity tab:** a comment now adds "commented" or "replied to a comment" (who and when, not the text; the comment is on the same card). Steps were already there.
+- **Workspace Activity Log:** new events **Timer stopped** (card and time added; also when starting a timer on another card stops the first), **File added to a card** and **File removed from a card** (file name). Comments, steps and hours typed by hand are left out on purpose: they would bury sign-ins and settings changes.
+- **Files:** `audit.ts`, `routes/cardTime.ts`, `routes/cardFiles.ts`, `hooks/useCard.ts`.
+
+## Retest 18 Dec 20:00 (asked by the user)
+
+- **P1 (people list):** database connections are kept for 5 minutes when idle (was 10 seconds), so the first request after a pause no longer waits about 250 ms for a new one.
+- **A4 / D7:** "+ Add a file", "Add a description" and "Show all" in meeting details are at least 24 px tall with a mouse.
+- **Not changed:** card title links on the board (a one-line title is about 20 px tall; nothing else is within 24 px of it); D5 (waiting for the user); S1 (not from this app); S4b (development server only); N18; F4. The note about capital letters is not a bug: Caps Lock works, only Shift+letter is skipped on purpose (Shift+Z is full screen).
+
+## Welcome guide on first sign-in (asked by the user, 18 Dec 2026)
+
+- **"About" replaced by the guide (user, 18 Dec):** the **About** button in a board's top bar and **About this board** in its "…" menu are now **How to use** (the user asked for a more meaningful word than "Guide"); both open the welcome steps popup. The old About panel (purpose, rules, links, contact; kept in memory only, never saved) and its page, address, hook and words were removed. They are still in git history.
+
+The user chose "welcome steps popup" from three styles (popup, tour on the real screen, checklist).
+
+- **What it does:** the first time a person signs in to a client workspace, a popup with a few short steps opens (Next, Back, Skip; Esc counts as skipping). Workspace Admins see 5 steps (boards, cards, moving cards, inviting people, shortcuts); Users see 4. It can be opened again from the keyboard shortcuts list (press ?).
+- **Remembered per person** in the database (`users.welcome_seen_at`, client migration `0011`), so it is not shown again on another device. Everyone who already has an account sees it once on their next sign-in.
+- **Not included:** Platform Admins (no guide yet).
+- **Files:** `routes/welcome.ts`, `components/WelcomeGuide.tsx`, `hooks/useWelcome.ts`, `text/welcome.ts`.
+- **Page:** sign in as a Workspace Admin or User; the popup opens on the first page.
+
+## Site audit, 18 Dec 19:50 (asked by the user)
+
+- **A5:** "Add a card" (and the Granola key popup) put the cursor in the first field when they open. A popup must be open before it can take the cursor, so `Dialog` now focuses the field marked `data-autofocus` after opening.
+- **N16:** short messages (also failed-save notices) are now shown in the top layer, so they appear above an open card.
+- **N15:** the Activity Log search also looks at the target and the change (card key and title).
+- **N14:** `/cards/k-3` opens K-3.
+- **N17:** Previous and Next are shown only when there is more than one page.
+- **Not changed:** D5 (events for comments, steps, time, files, timer: waiting for the user), N18 (the plain "Loading…" is mostly the development server), A4, D7.
+
 ## Site audit, 17 Dec 23:15 (asked by the user)
 
 Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt.

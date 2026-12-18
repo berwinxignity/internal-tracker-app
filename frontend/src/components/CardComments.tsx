@@ -109,7 +109,7 @@ export function CardComments({ boardId, cardId, people, isReadOnly }: CardCommen
   )
 }
 
-const textButton = 'font-semibold text-primary hover:text-primary-hover max-tablet:py-2 pointer-coarse:py-2'
+const textButton = 'font-semibold text-link hover:text-link-hover max-tablet:py-2 pointer-coarse:py-2'
 
 interface ComposerProps {
   cardId: string

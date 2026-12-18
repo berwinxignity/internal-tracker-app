@@ -24,7 +24,7 @@ const priorities: { value: Priority; color: string }[] = [
 ]
 
 const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-12 font-semibold'
-const addButton = 'py-1 text-13 font-semibold text-primary hover:text-primary-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
+const addButton = 'py-1 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
 const pickList = 'mt-1.5 rounded-box border border-border bg-surface p-1 shadow-[0_8px_20px_var(--color-menu-shadow)]'
 const removeButton = 'ml-auto grid size-7 flex-none place-items-center rounded-[6px] text-muted hover:bg-page-tint hover:text-text max-tablet:size-10 pointer-coarse:size-10'
 

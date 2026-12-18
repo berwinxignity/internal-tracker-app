@@ -103,7 +103,7 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
       (filters.workspace === ALL || event.workspace === filters.workspace) &&
       (filters.type === ALL || event.category === filters.type) &&
       openedAt - event.time <= daysByPeriod[filters.period] * DAY &&
-      [event.actor, event.email, event.ip, event.name, event.id].some((value) => value.toLowerCase().includes(query)),
+      [event.actor, event.email, event.ip, event.name, event.id, event.target, event.change].some((value) => value.toLowerCase().includes(query)),
   )
   const pageCount = Math.max(1, Math.ceil(found.length / ROWS_PER_PAGE))
   const rows = found.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
@@ -206,17 +206,19 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
           {rows.length === 0 && <p className="border-b border-divider p-4 text-14 text-muted desktop:hidden">{text.noResults}</p>}
           <EventList rows={rows} isWorkspace={isWorkspace} onSelect={setSelectedSeq} />
           <EventTable rows={rows} isWorkspace={isWorkspace} selectedSeq={selected?.seq} onSelect={setSelectedSeq} />
-          <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-13 text-muted">
-            <span>{text.pages(page + 1, pageCount)}</span>
-            <div className="flex gap-1.5">
-              <Button variant="secondary" size="xs" disabled={page === 0} onClick={() => changePage(page - 1)}>
-                {text.previous}
-              </Button>
-              <Button variant="secondary" size="xs" disabled={page + 1 >= pageCount} onClick={() => changePage(page + 1)}>
-                {text.next}
-              </Button>
+          {pageCount > 1 && (
+            <div className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-13 text-muted">
+              <span>{text.pages(page + 1, pageCount)}</span>
+              <div className="flex gap-1.5">
+                <Button variant="secondary" size="xs" disabled={page === 0} onClick={() => changePage(page - 1)}>
+                  {text.previous}
+                </Button>
+                <Button variant="secondary" size="xs" disabled={page + 1 >= pageCount} onClick={() => changePage(page + 1)}>
+                  {text.next}
+                </Button>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </Content>
 

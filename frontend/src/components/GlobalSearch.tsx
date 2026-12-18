@@ -1,3 +1,4 @@
+import { searchClips, searchGrows } from './searchStyles'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useBoards } from '../hooks/useBoards'
@@ -79,8 +80,8 @@ export function GlobalSearch() {
   }
 
   return (
-    <div className="relative order-9 flex-[1_1_100%] tablet:order-none tablet:max-w-[420px] tablet:flex-[1_1_240px]">
-      <label className="flex h-10 items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus">
+    <div className={`relative order-9 flex-[1_1_100%] tablet:order-none ${searchGrows}`}>
+      <label className={`flex h-10 items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus ${searchClips}`}>
         <SearchIcon size={18} />
         <input
           type="search"

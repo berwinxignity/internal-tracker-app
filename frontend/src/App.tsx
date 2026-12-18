@@ -1,5 +1,5 @@
 import { createBrowserRouter, Navigate, RouterProvider } from 'react-router'
-import { AdminSessionProvider } from './hooks/useAdminSession'
+import { AdminSessionProvider } from './hooks/AdminSessionProvider'
 import { AdminLayout } from './components/AdminLayout'
 import { TenantHome } from './components/TenantHome'
 import { TenantRoute } from './components/TenantRoute'
@@ -17,7 +17,6 @@ import { AdminUsersPage } from './pages/admin/AdminUsersPage'
 import { AdminVerifyPage } from './pages/admin/AdminVerifyPage'
 import { AdminWorkspacePage } from './pages/admin/AdminWorkspacePage'
 import { AdminWorkspacesPage } from './pages/admin/AdminWorkspacesPage'
-import { BoardAboutPage } from './pages/workspace/BoardAboutPage'
 import { BoardAccessPage } from './pages/workspace/BoardAccessPage'
 import { BoardAnalyticsPage } from './pages/workspace/BoardAnalyticsPage'
 import { BoardPage } from './pages/workspace/BoardPage'
@@ -105,7 +104,6 @@ const router = createBrowserRouter([
             element: <BoardPage />,
             children: [
               { path: paths.workspaceCard(':tenantId', ':boardId', ':cardId'), element: <CardPage /> },
-              { path: paths.boardAbout(':tenantId', ':boardId'), element: <BoardAboutPage /> },
             ],
           },
           { path: paths.boardAnalytics(':tenantId', ':boardId'), element: <BoardAnalyticsPage /> },

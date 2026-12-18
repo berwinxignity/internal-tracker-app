@@ -6,7 +6,8 @@ import type { adminForgotPassword } from '../text/adminForgotPassword'
 import { common } from '../text/common'
 import { validateEmail } from '../validation'
 import { Button } from './Button'
-import { CodeInput, emptyCode } from './CodeInput'
+import { CodeInput } from './CodeInput'
+import { emptyCode } from '../emptyCode'
 import { CheckIcon, MailIcon } from './icons'
 import { PasswordRule } from './PasswordRule'
 import { TextField } from './TextField'
@@ -142,7 +143,7 @@ function SentStep({ email, onOpenLink }: { email: string; onOpenLink: () => void
 
   return (
     <div className="flex flex-col gap-[18px]">
-      <span className="grid size-[52px] place-items-center rounded-icon bg-primary-soft text-primary">
+      <span className="grid size-[52px] place-items-center rounded-icon bg-primary-soft text-link">
         <MailIcon size={26} />
       </span>
       <div>

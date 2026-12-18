@@ -66,6 +66,7 @@ const admin: readonly ShortcutGroup[] = [
 ]
 
 export const shortcuts = {
+  showGuide: 'Show how to use again',
   title: 'Keyboard shortcuts',
   intro: 'Shortcuts don’t fire while you are typing in a field, except Esc.',
   close: 'Close',

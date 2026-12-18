@@ -1,3 +1,4 @@
+import { CountUp } from '../../components/CountUp'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
@@ -76,7 +77,9 @@ function NumberCard({ to, label, value, icon, note, isAlert }: NumberCardProps) 
         {icon}
         {label}
       </div>
-      <div className="mt-1.5 text-28 font-bold tracking-[-.02em]">{value}</div>
+      <div className="mt-1.5 text-28 font-bold tracking-[-.02em]">
+        <CountUp value={value} />
+      </div>
       {note && <div className="mt-0.5 text-12 text-muted">{note}</div>}
     </>
   )

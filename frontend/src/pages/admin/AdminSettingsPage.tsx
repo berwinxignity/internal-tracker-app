@@ -1,3 +1,4 @@
+import { useConfirmStatus } from '../../hooks/useConfirmStatus'
 import { useId, useState, type ReactNode, type SubmitEvent } from 'react'
 import { BrandTile } from '../../components/BrandTile'
 import { Button } from '../../components/Button'
@@ -109,6 +110,8 @@ function Platform() {
     setIsSaved(false)
   }
 
+  const confirm = useConfirmStatus()
+
   function discard() {
     setDraft(settings)
     setLogoError(undefined)
@@ -122,7 +125,7 @@ function Platform() {
     setHasNameError(!name)
     if (!name) return document.getElementById(nameId)?.focus()
     const cleaned = { ...draft, name }
-    saveSettings(cleaned)
+    void confirm.run(() => saveSettings(cleaned))
     setDraft(cleaned)
     setIsSaved(true)
   }
@@ -212,7 +215,7 @@ function Platform() {
         <Button variant="secondary" size="bar" onClick={discard}>
           {text.discard}
         </Button>
-        <Button type="submit" size="bar">
+        <Button type="submit" size="bar" status={confirm.status}>
           {text.save}
         </Button>
       </div>

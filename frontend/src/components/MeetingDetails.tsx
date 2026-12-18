@@ -146,7 +146,7 @@ function Transcript({ meeting }: { meeting: Meeting }) {
           ))}
         </ol>
         {!isShowingAll && lines.length > FIRST_LINES && (
-          <button type="button" onClick={() => setIsShowingAll(true)} className="mt-3 text-13 font-semibold text-primary">
+          <button type="button" onClick={() => setIsShowingAll(true)} className="mt-3 min-h-6 text-13 font-semibold text-link">
             {text.showAll(lines.length)}
           </button>
         )}

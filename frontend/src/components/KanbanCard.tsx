@@ -87,7 +87,7 @@ export function KanbanCard({
         aria-label={`${card.id} ${card.title}`}
         // Dragging the title must drag the card, not the link.
         draggable={false}
-        className={`line-clamp-3 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-primary-hover ${
+        className={`line-clamp-3 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-link-hover ${
           stage.isDone ? 'text-muted line-through' : ''
         }`}
       >

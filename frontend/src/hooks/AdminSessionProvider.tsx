@@ -1,11 +1,9 @@
-import { useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, signOutAndLeave } from '../api'
 import { checkCode, setAdminName } from '../data/adminAuthService'
 import { renameAdmin } from '../data/adminUsers'
 import { adoptSignedInUser } from '../data/workspaceAuth'
 import { AdminSessionContext, type AdminSessionValue, type AdminStage, type SignedInUser } from './adminSessionContext'
-
-export type { AdminStage, SignedInUser } from './adminSessionContext'
 
 interface AdminSession {
   email: string
@@ -102,10 +100,4 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
   )
 
   return <AdminSessionContext value={value}>{children}</AdminSessionContext>
-}
-
-export function useAdminSession(): AdminSessionValue {
-  const value = useContext(AdminSessionContext)
-  if (!value) throw new Error('useAdminSession must be used inside AdminSessionProvider')
-  return value
 }

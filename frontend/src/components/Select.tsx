@@ -101,7 +101,7 @@ export function Select<Value extends string>({
             >
               {option.label}
               {option.value === value && (
-                <span className="text-primary">
+                <span className="text-link">
                   <CheckIcon size={16} />
                 </span>
               )}

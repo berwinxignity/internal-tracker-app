@@ -68,7 +68,7 @@ export function AdminUsersPage() {
         type="button"
         aria-label={text.actionFor(text.actions[action], user.name)}
         onClick={() => start(action, user)}
-        className="rounded-[6px] px-2 py-1.5 text-13 font-semibold text-primary hover:bg-primary-soft pointer-coarse:min-h-11"
+        className="rounded-[6px] px-2 py-1.5 text-13 font-semibold text-link hover:bg-primary-soft pointer-coarse:min-h-11"
       >
         {text.actions[action]}
       </button>

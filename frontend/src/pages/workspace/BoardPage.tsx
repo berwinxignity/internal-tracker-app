@@ -182,7 +182,10 @@ function BoardView({ board }: { board: Board }) {
       onDragOver={keepFileOut}
       onDrop={keepFileOut}
       className="flex min-h-0 min-w-0 flex-1 flex-col"
-      style={{ background: board.background ? `var(--color-board-bg-${board.background})` : undefined }}
+      style={{
+        background: board.background ? `var(--color-board-bg-${board.background})` : undefined,
+        viewTransitionName: `board-${board.id}`,
+      }}
     >
       <title>{tabTitle(board.name)}</title>
       <div className="flex flex-wrap items-center gap-2.5 px-4 pt-2.5 pb-2 tablet:px-6 tablet:pt-3 tablet:pb-2.5 desktop:px-7 desktop:pt-4 desktop:pb-3">
@@ -223,7 +226,7 @@ function BoardView({ board }: { board: Board }) {
           )
         })}
         {filters.length > 0 && (
-          <button type="button" onClick={() => setFilters([])} className={`${chip} border-transparent text-primary`}>
+          <button type="button" onClick={() => setFilters([])} className={`${chip} border-transparent text-link`}>
             {text.clearFilters}
           </button>
         )}

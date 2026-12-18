@@ -14,7 +14,11 @@ export function Dialog({ labelledBy, onClose, size = 'lg', children }: DialogPro
   return (
     <dialog
       ref={(element) => {
-        if (element && !element.open) element.showModal()
+        if (element && !element.open) {
+          element.showModal()
+          // A popup that is not open yet cannot take the cursor, so autoFocus comes too early. Ask again now.
+          element.querySelector<HTMLElement>('[data-autofocus]')?.focus()
+        }
       }}
       aria-labelledby={labelledBy}
       onCancel={(event) => {

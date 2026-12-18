@@ -1,3 +1,4 @@
+import { CountUp } from '../../components/CountUp'
 import { useState, type ReactNode } from 'react'
 import { Link } from 'react-router'
 import { ButtonLink } from '../../components/ButtonLink'
@@ -115,7 +116,9 @@ interface NumberAndNoteProps {
 function NumberAndNote({ children, note, noteClassName = 'text-muted' }: NumberAndNoteProps) {
   return (
     <>
-      <div className="mt-2 text-30 font-bold tracking-[-.02em]">{children}</div>
+      <div className="mt-2 text-30 font-bold tracking-[-.02em]">
+        {typeof children === 'number' ? <CountUp value={children} /> : children}
+      </div>
       <div className={`mt-1 text-12 ${noteClassName}`}>{note}</div>
     </>
   )

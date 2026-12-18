@@ -1,3 +1,4 @@
+import { common } from '../text/common'
 import type { ButtonHTMLAttributes } from 'react'
 
 const colors = {
@@ -31,14 +32,63 @@ const sizes = {
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variant?: keyof typeof colors
   size?: 'xs' | 'sm' | 'md' | 'lg' | 'bar' | 'form' | 'dialog'
+  /**
+   * For a button that saves: 'busy' shows a spinner and 'done' a tick in place of the label, and the button keeps
+   * its width. Leave it out for a plain button.
+   */
+  status?: 'idle' | 'busy' | 'done'
 }
 
-export function Button({ variant = 'primary', size = 'md', type = 'button', className = '', ...props }: ButtonProps) {
+const layer = 'col-start-1 row-start-1 transition-[opacity,scale] duration-200 motion-reduce:transition-none'
+
+export function Button({ variant = 'primary', size = 'md', type = 'button', status, className = '', children, ...props }: ButtonProps) {
+  const look = `flex items-center justify-center font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${colors[variant]} ${sizes[variant === 'primary' ? 'primary' : 'secondary'][size]} ${className}`
+  if (status === undefined) {
+    return (
+      <button type={type} className={look} {...props}>
+        {children}
+      </button>
+    )
+  }
+  const isIdle = status === 'idle'
   return (
-    <button
-      type={type}
-      className={`flex items-center justify-center font-semibold disabled:cursor-not-allowed disabled:opacity-60 ${colors[variant]} ${sizes[variant === 'primary' ? 'primary' : 'secondary'][size]} ${className}`}
-      {...props}
-    />
+    <button type={type} aria-busy={status === 'busy'} className={`${look} ${isIdle ? '' : 'pointer-events-none'}`} {...props}>
+      {/* The label, the spinner and the tick sit on top of each other, so the button never changes width. */}
+      <span className="grid place-items-center">
+        <span className={`${layer} flex items-center justify-center gap-2 ${isIdle ? '' : 'scale-90 opacity-0'}`}>{children}</span>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          aria-hidden="true"
+          className={`${layer} size-5 motion-safe:animate-spin ${status === 'busy' ? '' : 'scale-50 opacity-0'}`}
+        >
+          <circle cx="12" cy="12" r="9" strokeDasharray="40 20" />
+        </svg>
+        <svg
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="3"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+          className={`${layer} size-5 ${status === 'done' ? '' : 'scale-50 opacity-0'}`}
+        >
+          <path
+            d="M5 12.5l4.5 4.5L19 7.5"
+            pathLength={1}
+            strokeDasharray={1}
+            strokeDashoffset={status === 'done' ? 0 : 1}
+            className="transition-[stroke-dashoffset] delay-100 duration-300 motion-reduce:transition-none"
+          />
+        </svg>
+      </span>
+      <span role="status" className="sr-only">
+        {status === 'busy' ? common.buttonBusy : status === 'done' ? common.buttonDone : ''}
+      </span>
+    </button>
   )
 }

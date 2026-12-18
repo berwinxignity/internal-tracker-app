@@ -162,7 +162,7 @@ export function BoardFormDialog({ board: edited, onClose, onSaved }: BoardFormDi
           <Button variant="secondary" size="dialog" onClick={onClose}>
             {text.cancel}
           </Button>
-          <Button type="submit" size="dialog" disabled={isPending}>
+          <Button type="submit" size="dialog" status={isPending ? 'busy' : 'idle'} disabled={isPending}>
             {edited ? text.save : text.submit}
           </Button>
         </div>

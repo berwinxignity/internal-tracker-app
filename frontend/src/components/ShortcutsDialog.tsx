@@ -7,9 +7,11 @@ import { Key } from './Key'
 interface ShortcutsDialogProps {
   groups: readonly ShortcutGroup[]
   onClose: () => void
+  /** Shows the welcome guide again. Left out where there is no guide. */
+  onShowGuide?: () => void
 }
 
-export function ShortcutsDialog({ groups, onClose }: ShortcutsDialogProps) {
+export function ShortcutsDialog({ groups, onClose, onShowGuide }: ShortcutsDialogProps) {
   const titleId = useId()
 
   return (
@@ -44,6 +46,15 @@ export function ShortcutsDialog({ groups, onClose }: ShortcutsDialogProps) {
             </ul>
           </section>
         ))}
+        {onShowGuide && (
+          <button
+            type="button"
+            onClick={onShowGuide}
+            className="mt-4 h-9 text-14 font-semibold text-link hover:text-link-hover pointer-coarse:h-11"
+          >
+            {text.showGuide}
+          </button>
+        )}
       </div>
     </Dialog>
   )

@@ -3,6 +3,7 @@ import { useAway } from '../hooks/useAway'
 import type { Board } from '../hooks/useBoards'
 import { usePeople } from '../hooks/usePeople'
 import { useTenant } from '../hooks/useTenant'
+import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { paths } from '../paths'
 import { boardPage as text } from '../text/boardPage'
 import { BoardMenu } from './BoardMenu'
@@ -25,11 +26,11 @@ export function BoardHeader({ board, onAskDelete, onEditRule, onMessage }: Board
   const { tenantId } = useTenant()
   const { admins, members } = usePeople()
   const { getAway } = useAway()
+  const showGuide = useShowWelcomeGuide()
   const people = [...admins, ...members.filter((member) => board.memberIds.includes(member.id))]
   const hidden = people.length - MAX_AVATARS
   const avatar = 'size-[30px] border-2 border-surface text-[10px] font-bold'
   const links = [
-    { to: paths.boardAbout(tenantId, board.id), label: text.about, title: text.aboutTitle, Icon: InfoIcon },
     { to: paths.boardAnalytics(tenantId, board.id), label: text.analytics, title: text.analyticsTitle, Icon: ChartIcon },
     { to: paths.boardAccess(tenantId, board.id), label: text.access, title: text.access, Icon: AddPersonIcon },
   ]
@@ -57,6 +58,16 @@ export function BoardHeader({ board, onAskDelete, onEditRule, onMessage }: Board
           <span className={`grid flex-none place-items-center rounded-full bg-page-tint text-label -ml-1.5 ${avatar}`}>+{hidden}</span>
         )}
       </div>
+      <button
+        type="button"
+        aria-label={text.guideTitle}
+        data-tooltip={text.guideTitle}
+        onClick={showGuide}
+        className="hidden h-10 w-10 flex-none items-center justify-center gap-2 rounded-control border border-input-border bg-surface text-13 font-semibold hover:bg-inset tablet:inline-flex desktop:h-9 desktop:w-auto desktop:px-3.5"
+      >
+        <InfoIcon size={16} />
+        <span className="hidden desktop:inline">{text.guide}</span>
+      </button>
       {links.map(({ to, label, title, Icon }) => (
         <Link
           key={to}

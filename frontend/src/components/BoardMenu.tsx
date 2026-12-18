@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link } from 'react-router'
 import { useBoards, type Board, type BoardBackground } from '../hooks/useBoards'
 import { useTenant } from '../hooks/useTenant'
+import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { paths } from '../paths'
 import { reminderRule } from '../text/reminderRule'
 import { boardMenu as text } from '../text/workspaceLayout'
@@ -47,6 +48,7 @@ export function BoardMenu({
   onEditRule,
   onMessage,
 }: BoardMenuProps) {
+  const showGuide = useShowWelcomeGuide()
   const { tenantId } = useTenant()
   const { updateBoard } = useBoards()
   const [isPickingBackground, setIsPickingBackground] = useState(false)
@@ -76,10 +78,17 @@ export function BoardMenu({
         <PersonIcon size={18} />
         {text.addPeople}
       </Link>
-      <Link to={paths.boardAbout(tenantId, board.id)} className={`${item} hover:bg-page-tint`} onClick={onNavigate}>
+      <button
+        type="button"
+        className={`${item} hover:bg-page-tint`}
+        onClick={() => {
+          onNavigate()
+          showGuide()
+        }}
+      >
         <InfoIcon size={18} />
-        {text.about}
-      </Link>
+        {text.guide}
+      </button>
       <Link to={paths.boardAnalytics(tenantId, board.id)} className={`${item} hover:bg-page-tint`} onClick={onNavigate}>
         <ChartIcon size={18} />
         {text.analytics}

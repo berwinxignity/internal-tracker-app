@@ -149,7 +149,7 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
           </label>
           <input
             id={`${titleId}-card`}
-            autoFocus
+            data-autofocus
             required
             maxLength={MAX_CARD_TITLE}
             placeholder={text.titlePlaceholder}
@@ -173,7 +173,7 @@ function CardForm({ board, boards, titleId, onBoardChange, onClose }: CardFormPr
           type="button"
           aria-expanded={hasOptions}
           onClick={() => setHasOptions(!hasOptions)}
-          className="self-start text-left text-14 font-semibold text-primary hover:text-primary-hover pointer-coarse:min-h-10"
+          className="self-start text-left text-14 font-semibold text-link hover:text-link-hover pointer-coarse:min-h-10"
         >
           {hasOptions ? text.fewerOptions : text.moreOptions}
         </button>

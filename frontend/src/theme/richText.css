@@ -8,7 +8,7 @@
   .rich-text p { min-height: 1lh; white-space: pre-wrap; }
   .rich-text ul { padding-left: 1.4em; list-style: disc; }
   .rich-text ol { padding-left: 1.6em; list-style: decimal; }
-  .rich-text a { color: var(--color-primary); text-decoration: underline; cursor: pointer; }
+  .rich-text a { color: var(--color-link); text-decoration: underline; cursor: pointer; }
   .rich-text mark { border-radius: 3px; padding: 0 2px; }
   .rich-text blockquote { border-left: 3px solid var(--color-border); padding-left: 12px; color: var(--color-body); }
   .rich-text code { border-radius: 4px; background: var(--color-page-tint); padding: 1px 4px; font-family: ui-monospace, Menlo, monospace; font-size: 0.9em; }

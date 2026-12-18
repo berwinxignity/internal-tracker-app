@@ -1,3 +1,5 @@
+import { useActiveSlide } from '../../hooks/useActiveSlide'
+import { SlideMarker } from '../../components/SlideMarker'
 import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
 import { BoardFormDialog } from '../../components/BoardFormDialog'
@@ -38,6 +40,7 @@ export function BoardsPage() {
   const { session } = useWorkspaceSession()
   const { boards, archived } = useBoards()
   const [tab, setTab] = useState<keyof typeof text.tabs>('all')
+  const { container: tabsBox, marker: tabsMarker } = useActiveSlide<HTMLDivElement>(tab, '[aria-pressed="true"]')
   const [search, setSearch] = useState('')
   const [sort, setSort] = useState<Sort>('recent')
   const [page, setPage] = useState(1)
@@ -75,7 +78,8 @@ export function BoardsPage() {
             className="min-w-0 flex-1 bg-transparent text-14 text-text outline-none placeholder:text-muted pointer-coarse:text-16"
           />
         </label>
-        <div role="group" aria-label={text.filter} className="flex w-full gap-1 rounded-box bg-tabs p-1 tablet:w-auto">
+        <div ref={tabsBox} role="group" aria-label={text.filter} className="relative flex w-full gap-1 rounded-box bg-tabs p-1 tablet:w-auto">
+          <SlideMarker ref={tabsMarker} className="rounded-control border border-input-border bg-surface" />
           {(['all', 'starred', 'archived'] as const).map((name) => (
             <button
               key={name}
@@ -85,8 +89,8 @@ export function BoardsPage() {
                 setTab(name)
                 setPage(1)
               }}
-              className={`inline-flex h-9 flex-auto items-center justify-center gap-2 rounded-control border px-2 text-14 font-semibold tablet:px-3.5 ${
-                name === tab ? 'border-input-border bg-surface text-text' : 'border-transparent text-body'
+              className={`relative inline-flex h-9 flex-auto items-center justify-center gap-2 rounded-control border border-transparent px-2 text-14 font-semibold tablet:px-3.5 ${
+                name === tab ? 'text-text' : 'text-body'
               }`}
             >
               {text.tabs[name]}
@@ -140,6 +144,8 @@ function BoardCard({ board }: { board: Board }) {
 
   return (
     <li
+      // The board page has the same name, so the browser grows this tile into the page.
+      style={{ viewTransitionName: `board-${board.id}` }}
       className={`relative flex min-h-[130px] has-[[aria-expanded=true]]:z-10 flex-col gap-3 rounded-icon border border-card-border p-[18px] hover:border-card-hover hover:shadow-[0_6px_18px_var(--color-card-hover-shadow)] tablet:min-h-[168px] ${
         isArchived ? 'bg-row-hover' : 'bg-surface'
       }`}
@@ -156,6 +162,7 @@ function BoardCard({ board }: { board: Board }) {
           {/* The link covers the whole card. */}
           <Link
             to={paths.workspaceBoard(tenantId, board.id)}
+            viewTransition
             aria-label={text.open(board.name)}
             title={board.name}
             className="block truncate text-15 font-bold after:absolute after:inset-0 after:rounded-icon"

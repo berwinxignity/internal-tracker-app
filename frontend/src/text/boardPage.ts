@@ -1,8 +1,8 @@
 export const boardPage = {
   breadcrumb: 'Breadcrumb',
   boards: 'Your Boards',
-  about: 'About',
-  aboutTitle: 'About this board',
+  guide: 'How to use',
+  guideTitle: 'See how to use Internal Tracker',
   analytics: 'Analytics',
   analyticsTitle: 'Board analytics',
   access: 'Manage access',

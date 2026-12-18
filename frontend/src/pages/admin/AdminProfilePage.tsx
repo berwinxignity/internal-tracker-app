@@ -1,3 +1,4 @@
+import { useConfirmStatus } from '../../hooks/useConfirmStatus'
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { Avatar } from '../../components/Avatar'
@@ -64,14 +65,18 @@ function Details() {
   const nameRef = useRef<HTMLInputElement>(null)
   const platformZone = findTimeZone(settings.timeZone)
 
+  const confirm = useConfirmStatus()
+
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!name.trim()) {
       setErrors({ name: text.nameRequired })
       return nameRef.current?.focus()
     }
-    rename(name.trim())
-    updateProfile({ photo, timeZone })
+    void confirm.run(() => {
+      rename(name.trim())
+      updateProfile({ photo, timeZone })
+    })
     setErrors({})
     setIsSaved(true)
   }
@@ -136,7 +141,7 @@ function Details() {
       </div>
       {isSaved && <SuccessMessage>{text.saved}</SuccessMessage>}
       <div className="flex justify-end">
-        <Button type="submit" size="bar">
+        <Button type="submit" size="bar" status={confirm.status}>
           {text.save}
         </Button>
       </div>

@@ -8,7 +8,7 @@ export const adminAuditLog = {
   fileName: 'audit-log.csv',
   workspaceFileName: 'activity-log.csv',
   search: 'Search audit log',
-  searchPlaceholder: 'Person, email, IP address or event',
+  searchPlaceholder: 'Person, email, IP address, event or target',
   workspace: 'Workspace',
   allWorkspaces: 'All Workspaces',
   /** Must match the workspace name the data uses for events without a workspace. */

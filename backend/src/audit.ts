@@ -30,6 +30,9 @@ export const AUDIT_ACTIONS: Record<string, { name: string; category: AuditCatego
   'card.updated': { name: 'Card updated', category: 'Card activity' },
   'card.moved': { name: 'Card moved', category: 'Card activity' },
   'card.moved_board': { name: 'Card moved to another board', category: 'Card activity' },
+  'card.timer_stopped': { name: 'Timer stopped', category: 'Card activity' },
+  'card.file_added': { name: 'File added to a card', category: 'Card activity' },
+  'card.file_removed': { name: 'File removed from a card', category: 'Card activity' },
 }
 
 interface Entry {

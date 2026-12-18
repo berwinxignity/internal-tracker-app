@@ -1,3 +1,4 @@
+import { useConfirmStatus } from '../hooks/useConfirmStatus'
 import { useState } from 'react'
 import { formatTime, isDueDate, MIN_DUE } from '../dates'
 import { useBoards } from '../hooks/useBoards'
@@ -71,10 +72,11 @@ function Webhook({ path, hasSecret }: { path: string; hasSecret: boolean }) {
   const showMessage = useShowMessage()
   const { saveSettings } = useMeetingTickets()
   const [secret, setSecret] = useState('')
+  const confirm = useConfirmStatus()
 
   return (
     <details className="mt-3 text-13">
-      <summary className="cursor-pointer font-semibold text-primary">{text.webhook}</summary>
+      <summary className="cursor-pointer font-semibold text-link">{text.webhook}</summary>
       <p className="mt-2 text-muted">{text.webhookSteps}</p>
       <p className="mt-2 wrap-anywhere">
         <b>{text.address}:</b> {window.location.origin}
@@ -84,7 +86,8 @@ function Webhook({ path, hasSecret }: { path: string; hasSecret: boolean }) {
         className="mt-2 flex flex-wrap gap-2"
         onSubmit={(event) => {
           event.preventDefault()
-          saveSettings({ webhookSecret: secret })
+          confirm
+            .run(() => saveSettings({ webhookSecret: secret }))
             .then(() => {
               setSecret('')
               showMessage(text.saved)
@@ -101,7 +104,7 @@ function Webhook({ path, hasSecret }: { path: string; hasSecret: boolean }) {
           onChange={(event) => setSecret(event.target.value)}
           className={`${input} h-10 flex-[1_1_220px]`}
         />
-        <Button type="submit" size="bar" disabled={!secret.trim()}>
+        <Button type="submit" size="bar" status={confirm.status} disabled={!secret.trim() && confirm.status === 'idle'}>
           {text.save}
         </Button>
       </form>

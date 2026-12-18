@@ -24,7 +24,6 @@ export const paths = {
   workspaceCreateBoard: (tenantId: string) => `/t/${tenantId}/admin/boards/new`,
   workspaceBoard: (tenantId: string, boardId: string) => `/t/${tenantId}/admin/boards/${boardId}`,
   workspaceCard: (tenantId: string, boardId: string, cardId: string) => `/t/${tenantId}/admin/boards/${boardId}/cards/${cardId}`,
-  boardAbout: (tenantId: string, boardId: string) => `/t/${tenantId}/admin/boards/${boardId}/about`,
   boardAnalytics: (tenantId: string, boardId: string) => `/t/${tenantId}/admin/boards/${boardId}/analytics`,
   boardAccess: (tenantId: string, boardId: string) => `/t/${tenantId}/admin/people/boards/${boardId}`,
   /** Board access before a board is chosen. */

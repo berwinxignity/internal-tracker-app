@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
+import { audit } from '../audit.js'
 import { asText, findCard, forbid, inTransaction, isUuid, notFound, requireTenant, type Ctx } from './workspace.js'
 
 /**
@@ -30,14 +31,28 @@ interface Row {
 const SELECT = `SELECT t.id, t.user_id AS "userId", u.name, t.minutes, t.note, t.created_at AS at
                   FROM card_time t JOIN users u ON u.id = t.user_id`
 
+const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
+
+/** Writes "Timer stopped" in the Activity Log, when the timer added time. */
+const logStop = (ctx: Ctx, request: FastifyRequest, stopped: { cardId: string; title: string; minutes: number } | null) =>
+  stopped && stopped.minutes > 0
+    ? audit(ctx.pool, request, {
+        userId: ctx.userId,
+        tenantId: ctx.tenantId,
+        action: 'card.timer_stopped',
+        target: `${stopped.cardId} · ${stopped.title}`,
+        change: `Added ${readable(stopped.minutes)}`,
+      })
+    : undefined
+
 /**
  * Ends the signed-in person's timer, if one is running, and adds its time.
  * Under a minute adds nothing; a timer left on for more than a day counts as a day.
  */
 async function stopTimer(client: pg.PoolClient, ctx: Ctx) {
-  const { rows } = await client.query<{ cardId: string; number: number; seconds: number }>(
+  const { rows } = await client.query<{ cardId: string; number: number; title: string; seconds: number }>(
     `DELETE FROM card_timer t USING cards c WHERE t.user_id = $1 AND c.id = t.card_id
-     RETURNING t.card_id AS "cardId", c.number, extract(epoch FROM now() - t.started_at)::float AS seconds`,
+     RETURNING t.card_id AS "cardId", c.number, c.title, extract(epoch FROM now() - t.started_at)::float AS seconds`,
     [ctx.userId],
   )
   const timer = rows[0]
@@ -52,7 +67,7 @@ async function stopTimer(client: pg.PoolClient, ctx: Ctx) {
           minutes,
         ])
       : null
-  return { cardId: `${ctx.prefix}-${timer.number}`, minutes, entryId: added?.rows[0]!.id }
+  return { cardId: `${ctx.prefix}-${timer.number}`, title: timer.title, minutes, entryId: added?.rows[0]!.id }
 }
 
 export async function cardTimeRoutes(app: FastifyInstance) {
@@ -87,6 +102,7 @@ export async function cardTimeRoutes(app: FastifyInstance) {
       ])
       return other
     })
+    await logStop(ctx, request, stopped)
     return { stopped: stopped && { cardId: stopped.cardId, minutes: stopped.minutes } }
   })
 
@@ -98,6 +114,7 @@ export async function cardTimeRoutes(app: FastifyInstance) {
       const running = await client.query('SELECT 1 FROM card_timer WHERE user_id = $1 AND card_id = $2', [ctx.userId, card.id])
       return running.rowCount ? stopTimer(client, ctx) : null
     })
+    await logStop(ctx, request, stopped)
     if (!stopped?.entryId) return { entry: null }
     const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.id = $1`, [stopped.entryId])
     const { userId: _own, ...entry } = rows[0]!

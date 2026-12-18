@@ -52,7 +52,7 @@ export const boardMenu = {
   star: 'Add to starred',
   unstar: 'Remove from starred',
   addPeople: 'Add people',
-  about: 'About this board',
+  guide: 'How to use',
   analytics: 'Board analytics',
   setBackground: 'Set board background',
   background: {

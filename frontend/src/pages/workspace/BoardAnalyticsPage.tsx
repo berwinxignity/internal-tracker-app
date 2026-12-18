@@ -1,3 +1,4 @@
+import { CountUp } from '../../components/CountUp'
 import { useId, useState, type ReactNode } from 'react'
 import { Link, useParams } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
@@ -178,7 +179,9 @@ function Tiles({ analytics, periodLabel }: { analytics: BoardAnalytics; periodLa
           className="rounded-panel border border-card-border bg-surface px-3.5 py-3 max-tablet:last:col-span-2 tablet:px-[18px] tablet:py-4"
         >
           <dt className="text-13 font-medium text-body">{label}</dt>
-          <dd className="mt-1.5 text-22 font-bold tracking-[-.01em] tabular-nums tablet:text-28">{value}</dd>
+          <dd className="mt-1.5 text-22 font-bold tracking-[-.01em] tabular-nums tablet:text-28">
+            {typeof value === 'number' ? <CountUp value={value} /> : value}
+          </dd>
           <dd className="mt-1 text-12 wrap-anywhere text-muted">{hint}</dd>
         </div>
       ))}
@@ -329,7 +332,7 @@ function Timeline({ board, cards }: { board: Board; cards: readonly TimelineCard
         <span className="font-[family-name:ui-monospace,Menlo,monospace] text-12 text-muted">{card.id}</span>
         <Link
           to={paths.workspaceCard(tenantId, board.id, card.id)}
-          className="mt-0.5 block font-semibold wrap-anywhere hover:text-primary-hover"
+          className="mt-0.5 block font-semibold wrap-anywhere hover:text-link-hover"
         >
           {card.title}
         </Link>

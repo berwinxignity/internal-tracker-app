@@ -1,4 +1,6 @@
 export const common = {
+  buttonBusy: 'Working…',
+  buttonDone: 'Done',
   skipToMain: 'Skip to main content',
   backToSignIn: 'Back to sign in',
   emailRequired: 'Enter your email address.',

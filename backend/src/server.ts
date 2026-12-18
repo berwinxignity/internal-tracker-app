@@ -14,6 +14,7 @@ import { detailsRoutes } from './routes/details.js'
 import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
+import { welcomeRoutes } from './routes/welcome.js'
 import { isAiReady } from './extract.js'
 import { workspaceRoutes } from './routes/workspace.js'
 import { apiSecurityHeaders } from './securityHeaders.js'
@@ -62,6 +63,7 @@ await app.register(granolaRoutes)
 await app.register(meetingTicketRoutes)
 await app.register(granolaWebhookRoutes)
 await app.register(timeZoneRoutes)
+await app.register(welcomeRoutes)
 
 const stopMeetingWorker = await startMeetingWorker()
 

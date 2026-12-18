@@ -194,7 +194,7 @@ function Status({ member, isAtRight = false, onSetLeave }: StatusProps) {
       <button
         type="button"
         onClick={onSetLeave}
-        className="mt-1 py-0.5 text-12 font-semibold whitespace-nowrap text-primary hover:text-primary-hover hover:underline pointer-coarse:min-h-10"
+        className="mt-1 py-0.5 text-12 font-semibold whitespace-nowrap text-link hover:text-link-hover hover:underline pointer-coarse:min-h-10"
       >
         {action}
       </button>

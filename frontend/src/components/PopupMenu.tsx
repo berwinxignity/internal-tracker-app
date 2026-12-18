@@ -43,7 +43,7 @@ export function PopupMenu({ label, icon, buttonClass, popupClass, className = ''
         aria-label={label}
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
-        className={`grid flex-none place-items-center aria-expanded:border-primary aria-expanded:text-primary ${buttonClass}`}
+        className={`grid flex-none place-items-center aria-expanded:border-primary aria-expanded:text-link ${buttonClass}`}
       >
         {icon}
       </button>

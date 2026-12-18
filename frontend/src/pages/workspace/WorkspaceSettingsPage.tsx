@@ -1,3 +1,4 @@
+import { useConfirmStatus } from '../../hooks/useConfirmStatus'
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { Button } from '../../components/Button'
 import { PersonAvatar } from '../../components/PersonAvatar'
@@ -66,6 +67,7 @@ function Profile() {
   const [errors, setErrors] = useState<{ name?: string; photo?: string }>({})
   const nameRef = useRef<HTMLInputElement>(null)
   const words = text.profile
+  const confirm = useConfirmStatus()
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -74,7 +76,7 @@ function Profile() {
       setErrors({ name: words.nameRequired })
       return nameRef.current?.focus()
     }
-    saveProfile(trimmed, { photo, timeZone })
+    void confirm.run(() => saveProfile(trimmed, { photo, timeZone }))
     setName(trimmed)
     setErrors({})
     showMessage(words.saved)
@@ -127,7 +129,7 @@ function Profile() {
         />
       </div>
       <div className="flex justify-end">
-        <Button type="submit" size="bar">
+        <Button type="submit" size="bar" status={confirm.status}>
           {words.save}
         </Button>
       </div>
@@ -244,6 +246,7 @@ function WorkspaceSection() {
   const showMessage = useShowMessage()
   const [draft, setDraft] = useState(timeZone)
   const words = text.workspace
+  const confirm = useConfirmStatus()
 
   return (
     <section className={card}>
@@ -267,8 +270,9 @@ function WorkspaceSection() {
       <div className="flex justify-end">
         <Button
           size="bar"
+          status={confirm.status}
           onClick={() => {
-            saveTimeZone(draft)
+            void confirm.run(() => saveTimeZone(draft))
             showMessage(words.saved)
           }}
         >

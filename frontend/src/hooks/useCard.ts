@@ -74,7 +74,11 @@ export function useCard(boardId: string, cardId: string) {
       data.deleteStep(key, id)
       data.addActivity(key, { who, action: 'deleted the step', result: step?.text })
     },
-    addComment: (text: RichContent, replyTo?: number, image?: data.CommentImage) => data.addComment(key, text, replyTo, image),
+    async addComment(text: RichContent, replyTo?: number, image?: data.CommentImage) {
+      const added = await data.addComment(key, text, replyTo, image)
+      // Only when it was saved: a comment that failed must not be on the list.
+      if (added) data.addActivity(key, { who, action: replyTo === undefined ? 'commented' : 'replied to a comment' })
+    },
     editComment: (id: number, text: RichContent) => data.editComment(key, id, text),
     deleteComment: (id: number) => data.deleteComment(key, id),
     toggleLike: (id: number) => data.toggleLike(key, id, who),

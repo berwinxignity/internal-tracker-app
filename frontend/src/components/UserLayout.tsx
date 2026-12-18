@@ -1,3 +1,4 @@
+import { searchClips, searchGrows } from './searchStyles'
 import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
 import { useApplyTimeZone } from '../hooks/useApplyTimeZone'
 import { useLayoutState } from '../hooks/useLayoutState'
@@ -6,6 +7,7 @@ import { usePeople } from '../hooks/usePeople'
 import { focusSearch, useShortcuts } from '../hooks/useShortcuts'
 import { useTenant } from '../hooks/useTenant'
 import { useApplyTheme } from '../hooks/useTheme'
+import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { useWorkspaceSession } from '../hooks/useWorkspaceAuth'
 import { paths } from '../paths'
 import { shortcuts } from '../text/shortcuts'
@@ -16,13 +18,14 @@ import { navItem, navItemIdle, sectionTitle } from './menuStyles'
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { ShortMessage } from './ShortMessage'
+import { WelcomeGuide } from './WelcomeGuide'
 import { SideMenuFrame } from './SideMenuFrame'
 import { SkipLink } from './SkipLink'
 
 const MENU_ID = 'user-menu'
 
 const navClass = ({ isActive }: { isActive: boolean }) =>
-  `${navItem} ${isActive ? 'bg-primary-soft font-semibold text-link-strong' : navItemIdle}`
+  `${navItem} ${isActive ? 'font-semibold text-link-strong' : navItemIdle}`
 
 /** Side menu and top bar around every page of a User. Sends signed-out visitors to the sign-in. */
 export function UserLayout() {
@@ -36,6 +39,7 @@ export function UserLayout() {
   const closeMenu = () => setIsMenuOpen(false)
   useApplyTheme()
   useApplyTimeZone()
+  const showGuide = useShowWelcomeGuide()
   useShortcuts({
     '?': context.openShortcuts,
     '/': focusSearch,
@@ -91,7 +95,9 @@ export function UserLayout() {
           >
             <MenuIcon size={20} />
           </button>
-          <label className="order-9 flex h-10 flex-[1_1_100%] items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:order-none tablet:max-w-[420px] tablet:flex-[1_1_240px]">
+          <label
+            className={`order-9 flex h-10 flex-[1_1_100%] items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:order-none ${searchGrows} ${searchClips}`}
+          >
             <SearchIcon size={18} />
             <input
               type="search"
@@ -115,7 +121,17 @@ export function UserLayout() {
         </header>
         <Outlet context={context} />
       </div>
-      {areShortcutsOpen && <ShortcutsDialog groups={shortcuts.user} onClose={closeShortcuts} />}
+      {areShortcutsOpen && (
+        <ShortcutsDialog
+          groups={shortcuts.user}
+          onClose={closeShortcuts}
+          onShowGuide={() => {
+            closeShortcuts()
+            showGuide()
+          }}
+        />
+      )}
+      <WelcomeGuide isAdmin={false} />
       <ShortMessage>{message}</ShortMessage>
     </div>
   )

@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { audit } from '../audit.js'
 import { asText, findCard, forbid, isUuid, notFound, requireTenant } from './workspace.js'
 
 /**
@@ -64,6 +65,13 @@ export async function cardFileRoutes(app: FastifyInstance) {
       [ctx.tenantId, card.id, ctx.userId, name, data.length, data],
     )
     const { rows } = await ctx.pool.query<Row>(`${SELECT} AND a.id = $1`, [added.rows[0]!.id])
+    await audit(ctx.pool, request, {
+      userId: ctx.userId,
+      tenantId: ctx.tenantId,
+      action: 'card.file_added',
+      target: `${ctx.prefix}-${card.number} · ${card.title}`,
+      change: `Added ${name}`,
+    })
     const { userId: _own, ...file } = rows[0]!
     return { ...file, canRemove: true }
   })
@@ -78,6 +86,13 @@ export async function cardFileRoutes(app: FastifyInstance) {
     if (!rows[0]) return notFound(reply)
     if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
     await ctx.pool.query('DELETE FROM card_attachments WHERE id = $1', [id])
+    await audit(ctx.pool, request, {
+      userId: ctx.userId,
+      tenantId: ctx.tenantId,
+      action: 'card.file_removed',
+      target: `${ctx.prefix}-${card.number} · ${card.title}`,
+      change: `Removed ${rows[0].name}`,
+    })
     return { ok: true }
   })
 

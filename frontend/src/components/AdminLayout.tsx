@@ -1,5 +1,8 @@
+import { searchClips, searchGrows } from './searchStyles'
+import { useActiveSlide } from '../hooks/useActiveSlide'
+import { SlideMarker } from './SlideMarker'
 import { useEffect, useRef, useState } from 'react'
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNavigate } from 'react-router'
 import { useAdminNotifications } from '../hooks/useAdminNotifications'
 import { useAdminProfile } from '../hooks/useAdminProfile'
 import { useAdminSession } from '../hooks/useAdminSession'
@@ -87,7 +90,9 @@ export function AdminLayout() {
           >
             <MenuIcon size={20} />
           </button>
-          <label className="order-9 flex h-10 flex-[1_1_100%] items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:order-none tablet:max-w-[420px] tablet:flex-[1_1_240px]">
+          <label
+            className={`order-9 flex h-10 flex-[1_1_100%] items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:order-none ${searchGrows} ${searchClips}`}
+          >
             <SearchIcon size={18} />
             <input
               type="search"
@@ -111,9 +116,11 @@ export function AdminLayout() {
 
 function SideMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
   const { settings } = usePlatformSettings()
+  const { container, marker } = useActiveSlide<HTMLElement>(useLocation().pathname, '[aria-current="page"]')
 
   return (
     <nav
+      ref={container}
       id="admin-menu"
       aria-label={text.mainMenu}
       className={`fixed inset-y-0 left-0 z-[70] flex w-[min(288px,86vw)] flex-none flex-col gap-1 overflow-y-auto bg-nav px-3.5 py-5 text-nav-text motion-reduce:[transition:none] desktop:visible desktop:sticky desktop:top-0 desktop:h-dvh desktop:w-60 desktop:translate-x-0 desktop:shadow-none ${
@@ -122,6 +129,7 @@ function SideMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void })
           : 'invisible -translate-x-[105%] [transition:translate_.25s_ease,visibility_0s_linear_.25s]'
       }`}
     >
+      <SlideMarker ref={marker} className="rounded-control bg-nav-active" />
       <div className="flex items-center gap-2.5 px-2 pt-1.5 pb-[22px] text-15 leading-tight font-bold text-nav-heading">
         <BrandTile iconSize={18} className="size-8 rounded-control" />
         <span>
@@ -135,8 +143,8 @@ function SideMenu({ isOpen, onClose }: { isOpen: boolean; onClose: () => void })
           to={to}
           onClick={onClose}
           className={({ isActive }) =>
-            `flex items-center gap-3 rounded-control px-3 py-2.5 text-14 font-medium focus-visible:outline-nav-heading pointer-coarse:min-h-11 ${
-              isActive ? 'bg-nav-active text-nav-heading' : 'hover:bg-nav-hover hover:text-nav-heading'
+            `relative flex items-center gap-3 rounded-control px-3 py-2.5 text-14 font-medium focus-visible:outline-nav-heading pointer-coarse:min-h-11 ${
+              isActive ? 'text-nav-heading' : 'hover:bg-nav-hover hover:text-nav-heading'
             }`
           }
         >

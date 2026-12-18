@@ -1,3 +1,6 @@
+import { useLocation } from 'react-router'
+import { useActiveSlide } from '../hooks/useActiveSlide'
+import { SlideMarker } from './SlideMarker'
 import type { ReactNode } from 'react'
 import { workspaceLayout as text } from '../text/workspaceLayout'
 
@@ -12,8 +15,11 @@ interface SideMenuFrameProps {
 
 /** Side menu with the workspace's name. Slides in on tablets and phones. */
 export function SideMenuFrame({ id, workspaceName, isOpen, isHidden, children }: SideMenuFrameProps) {
+  // The highlight of the open page slides from item to item.
+  const { container, marker } = useActiveSlide<HTMLElement>(useLocation().pathname, '[aria-current="page"]')
   return (
     <nav
+      ref={container}
       id={id}
       aria-label={text.mainMenu}
       // On computers it must not have a translate, or the popups could not leave the menu.
@@ -27,6 +33,7 @@ export function SideMenuFrame({ id, workspaceName, isOpen, isHidden, children }:
           : 'invisible -translate-x-[105%] [transition:translate_.25s_ease,visibility_0s_linear_.25s]'
       }`}
     >
+      <SlideMarker ref={marker} className="rounded-control bg-primary-soft" />
       <div className="mb-4 flex items-center gap-2.5 rounded-box border border-card-border p-2">
         <span
           aria-hidden="true"

@@ -2,7 +2,8 @@ import { useRef, useState, type SubmitEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AdminAuthCard } from '../../components/AdminAuthCard'
 import { Button } from '../../components/Button'
-import { CodeInput, emptyCode } from '../../components/CodeInput'
+import { CodeInput } from '../../components/CodeInput'
+import { emptyCode } from '../../emptyCode'
 import { TextField } from '../../components/TextField'
 import { useAdminSession, type SignedInUser } from '../../hooks/useAdminSession'
 import { usePending } from '../../hooks/usePending'
@@ -38,7 +39,7 @@ export function AdminVerifyPage() {
         <button
           type="button"
           onClick={() => setMethod(method === 'code' ? 'recovery' : 'code')}
-          className="-my-3 py-3 text-14 font-medium text-primary hover:text-primary-hover"
+          className="-my-3 py-3 text-14 font-medium text-link hover:text-link-hover"
         >
           {text[method].switch}
         </button>

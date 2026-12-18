@@ -109,7 +109,7 @@ function NotificationList({ items }: { items: readonly AdminNotification[] }) {
                   {item.time} ·{' '}
                   <Link
                     to={item.workspaceId ? paths.adminWorkspace(item.workspaceId) : paths.adminAuditLog}
-                    className="text-primary hover:text-primary-hover"
+                    className="text-link hover:text-link-hover"
                   >
                     {item.linkText}
                   </Link>
@@ -119,7 +119,7 @@ function NotificationList({ items }: { items: readonly AdminNotification[] }) {
                 <button
                   type="button"
                   onClick={() => markAsRead(item.id)}
-                  className="rounded-[6px] px-1.5 py-1 text-13 font-semibold whitespace-nowrap text-primary hover:bg-primary-soft max-tablet:-ml-1.5 pointer-coarse:min-h-11"
+                  className="rounded-[6px] px-1.5 py-1 text-13 font-semibold whitespace-nowrap text-link hover:bg-primary-soft max-tablet:-ml-1.5 pointer-coarse:min-h-11"
                 >
                   {text.markOne}
                 </button>

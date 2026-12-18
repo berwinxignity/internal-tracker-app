@@ -1,3 +1,5 @@
+import { useActiveSlide } from '../../hooks/useActiveSlide'
+import { SlideMarker } from '../../components/SlideMarker'
 import { NavLink, Outlet, useMatch, useLocation } from 'react-router'
 import { AddPersonIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
@@ -20,6 +22,7 @@ export function PeopleLayout() {
   const isActivity = useMatch(paths.workspaceActivity(':tenantId')) !== null
   const isBoardAccess = useMatch(`${paths.boardAccessList(':tenantId')}/*`) !== null
   const { pathname } = useLocation()
+  const { container, marker } = useActiveSlide<HTMLElement>(pathname, '[aria-current="page"]', 'underline')
   const tabs = [
     { to: paths.workspacePeople(tenantId), label: text.tabs.members, note: members.length, isExact: true },
     { to: paths.workspaceInvitations(tenantId), label: text.tabs.invitations, note: text.pending(pendingCount) },
@@ -41,7 +44,8 @@ export function PeopleLayout() {
           addIcon: <AddPersonIcon size={18} />,
         })}
       />
-      <nav aria-label={text.sections} className="flex flex-wrap gap-x-[18px] border-b border-border tablet:gap-x-[22px]">
+      <nav ref={container} aria-label={text.sections} className="relative flex flex-wrap gap-x-[18px] border-b border-border tablet:gap-x-[22px]">
+        <SlideMarker ref={marker} className="rounded-full bg-primary" />
         {tabs.map(({ to, label, note, isExact }) => (
           <NavLink
             key={to}
@@ -49,7 +53,7 @@ export function PeopleLayout() {
             end={isExact}
             className={({ isActive }) =>
               `inline-flex h-[42px] items-center gap-2 border-b-2 text-14 font-semibold hover:text-text ${
-                isActive ? 'border-primary text-text' : 'border-transparent text-muted'
+                isActive ? 'border-transparent text-text' : 'border-transparent text-muted'
               }`
             }
           >
