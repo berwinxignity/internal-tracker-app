@@ -111,7 +111,8 @@ export function KanbanCard({
           })}
         </div>
       )}
-      <div className="flex items-center gap-2.5 text-12">
+      {/* Wraps only in a narrow column, so the people and the arrow never stick out of the card. */}
+      <div className="flex flex-wrap items-center gap-x-2.5 gap-y-1.5 text-12">
         <span className={`inline-flex items-center gap-1 whitespace-nowrap ${dueColor()}`}>
           <CalendarIcon size={13} />
           {card.due ? formatDate(card.due).replace(/ \d{4}$/, '') : text.noDate}
@@ -126,19 +127,21 @@ export function KanbanCard({
             {formatMinutes(card.minutes)}
           </span>
         )}
-        <span className="ml-auto flex pl-1.5">
-          {people.map((person) => (
-            <PersonAvatar
-              key={person.id}
-              name={person.name}
-              color={person.color}
-              photo={person.photo}
-              away={getAway(person)?.tooltip}
-              className="-ml-1.5 size-6 border-2 border-surface text-[9px] font-bold"
-            />
-          ))}
+        <span className="ml-auto flex items-center gap-2.5">
+          <span className="flex pl-1.5">
+            {people.map((person) => (  
+              <PersonAvatar  
+                key={person.id}  
+                name={person.name}  
+                color={person.color}  
+                photo={person.photo}  
+                away={getAway(person)?.tooltip}  
+                className="-ml-1.5 size-6 border-2 border-surface text-[9px] font-bold"  
+              />  
+            ))}
+          </span>
+          {!isReadOnly && <MoveButton boardId={boardId} card={card} stage={stage} onMove={onMove} />}
         </span>
-        {!isReadOnly && <MoveButton boardId={boardId} card={card} stage={stage} onMove={onMove} />}
       </div>
     </article>
   )
@@ -162,7 +165,7 @@ function MoveButton({ boardId, card, stage, onMove }: MoveButtonProps) {
     <>
       <button
         type="button"
-        aria-label={text.move(card.id)}
+        aria-label={next ? text.moveLabel(card.id, next.name) : text.move(card.id)}
         // A click goes to the next stage; say which.
         data-tooltip={next ? text.moveNext(card.id, next.name) : text.move(card.id)}
         onClick={(event) => {

@@ -166,19 +166,21 @@ export function KanbanStage({
       {...dropHandlers}
     >
       <div className="flex items-center gap-1 px-0.5 pt-0.5 pb-1 text-14 font-bold">
-        {stage.isDone && (
-          <span role="img" aria-label={text.doneStage} className="text-active">
-            <CheckIcon size={16} />
-          </span>
-        )}
-        <h2 className="min-w-0 leading-tight wrap-break-word">{stage.name}</h2>
-        {count}
-        {minutes > 0 && (
-          <span data-tooltip={boardPage.spent(formatMinutes(minutes))} className="text-12 font-medium whitespace-nowrap text-muted">
-            {formatMinutes(minutes)}
-          </span>
-        )}
-        <span className="flex-1" />
+        {/* In a narrow column the count and hours go to a second line, so the name is not broken mid-word. */}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1">
+          {stage.isDone && (
+            <span role="img" aria-label={text.doneStage} className="text-active">
+              <CheckIcon size={16} />
+            </span>
+          )}
+          <h2 className="min-w-0 leading-tight wrap-break-word">{stage.name}</h2>
+          {count}
+          {minutes > 0 && (
+            <span data-tooltip={boardPage.spent(formatMinutes(minutes))} className="text-12 font-medium whitespace-nowrap text-muted">
+              {formatMinutes(minutes)}
+            </span>
+          )}
+        </div>
         <button
           type="button"
           aria-label={text.collapse(stage.name)}

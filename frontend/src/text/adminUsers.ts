@@ -51,5 +51,6 @@ export const adminUsers = {
     submit: 'Send invitation',
     nameRequired: 'Enter their full name.',
     duplicate: 'This person is already in the list.',
+    emailUsed: 'This email is already used by someone on the platform.',
   },
 }

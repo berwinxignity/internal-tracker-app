@@ -164,7 +164,7 @@ export interface CreatedWorkspace {
  * Creates a client: its row in the register, its own database with all the tables, and the invitation of its
  * first admin, then emails the link. If something fails half way, what was made is removed again.
  */
-export async function createWorkspace(input: NewWorkspaceInput, adminId: string): Promise<CreatedWorkspace> {
+export async function createWorkspace(input: NewWorkspaceInput): Promise<CreatedWorkspace> {
   const baseSlug = toSlug(input.name)
   let tenant: { id: string; public_ref: string; slug: string } | undefined
   let dbName: string | undefined
@@ -203,17 +203,6 @@ export async function createWorkspace(input: NewWorkspaceInput, adminId: string)
     ])
 
     await adminPool.query('UPDATE tenants SET db_ready = true WHERE id = $1', [tenant.id])
-    await adminPool.query(`INSERT INTO audit_log (admin_id, tenant_id, action, detail) VALUES ($1, $2, 'tenant.created', $3)`, [
-      adminId,
-      tenant.id,
-      JSON.stringify({ slug: tenant.slug, db_name: dbName }),
-    ])
-    await adminPool.query(`INSERT INTO audit_log (admin_id, tenant_id, action, detail) VALUES ($1, $2, 'invitation.sent', $3)`, [
-      adminId,
-      tenant.id,
-      JSON.stringify({ email: input.contactEmail }),
-    ])
-
     const { link, mail } = await issueInvitation({
       pool,
       tenantId: tenant.id,
@@ -226,7 +215,6 @@ export async function createWorkspace(input: NewWorkspaceInput, adminId: string)
   } catch (error) {
     // Undo what this call made, so a failed attempt does not leave a half-made client behind.
     if (tenant) {
-      await adminPool.query('DELETE FROM audit_log WHERE tenant_id = $1', [tenant.id]).catch(() => undefined)
       await adminPool.query('DELETE FROM tenants WHERE id = $1', [tenant.id]).catch(() => undefined)
     }
     if (dbName && databaseCreated) {

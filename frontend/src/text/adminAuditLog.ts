@@ -2,8 +2,13 @@ export const adminAuditLog = {
   pageTitle: 'Platform Admin – Audit Log',
   title: 'Audit Log',
   tamperProof: 'Immutable & Tamper-Proof',
-  intro:
-    'An append-only record of Platform Admin actions and client workspace activity. Integrity chain verified today at 02:00 UTC — no breaks found.',
+  intro: 'An append-only record of Platform Admin actions and client workspace activity.',
+  /** Added after the intro once the chain has been checked. */
+  verified: (when: string) => `Integrity chain verified ${when} UTC — no breaks found.`,
+  checkFailed: (when: string) => `Integrity check failed ${when} UTC: a record was changed or removed.`,
+  checkFailedPill: 'Integrity check failed',
+  checkedToday: (time: string) => `today at ${time}`,
+  checkedOn: (day: string, time: string) => `on ${day} at ${time}`,
   export: 'Export CSV',
   fileName: 'audit-log.csv',
   workspaceFileName: 'activity-log.csv',
@@ -34,7 +39,6 @@ export const adminAuditLog = {
     change: 'Change',
     userAgent: 'User agent',
     hashStart: 'Hash chain intact. Record hash ',
-    hash: '9f2c…e41a',
     hashEnd: ' links to the previous record.',
   },
 }

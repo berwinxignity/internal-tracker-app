@@ -65,6 +65,18 @@ Needs `SESSION_SECRET` (32+ characters) in `.env`. All three roles sign in end t
 
 Added to the diagram (migrations `0002`): authenticator columns on client `users` (`totp_secret`, `totp_last_step`) and the recovery-code tables `admin_recovery_codes` and `recovery_codes`.
 
+## Platform Admin: Admin Users and Audit Log
+
+| Call | What it does |
+| --- | --- |
+| `GET /api/admin/users` | Admins and open invitations |
+| `POST /api/admin/users/invite`, `/resend`, `/revoke` | A 72-hour single-use link (`APP_URL/invite/a.<token>`). An email already used on the platform is refused (409) |
+| `POST /api/admin/users/deactivate`, `/reactivate`, `/reset-mfa` | Deactivate and reset end the sessions at once. You cannot deactivate yourself |
+| `POST /api/auth/setup/start`, `/complete` | After a reset, sign-in answers `step: setup`; these set up the authenticator again and give new recovery codes |
+| `GET /api/admin/audit` | Admin actions and every client's log, with the last integrity check |
+
+The audit tables are append-only and chained by hash (a trigger refuses changes). The chain is checked when the server starts and daily at 02:00 UTC; results are in `audit_checks`.
+
 ## Create Workspace and invitations
 
 `POST /api/admin/workspaces` (Platform Admin only) saves the client, creates its own database, stores the first admin's invitation (valid 72 hours; only a hash of the link is kept) and emails the link `APP_URL/invite/<token>`. The token starts with the client number, so the server knows which database to open. Same client name, domain or contact email twice is refused (409).

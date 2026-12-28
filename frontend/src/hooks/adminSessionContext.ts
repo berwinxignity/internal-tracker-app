@@ -6,7 +6,7 @@ import { createContext } from 'react'
 import type { AuthResult } from '../data/adminAuthService'
 
 /**
- * 'setup': first sign-in, must set up the authenticator (not used yet: the backend creates the key).
+ * 'setup': must set up the authenticator (after a reset), or save the recovery codes of a new account.
  * 'verify': password accepted, waiting for the authenticator or recovery code.
  */
 export type AdminStage = 'setup' | 'verify' | 'signedIn'
@@ -19,6 +19,14 @@ export interface SignedInUser {
   /** The client's number (the 1001 of /t/1001). Only for client people. */
   tenantRef?: number
   tenantName?: string
+}
+
+/** What goes in the authenticator app. `setup` is handed back with the first code. */
+export interface AuthenticatorSetup {
+  setup: string
+  setupKey: string
+  qrPath: string
+  qrSize: number
 }
 
 type SignInResult = { result: 'success'; stage: AdminStage } | { result: Exclude<AuthResult, 'success'> | 'error' }
@@ -34,6 +42,13 @@ export interface AdminSessionValue {
   /** Sample check, still used by the authenticator and profile pages until those are connected. */
   verifyCode: (code: string) => Promise<AuthResult>
   completeSignIn: () => void
+  /** After an MFA reset: a new QR code and key. null: the sign-in ran out, start again. */
+  startSetup: () => Promise<AuthenticatorSetup | null>
+  completeSetup: (setup: string, code: string) => Promise<'success' | 'invalid' | 'locked' | 'error'>
+  /** Shown once, before going on to the dashboard. */
+  recoveryCodes: readonly string[] | null
+  /** An invitation was just accepted: signed in, with recovery codes still to save. */
+  adoptNewAdmin: (admin: { email: string; name: string }, recoveryCodes: readonly string[]) => void
   rename: (name: string) => void
   signOut: () => void
 }

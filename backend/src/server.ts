@@ -8,6 +8,9 @@ import { adminPool, closeAllPools } from './db/pools.js'
 import { activityRoutes } from './routes/activity.js'
 import { timeZoneRoutes } from './routes/timeZones.js'
 import { adminRoutes } from './routes/admin.js'
+import { adminAuditRoutes } from './routes/adminAudit.js'
+import { adminUserRoutes } from './routes/adminUsers.js'
+import { startAuditChecks } from './auditCheck.js'
 import { authRoutes } from './routes/auth.js'
 import { invitationRoutes } from './routes/invitations.js'
 import { cardFileRoutes } from './routes/cardFiles.js'
@@ -64,6 +67,8 @@ app.get('/api/health', async (_request, reply) => {
 
 await app.register(authRoutes)
 await app.register(adminRoutes)
+await app.register(adminAuditRoutes)
+await app.register(adminUserRoutes)
 await app.register(invitationRoutes)
 await app.register(workspaceRoutes)
 await app.register(detailsRoutes)
@@ -78,9 +83,11 @@ await app.register(welcomeRoutes)
 await app.register(profileRoutes)
 
 const stopMeetingWorker = await startMeetingWorker()
+const stopAuditChecks = startAuditChecks(app.log)
 
 const stop = async () => {
   stopMeetingWorker()
+  stopAuditChecks()
   await app.close()
   await closeAllPools()
 }

@@ -1,4 +1,4 @@
-import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
+import { useEffect, useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { Navigate, useNavigate } from 'react-router'
 import { AdminAuthCard } from '../../components/AdminAuthCard'
 import { Button } from '../../components/Button'
@@ -7,16 +7,17 @@ import { emptyCode } from '../../emptyCode'
 import { CheckCircleIcon } from '../../components/icons'
 import { downloadFile } from '../../downloadFile'
 import { focusOnMount } from '../../focusOnMount'
+import type { AuthenticatorSetup } from '../../hooks/adminSessionContext'
 import { useAdminSession } from '../../hooks/useAdminSession'
-import { useAuthenticatorSetup } from '../../hooks/useAuthenticatorSetup'
 import { usePending } from '../../hooks/usePending'
 import { paths } from '../../paths'
 import { adminAuthenticator as text } from '../../text/adminAuthenticator'
 import { common } from '../../text/common'
 
 export function AdminAuthenticatorPage() {
-  const { session } = useAdminSession()
-  const [isVerified, setIsVerified] = useState(false)
+  const { session, recoveryCodes } = useAdminSession()
+  // The codes exist once the authenticator is set up: after a reset, or after accepting an invitation.
+  const isVerified = recoveryCodes !== null
 
   if (!session) return <Navigate to={paths.adminSignIn} replace />
   if (session.stage === 'verify') return <Navigate to={paths.adminVerify} replace />
@@ -33,7 +34,7 @@ export function AdminAuthenticatorPage() {
         </div>
       }
     >
-      {isVerified ? <RecoveryCodes /> : <ScanQrCode email={session.email} onVerified={() => setIsVerified(true)} />}
+      {recoveryCodes ? <RecoveryCodes recoveryCodes={recoveryCodes} /> : <ScanQrCode email={session.email} />}
     </AdminAuthCard>
   )
 }
@@ -58,9 +59,22 @@ function Step({ state, number, label }: { state: keyof typeof stepStyles; number
   )
 }
 
-function ScanQrCode({ email, onVerified }: { email: string; onVerified: () => void }) {
-  const { verifyCode } = useAdminSession()
-  const { setupKey, qrPath } = useAuthenticatorSetup()
+function ScanQrCode({ email }: { email: string }) {
+  const navigate = useNavigate()
+  const { startSetup, completeSetup } = useAdminSession()
+  const [setup, setSetup] = useState<AuthenticatorSetup>()
+  const start = useRef(startSetup)
+  useEffect(() => {
+    let isCurrent = true
+    void start.current().then((found) => {
+      if (!isCurrent) return
+      if (found) setSetup(found)
+      else navigate(paths.adminSignIn, { replace: true }) // the 5 minutes ran out
+    })
+    return () => {
+      isCurrent = false
+    }
+  }, [navigate])
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -68,13 +82,13 @@ function ScanQrCode({ email, onVerified }: { email: string; onVerified: () => vo
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isPending) return
+    if (isPending || !setup) return
     if (code.includes('')) return setError(common.codeRequired)
 
-    const result = await run(() => verifyCode(code.join('')))
-    if (result === 'success') return onVerified()
+    const result = await run(() => completeSetup(setup.setup, code.join('')))
+    if (result === 'success') return
 
-    setError(result === 'locked' ? common.locked : common.codeInvalid)
+    setError({ locked: common.locked, error: common.serverError, invalid: common.codeInvalid }[result])
     setCode(emptyCode)
     firstBoxRef.current?.focus()
   }
@@ -89,17 +103,17 @@ function ScanQrCode({ email, onVerified }: { email: string; onVerified: () => vo
         <svg
           role="img"
           aria-label={text.scan.qrLabel}
-          viewBox="0 0 29 29"
+          viewBox={`0 0 ${setup?.qrSize ?? 29} ${setup?.qrSize ?? 29}`}
           shapeRendering="crispEdges"
           className="size-[168px] flex-none rounded-panel border border-border bg-qr-background p-2.5"
         >
-          <path className="fill-qr" d={qrPath} />
+          <path className="fill-qr" d={setup?.qrPath ?? ''} />
         </svg>
         <div className="flex flex-[1_1_220px] flex-col gap-2.5 text-14 leading-normal text-body">
           <span>
             <b className="font-bold text-text">{text.scan.cantScan}</b> {text.scan.enterKey}
           </span>
-          <CodeBox>{setupKey}</CodeBox>
+          <CodeBox>{setup?.setupKey ?? ''}</CodeBox>
           <span className="wrap-anywhere">{text.scan.account(email)}</span>
         </div>
       </div>
@@ -124,10 +138,9 @@ function ScanQrCode({ email, onVerified }: { email: string; onVerified: () => vo
   )
 }
 
-function RecoveryCodes() {
+function RecoveryCodes({ recoveryCodes }: { recoveryCodes: readonly string[] }) {
   const navigate = useNavigate()
   const { completeSignIn } = useAdminSession()
-  const { recoveryCodes } = useAuthenticatorSetup()
   const [isSaved, setIsSaved] = useState(false)
   const [copyLabel, setCopyLabel] = useState(text.codes.copy)
   const codesAsText = recoveryCodes.join('\n')

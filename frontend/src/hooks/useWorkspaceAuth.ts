@@ -6,6 +6,7 @@ import { completeInvite, getInviteTenantRef, inviteStore, loadInvite, startSetup
 import { addMember, type Member } from '../data/people'
 import * as data from '../data/workspaceAuth'
 import { todayIso } from '../dates'
+import { useAdminSession } from './useAdminSession'
 import { useTenant } from './useTenant'
 
 export type { OnboardingDetails } from '../data/workspaceAuth'
@@ -71,6 +72,7 @@ export function useOnboarding() {
 }
 
 function useInviteOnboarding(token: string | undefined) {
+  const { adoptNewAdmin } = useAdminSession()
   const state = useSyncExternalStore(inviteStore.subscribe, inviteStore.get)
   useEffect(() => {
     if (token) void loadInvite(token)
@@ -90,6 +92,7 @@ function useInviteOnboarding(token: string | undefined) {
       qrPath: setup?.qrPath ?? '',
       qrSize: setup?.qrSize ?? 29,
     },
+    isPlatform: info?.role === 'PLATFORM',
     /** Set only for people an admin invited. This link is for a workspace's first admin. */
     invited: undefined as { role: Member['role']; invitedBy: string } | undefined,
     getPasswordChecks: data.getPasswordChecks,
@@ -102,6 +105,10 @@ function useInviteOnboarding(token: string | undefined) {
       const outcome = await completeInvite(token, code)
       if (outcome.result !== 'success') return outcome.result === 'locked' ? ('locked' as const) : ('invalid' as const)
       const { user } = outcome
+      if (user.role === 'platform_admin') {
+        adoptNewAdmin(user, user.recoveryCodes ?? [])
+        return 'success' as const
+      }
       data.adoptSignedInUser({
         tenantRef: user.tenantRef,
         name: user.name,
@@ -121,6 +128,7 @@ function useSampleOnboarding() {
 
   return {
     status: 'ready' as const,
+    isPlatform: false,
     prepare: (details: data.OnboardingDetails) => {
       void details
       return Promise.resolve(true)

@@ -22,7 +22,7 @@ try {
   const recoveryCodes = newRecoveryCodes()
 
   const { rows } = await adminPool.query<{ id: string }>(
-    'INSERT INTO platform_admins (email, name, password_hash, totp_secret) VALUES ($1, $2, $3, $4) RETURNING id',
+    'INSERT INTO platform_admins (email, name, password_hash, totp_secret, mfa_since) VALUES ($1, $2, $3, $4, now()) RETURNING id',
     [email, values.name, await hashPassword(password), secret],
   )
   await saveRecoveryCodes(adminPool, 'admin', rows[0]!.id, recoveryCodes)

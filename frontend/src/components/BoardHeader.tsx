@@ -85,7 +85,7 @@ export function BoardHeader({ board, onAskDelete, onEditRule, onMessage }: Board
         icon={<MoreIcon size={16} />}
         className="relative"
         buttonClass="size-10 rounded-control border border-input-border bg-surface hover:bg-inset desktop:h-9 desktop:w-11"
-        popupClass="top-[calc(100%+8px)] right-0 max-h-[calc(100dvh-90px)] w-[min(300px,calc(100vw-32px))] p-1.5 max-desktop:overflow-y-auto"
+        popupClass="top-[calc(100%+8px)] right-0 max-tablet:-right-24 max-h-[calc(100dvh-90px)] w-[min(300px,calc(100vw-32px))] p-1.5 max-desktop:overflow-y-auto"
       >
         {(close) => (
           <BoardMenu

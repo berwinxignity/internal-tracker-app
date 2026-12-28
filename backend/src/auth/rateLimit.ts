@@ -6,7 +6,7 @@
 const WINDOW_MS = 15 * 60 * 1000
 const MAX_PER_WINDOW = 100
 
-export const isLimitedPath = (path: string) => /^\/api\/(auth\/(login|verify-code|password)|invitations\/)/.test(path)
+export const isLimitedPath = (path: string) => /^\/api\/(auth\/(login|verify-code|password|setup)|invitations\/)/.test(path)
 
 export function createRateLimit(max = MAX_PER_WINDOW, windowMs = WINDOW_MS) {
   const seen = new Map<string, { count: number; until: number }>()

@@ -87,3 +87,19 @@ export const onboarding = {
     intro: 'The link has expired or was cancelled. Ask your administrator to send you a new invitation.',
   },
 }
+
+/** The words that differ when a Platform Admin accepts an invitation (there is no workspace). */
+export const platformOnboarding: typeof onboarding = {
+  ...onboarding,
+  pageTitle: 'Set up your account',
+  headingStart: 'Join as ',
+  headingEnd: '',
+  invitedBy: (name: string, _role: string, hours: number) => `Invited by ${name}. This link expires in ${hours} hours.`,
+  steps: [{ label: 'Your details', detail: 'Your name' }, ...onboarding.steps.slice(1)],
+  details: { ...onboarding.details, title: 'Your details', intro: 'Enter your name. You’ll sign in with your email.' },
+  verify: {
+    ...onboarding.verify,
+    note: 'If you lose your phone, use a recovery code or ask another Platform Admin to reset your authenticator.',
+    submit: 'Verify & continue',
+  },
+}

@@ -5,7 +5,7 @@ import { CalendarIcon, CloseIcon, DownloadIcon, LockIcon, SearchIcon, ShieldChec
 import { Select } from './Select'
 import { getTimeZone, isYesterday } from '../dates'
 import { downloadFile } from '../downloadFile'
-import { type AuditCategory, type AuditEvent } from '../hooks/useAuditLog'
+import { type AuditCategory, type AuditCheck, type AuditEvent } from '../hooks/useAuditLog'
 import { useMediaQuery } from '../hooks/useMediaQuery'
 import { adminAuditLog as text } from '../text/adminAuditLog'
 import { tabTitle } from '../text/common'
@@ -54,6 +54,14 @@ function formatWhen(time: number) {
   return `${formatDay(time)} ${formatTime(time)}`
 }
 
+/** "today at 02:00": the check runs on UTC days. */
+function checkedWhen(time: number) {
+  const date = new Date(time)
+  const clock = date.toISOString().slice(11, 16)
+  const isToday = date.toISOString().slice(0, 10) === new Date().toISOString().slice(0, 10)
+  return isToday ? text.checkedToday(clock) : text.checkedOn(formatDay(time), clock)
+}
+
 /** A client's own log has no workspace column. */
 const getColumns = (isWorkspace: boolean) =>
   Object.values(text.columns).filter((column) => !isWorkspace || column !== text.columns.workspace)
@@ -80,9 +88,14 @@ interface AuditLogProps {
   events: readonly AuditEvent[]
   /** The log of one client, shown inside another page: without title and workspaces. */
   isWorkspace?: boolean
+  /** Platform Admin only: the last integrity check. */
+  check?: AuditCheck | null
+  /** Told how many records were exported. */
+  onExport?: (count: number) => void
 }
 
-export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
+export function AuditLog({ events, isWorkspace = false, check, onExport }: AuditLogProps) {
+  const isBroken = check?.ok === false
   const [openedAt] = useState(() => Date.now())
   const [filters, setFilters] = useState({ search: '', workspace: ALL, type: ALL, period: 'month' as Period })
   const [page, setPage] = useState(0)
@@ -108,7 +121,9 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
   const pageCount = Math.max(1, Math.ceil(found.length / ROWS_PER_PAGE))
   const rows = found.slice(page * ROWS_PER_PAGE, (page + 1) * ROWS_PER_PAGE)
   const clicked = rows.find((event) => event.seq === selectedSeq)
-  const selected = hasSidePanel ? (clicked ?? rows[0]) : clicked
+  const picked = hasSidePanel ? (clicked ?? rows[0]) : clicked
+  // The details must not call the chain intact when the check failed.
+  const selected = picked && isBroken ? { ...picked, hash: undefined } : picked
 
   const workspaceNames = [...new Set(events.map((event) => event.workspace))].filter(
     (name) => name !== text.platformWide,
@@ -119,8 +134,10 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
     ...workspaceNames.map((name) => ({ value: name, label: name })),
   ]
 
-  const exportCsv = () => 
+  const exportCsv = () => {
     downloadFile(isWorkspace ? text.workspaceFileName : text.fileName, toCsv(found, isWorkspace), 'text/csv')
+    onExport?.(found.length)
+  }
 
   function changePage(next: number) {
     setPage(next)
@@ -135,12 +152,19 @@ export function AuditLog({ events, isWorkspace = false }: AuditLogProps) {
             <div>
               <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
                 <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
-                <span className="inline-flex items-center gap-1.5 rounded-full bg-success-soft px-2.5 py-1 text-12 font-semibold text-success">
+                <span
+                  className={`inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-12 font-semibold ${
+                    isBroken ? 'bg-pill-failed text-pill-failed-text' : 'bg-success-soft text-success'
+                  }`}
+                >
                   <LockIcon size={14} />
-                  {text.tamperProof}
+                  {isBroken ? text.checkFailedPill : text.tamperProof}
                 </span>
               </div>
-              <p className="mt-1.5 max-w-[640px] text-14 text-muted">{text.intro}</p>
+              <p className="mt-1.5 max-w-[640px] text-14 text-muted">
+                {text.intro}
+                {check && ` ${(check.ok ? text.verified : text.checkFailed)(checkedWhen(check.time))}`}
+              </p>
             </div>
             <Button
               variant="secondary"
@@ -416,14 +440,16 @@ function EventDetails({ event, titleId, onClose }: { event: AuditEvent; titleId?
           </div>
         ))}
       </dl>
-      <div className="mt-auto flex gap-2 rounded-box bg-success-box px-3.5 py-3 text-12 leading-normal text-success">
-        <ShieldCheckIcon size={16} />
-        <span>
-          {text.details.hashStart}
-          <span className={mono}>{text.details.hash}</span>
-          {text.details.hashEnd}
-        </span>
-      </div>
+      {event.hash && (
+        <div className="mt-auto flex gap-2 rounded-box bg-success-box px-3.5 py-3 text-12 leading-normal text-success">
+          <ShieldCheckIcon size={16} />
+          <span>
+            {text.details.hashStart}
+            <span className={mono}>{`${event.hash.slice(0, 4)}…${event.hash.slice(-4)}`}</span>
+            {text.details.hashEnd}
+          </span>
+        </div>
+      )}
     </>
   )
 }

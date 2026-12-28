@@ -28,6 +28,8 @@ export const boardPage = {
   dropHere: 'Drop here',
   move: (id: string) => `Move ${id} to another stage`,
   moveNext: (id: string, stage: string) => `Move ${id} to ${stage}`,
+  /** The spoken name: a mouse click goes to the next stage, the keyboard and touch ask for one. */
+  moveLabel: (id: string, stage: string) => `Move ${id} to ${stage} or another stage`,
   moveTitle: (id: string) => `Move ${id} to`,
   moved: (id: string, stage: string, isDone: boolean) => `${id} moved to ${stage}${isDone ? ' · marked complete' : ''}`,
   addSeveral: 'Add several',

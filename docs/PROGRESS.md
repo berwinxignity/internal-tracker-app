@@ -16,6 +16,33 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Full regression 28 Dec 20:50: N34 to N36
+
+- **N35, fixed:** a stage name such as "In Progress" broke mid-word in narrow columns. The count and hours now move to a second line instead.
+- **N34, not reproduced:** renaming a card is listed under Activity (Enter, clicking away, and after a reload).
+- **N36, not changed:** the design shows the page buttons for an empty search too.
+
+## Platform Admin Audit Log and Admin Users connected, 28 Dec
+
+- **Audit Log** (`/admin/audit-log`): admin actions and every client's activity, newest first (up to 5,000). CSV export is recorded. Tamper check built (requirements 2.4): records are chained by hash, cannot be changed or deleted, and are checked when the server starts and daily at 02:00 UTC. The line under the title shows the last real check.
+- **Admin Users** (`/admin/users`): list, invite (72-hour link), resend, revoke, deactivate, reactivate, reset MFA. After a reset the admin sets up the authenticator at the next sign-in and gets new recovery codes.
+- **Decision (user):** the invitation link reuses the onboarding screens without the workspace name; the recovery codes screen follows.
+- New wording, not from a design: the failed-check line and pill, "This email is already used by someone on the platform."
+- Database: admin `0004`, client `0013`. Run `npm run db:migrate` on any other server.
+- Still open: hash check raises no Security Alert (admin notifications are not connected), no audit archiving/retention, admin Profile (name, authenticator, recovery codes, sessions) and forgot password are still stand-ins. The front end still has the old in-browser audit recording (`useRecordEvent`), which nothing reads now; remove it in a cleanup.
+
+Not tried in a browser.
+
+## Phone and tablet check, 28 Dec (asked for by the user)
+
+Checked in headless Chrome at 320, 390 and 768 px, on a temporary database that was deleted afterwards: the workspace admin pages, main Platform Admin pages, sign-in, the side drawer and the main popups. No page scrolls sideways. The audit note that there are no width rules was wrong: the styles have them.
+
+Fixed: the board "…" menu ran off the left edge on phones; the assignees and move arrow stuck out of cards in narrow columns (768 px); the move arrow's spoken name now includes the next stage.
+
+Checked, no change: dragging a card inside one column works with a real mouse drag (N32). The page buttons under Your Boards show for one page, as in the design.
+
+Not covered: a real phone, the card file and picture popups, invitation pages. A User's board and settings pages are not built yet.
+
 ## Action-by-action test 28 Dec 18:20: fixes
 
 - Saved now: notification choices, name and picture (new `/api/workspace/profile`, migration `0012`). No notification emails are sent for these choices yet.

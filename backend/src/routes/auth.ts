@@ -1,11 +1,14 @@
 import type { FastifyInstance } from 'fastify'
+import { adminAudit } from '../adminAudit.js'
 import { audit } from '../audit.js'
 import { clearFailures, isLocked, recordFailure } from '../auth/attempts.js'
 import { hashPassword, isAllowedPassword, verifyAgainstDummy, verifyPassword } from '../auth/password.js'
-import { looksLikeRecoveryCode, useRecoveryCode, type RecoveryTarget } from '../auth/recovery.js'
+import { looksLikeRecoveryCode, newRecoveryCodes, saveRecoveryCodes, useRecoveryCode, type RecoveryTarget } from '../auth/recovery.js'
 import { COOKIE_NAME, currentUser, endSession, roleOf, startAdminSession, startTenantSession, workspaceNameOf, type SessionUser } from '../auth/sessions.js'
 import { makeTicket, readTicket } from '../auth/ticket.js'
-import { verifyTotp } from '../auth/totp.js'
+import { groupKey, qrAsPath } from '../auth/qr.js'
+import { seal, unseal } from '../auth/seal.js'
+import { newSecret, otpauthUri, verifyTotp } from '../auth/totp.js'
 import { adminPool, poolForTenantRef, tenantPool } from '../db/pools.js'
 import type pg from 'pg'
 
@@ -36,6 +39,14 @@ async function checkSecondStep(
 
 const LOCKED = { error: 'locked', message: 'Too many tries. Try again in 15 minutes.' }
 const INVALID = { error: 'invalid', message: 'Wrong email, password or code.' }
+
+/** A Platform Admin whose authenticator was reset: what travels, sealed, between the two setup calls. */
+interface Setup {
+  kind: 'mfa_setup'
+  adminId: string
+  email: string
+  secret: string
+}
 
 /** The signed-in person's own account, in the database that holds it. */
 async function accountOf(user: SessionUser) {
@@ -99,15 +110,16 @@ export async function authRoutes(app: FastifyInstance) {
     if (isLocked(email)) return reply.code(429).send(LOCKED)
 
     const admin = (
-      await adminPool.query<{ id: string; password_hash: string; status: string }>(
-        'SELECT id, password_hash, status FROM platform_admins WHERE email = $1',
+      await adminPool.query<{ id: string; password_hash: string; status: string; totp_secret: string | null }>(
+        'SELECT id, password_hash, status, totp_secret FROM platform_admins WHERE email = $1',
         [email],
       )
     ).rows[0]
 
     if (admin) {
       if ((await verifyPassword(password, admin.password_hash)) && admin.status === 'active') {
-        return { step: 'code', ticket: makeTicket({ k: 'admin', email, adminId: admin.id }) }
+        // No authenticator: it was reset by another admin, so it is set up again now.
+        return { step: admin.totp_secret ? 'code' : 'setup', ticket: makeTicket({ k: 'admin', email, adminId: admin.id }) }
       }
     } else {
       // Not a Platform Admin: find the client database(s) this email belongs to.
@@ -163,7 +175,11 @@ export async function authRoutes(app: FastifyInstance) {
 
       clearFailures(ticket.email)
       await startAdminSession(reply, ticket.adminId)
-      await adminPool.query(`INSERT INTO audit_log (admin_id, action) VALUES ($1, 'admin.signed_in')`, [ticket.adminId])
+      await adminAudit(request, {
+        adminId: ticket.adminId,
+        action: 'admin.signed_in',
+        change: looksLikeRecoveryCode(code) ? 'Password and recovery code' : 'Password and authenticator code',
+      })
       return { role: 'platform_admin', name: admin.name, email: admin.email }
     }
 
@@ -194,6 +210,44 @@ export async function authRoutes(app: FastifyInstance) {
       change: looksLikeRecoveryCode(code) ? 'Password and recovery code' : 'Password and authenticator code',
     })
     return { role: roleOf(user.tenant_role), name: user.name, email: user.email, tenantRef: ticket.tenantRef, tenantName: await workspaceNameOf(ticket.tenantRef) }
+  })
+
+  /** The QR code and key for an admin who has to set up the authenticator again. */
+  app.post('/api/auth/setup/start', async (request, reply) => {
+    const ticket = readTicket((request.body as { ticket?: unknown } | undefined)?.ticket)
+    if (!ticket || ticket.k !== 'admin') return reply.code(400).send({ error: 'invalid_request' })
+    const waiting = await adminPool.query(`SELECT 1 FROM platform_admins WHERE id = $1 AND status = 'active' AND totp_secret IS NULL`, [ticket.adminId])
+    if (!waiting.rowCount) return reply.code(400).send({ error: 'invalid_request' })
+    const secret = newSecret()
+    const setup: Setup = { kind: 'mfa_setup', adminId: ticket.adminId, email: ticket.email, secret }
+    return { setup: seal(setup, 15), setupKey: groupKey(secret), ...qrAsPath(otpauthUri(ticket.email, secret, 'Internal Tracker')) }
+  })
+
+  /** The first code from the new authenticator: saves it, gives new recovery codes and signs in. */
+  app.post('/api/auth/setup/complete', async (request, reply) => {
+    const body = (request.body ?? {}) as Record<string, unknown>
+    const setup = unseal<Setup>(body.setup)
+    if (setup?.kind !== 'mfa_setup' || !isText(body.code, 20)) return reply.code(400).send({ error: 'invalid_request' })
+    if (isLocked(setup.email)) return reply.code(429).send(LOCKED)
+    const step = verifyTotp(setup.secret, body.code.replace(/\s/g, ''), null)
+    if (step === null) return reply.code(recordFailure(setup.email) ? 429 : 401).send(isLocked(setup.email) ? LOCKED : INVALID)
+
+    const admin = (
+      await adminPool.query<{ name: string; email: string }>(
+        `UPDATE platform_admins SET totp_secret = $1, totp_last_step = $2, mfa_since = now()
+          WHERE id = $3 AND status = 'active' AND totp_secret IS NULL RETURNING name, email`,
+        [setup.secret, step, setup.adminId],
+      )
+    ).rows[0]
+    if (!admin) return reply.code(400).send({ error: 'invalid_request' })
+
+    clearFailures(setup.email)
+    const recoveryCodes = newRecoveryCodes()
+    await saveRecoveryCodes(adminPool, 'admin', setup.adminId, recoveryCodes)
+    await startAdminSession(reply, setup.adminId)
+    await adminAudit(request, { adminId: setup.adminId, action: 'admin.mfa_enrolled' })
+    await adminAudit(request, { adminId: setup.adminId, action: 'admin.signed_in', change: 'Password and authenticator code' })
+    return { role: 'platform_admin', name: admin.name, email: admin.email, recoveryCodes }
   })
 
   // Who is signed in? The front end calls this on every page load to know the role and where to send the person.
@@ -239,7 +293,7 @@ export async function authRoutes(app: FastifyInstance) {
     clearFailures(email)
     await savePassword(account.pool, account.table, account.id, await hashPassword(newPassword))
     if ('tenant_id' in account) await audit(account.pool, request, { userId: account.id, tenantId: account.tenant_id, action: 'user.password_set' })
-    else await adminPool.query(`INSERT INTO audit_log (admin_id, action) VALUES ($1, 'admin.password_changed')`, [account.id])
+    else await adminAudit(request, { adminId: account.id, action: 'admin.password_changed' })
 
     reply.clearCookie(COOKIE_NAME, { path: '/' })
     return { ok: true }
@@ -247,6 +301,7 @@ export async function authRoutes(app: FastifyInstance) {
 
   app.post('/api/auth/logout', async (request, reply) => {
     const user = await currentUser(request)
+    if (user?.adminId) await adminAudit(request, { adminId: user.adminId, action: 'admin.signed_out' })
     if (user?.tenantRef && user.userId) {
       const pool = await poolForTenantRef(user.tenantRef, true)
       const tenant = pool && (await pool.query<{ id: string }>('SELECT id FROM tenants')).rows[0]

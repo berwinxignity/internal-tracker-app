@@ -1,6 +1,12 @@
-import { forgetDevice } from './adminDevices'
+import { api, ApiError } from '../api'
+import { todayIso, toDay } from '../dates'
+import { formatDate } from '../formatDate'
+import { createStore } from './createStore'
 
-/** Stand-in for the admin users backend. Kept in memory; changes disappear on refresh. */
+/**
+ * The Platform Admins, saved through the backend. After an action the list is read again, so the screen shows
+ * what was really saved.
+ */
 export interface AdminUser {
   name: string
   email: string
@@ -10,43 +16,34 @@ export interface AdminUser {
   lastSignIn: string | null
 }
 
-let users: readonly AdminUser[] = []
+export const adminUsersStore = createStore<readonly AdminUser[]>([])
 
-const listeners = new Set<() => void>()
-
-export function subscribeToAdminUsers(listener: () => void) {
-  listeners.add(listener)
-  return () => void listeners.delete(listener)
+/** "09:14" today, else the day. */
+function when(time: number): string {
+  const iso = new Date(time).toISOString()
+  if (toDay(iso) !== todayIso()) return formatDate(toDay(iso))
+  return new Date(time).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
 }
 
-export const getAdminUsers = () => users
-
-function save(next: readonly AdminUser[]) {
-  users = next
-  listeners.forEach((listener) => listener())
+export async function loadAdminUsers(): Promise<void> {
+  const rows = await api<(Omit<AdminUser, 'lastSignIn'> & { lastSignIn: number | null })[]>('GET', '/admin/users')
+  adminUsersStore.set(rows.map((row) => ({ ...row, lastSignIn: row.lastSignIn === null ? null : when(row.lastSignIn) })))
 }
 
-function change(email: string, changes: Partial<AdminUser>) {
-  save(users.map((user) => (user.email === email ? { ...user, ...changes } : user)))
+/** 'no_mail': saved, but the email did not go out. 'failed': not saved (a message is already on screen). */
+export type ActionResult = 'done' | 'no_mail' | 'failed' | 'email_used'
+
+export async function adminUserAction(
+  action: 'invite' | 'resend' | 'revoke' | 'deactivate' | 'reactivate' | 'reset-mfa',
+  body: { email: string; name?: string },
+): Promise<ActionResult> {
+  let result: ActionResult
+  try {
+    const { mail } = await api<{ mail?: 'sent' | 'failed' | 'not_configured' }>('POST', `/admin/users/${action}`, body)
+    result = mail && mail !== 'sent' ? 'no_mail' : 'done'
+  } catch (error) {
+    result = error instanceof ApiError && error.status === 409 ? 'email_used' : 'failed'
+  }
+  await loadAdminUsers().catch(() => undefined)
+  return result
 }
-
-export function inviteAdmin(name: string, email: string) {
-  save([...users, { name, email, status: 'Invited', mfaSince: null, lastSignIn: null }])
-}
-
-export const revokeAdminInvitation = (email: string) => save(users.filter((user) => user.email !== email))
-
-/** The last active admin cannot be deactivated. */
-export function deactivateAdmin(email: string) {
-  if (users.some((user) => user.status === 'Active' && user.email !== email)) change(email, { status: 'Inactive' })
-}
-
-export const reactivateAdmin = (email: string) => change(email, { status: 'Active' })
-
-/** The admin must set up the authenticator again at the next sign-in. */
-export function resetAdminMfa(email: string) {
-  forgetDevice(email)
-  change(email, { mfaSince: null })
-}
-
-export const renameAdmin = (email: string, name: string) => change(email, { name })

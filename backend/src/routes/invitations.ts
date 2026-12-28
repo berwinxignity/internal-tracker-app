@@ -1,10 +1,12 @@
 import type { FastifyInstance } from 'fastify'
-import QRCode from 'qrcode'
 import type pg from 'pg'
+import { adminAudit } from '../adminAudit.js'
 import { clearFailures, isLocked, recordFailure } from '../auth/attempts.js'
 import { hashPassword, MIN_PASSWORD_LENGTH } from '../auth/password.js'
+import { groupKey, qrAsPath } from '../auth/qr.js'
+import { newRecoveryCodes, saveRecoveryCodes } from '../auth/recovery.js'
 import { seal, unseal } from '../auth/seal.js'
-import { roleOf, startTenantSession } from '../auth/sessions.js'
+import { roleOf, startAdminSession, startTenantSession } from '../auth/sessions.js'
 import { newSecret, otpauthUri, verifyTotp } from '../auth/totp.js'
 import { adminPool, poolForTenantRef } from '../db/pools.js'
 import { hashToken } from '../db/workspaces.js'
@@ -44,27 +46,6 @@ async function findInvitation(token: unknown): Promise<Found | null> {
   return { pool, tenantRef, invitation, workspaceName: tenant?.workspace_name || tenant?.name || '' }
 }
 
-/** The QR code as one SVG path, so the front end draws it in its own colours. */
-async function qrAsPath(text: string): Promise<{ qrPath: string; qrSize: number }> {
-  const { modules } = QRCode.create(text, { errorCorrectionLevel: 'M' })
-  let path = ''
-  for (let y = 0; y < modules.size; y++) {
-    let x = 0
-    while (x < modules.size) {
-      if (!modules.get(y, x)) {
-        x++
-        continue
-      }
-      const start = x
-      while (x < modules.size && modules.get(y, x)) x++
-      path += `M${start} ${y}h${x - start}v1h-${x - start}z`
-    }
-  }
-  return { qrPath: path, qrSize: modules.size }
-}
-
-const groupKey = (secret: string) => secret.match(/.{1,4}/g)?.join(' ') ?? secret
-
 interface Pending {
   token: string
   name: string
@@ -74,6 +55,28 @@ interface Pending {
 }
 
 const EXPIRED = { error: 'invalid_link', message: 'This invitation link is not valid any more.' }
+const PLATFORM_NAME = 'Platform Admin'
+
+interface AdminInvitation {
+  id: string
+  email: string
+  name: string
+  invited_by: string | null
+  expires_at: Date
+}
+
+/** A Platform Admin link starts with "a."; it is kept in the admin database. */
+async function findAdminInvitation(token: unknown): Promise<AdminInvitation | null> {
+  if (typeof token !== 'string' || token.length > 200 || !token.startsWith('a.')) return null
+  const { rows } = await adminPool.query<AdminInvitation>(
+    `SELECT id, email, name, invited_by, expires_at FROM admin_invitations
+      WHERE token_hash = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()`,
+    [hashToken(token)],
+  )
+  return rows[0] ?? null
+}
+
+const hoursLeft = (until: Date) => Math.max(1, Math.ceil((until.getTime() - Date.now()) / 3_600_000))
 
 /**
  * Accepting an invitation, in three calls that follow the onboarding screens:
@@ -84,25 +87,31 @@ const EXPIRED = { error: 'invalid_link', message: 'This invitation link is not v
  */
 export async function invitationRoutes(app: FastifyInstance) {
   app.get('/api/invitations/:token', async (request, reply) => {
-    const found = await findInvitation((request.params as { token: string }).token)
+    const { token } = request.params as { token: string }
+    const admin = await findAdminInvitation(token)
+    if (admin) return { workspaceName: PLATFORM_NAME, name: admin.name, email: admin.email, role: 'PLATFORM', hoursLeft: hoursLeft(admin.expires_at) }
+    const found = await findInvitation(token)
     if (!found) return reply.code(404).send(EXPIRED)
     return {
       workspaceName: found.workspaceName,
       name: found.invitation.name,
       email: found.invitation.email,
       role: found.invitation.role,
-      hoursLeft: Math.max(1, Math.ceil((found.invitation.expires_at.getTime() - Date.now()) / 3_600_000)),
+      hoursLeft: hoursLeft(found.invitation.expires_at),
     }
   })
 
   app.post('/api/invitations/:token/start', async (request, reply) => {
     const token = (request.params as { token: string }).token
-    const found = await findInvitation(token)
-    if (!found) return reply.code(404).send(EXPIRED)
+    const admin = await findAdminInvitation(token)
+    const found = admin ? null : await findInvitation(token)
+    const invitation = admin ?? found?.invitation
+    if (!invitation) return reply.code(404).send(EXPIRED)
 
     const body = (request.body ?? {}) as Record<string, unknown>
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : ''
-    const workspaceName = typeof body.workspaceName === 'string' ? body.workspaceName.trim() : found.workspaceName
+    // A Platform Admin has no workspace to name.
+    const workspaceName = !found ? PLATFORM_NAME : typeof body.workspaceName === 'string' ? body.workspaceName.trim() : found.workspaceName
     const password = typeof body.password === 'string' ? body.password : ''
     if (
       !name ||
@@ -110,7 +119,7 @@ export async function invitationRoutes(app: FastifyInstance) {
       workspaceName.length > 60 ||
       password.length < MIN_PASSWORD_LENGTH ||
       password.length > 256 ||
-      password.toLowerCase().includes(found.invitation.email.toLowerCase())
+      password.toLowerCase().includes(invitation.email.toLowerCase())
     ) {
       return reply.code(400).send({ error: 'invalid_request' })
     }
@@ -120,7 +129,7 @@ export async function invitationRoutes(app: FastifyInstance) {
     return {
       ticket: seal(pending, 30),
       setupKey: groupKey(secret),
-      ...(await qrAsPath(otpauthUri(found.invitation.email, secret, 'Internal Tracker'))),
+      ...qrAsPath(otpauthUri(invitation.email, secret, 'Internal Tracker')),
     }
   })
 
@@ -130,8 +139,9 @@ export async function invitationRoutes(app: FastifyInstance) {
     const token = (request.params as { token: string }).token
     if (!pending || pending.token !== token || typeof body.code !== 'string') return reply.code(400).send({ error: 'invalid_request' })
 
-    const found = await findInvitation(token)
-    if (!found) return reply.code(404).send(EXPIRED)
+    const admin = await findAdminInvitation(token)
+    const found = admin ? null : await findInvitation(token)
+    if (!admin && !found) return reply.code(404).send(EXPIRED)
 
     const key = `invite:${hashToken(token)}`
     if (isLocked(key)) return reply.code(429).send({ error: 'locked', message: 'Too many tries. Try again in 15 minutes.' })
@@ -141,8 +151,36 @@ export async function invitationRoutes(app: FastifyInstance) {
     }
     clearFailures(key)
 
+    if (admin) {
+      const connection = await adminPool.connect()
+      let adminId: string
+      try {
+        await connection.query('BEGIN')
+        const used = await connection.query('UPDATE admin_invitations SET accepted_at = now() WHERE id = $1 AND accepted_at IS NULL AND revoked_at IS NULL', [admin.id])
+        if (used.rowCount !== 1) throw new Error('already_used')
+        const created = await connection.query<{ id: string }>(
+          `INSERT INTO platform_admins (email, name, password_hash, totp_secret, totp_last_step, mfa_since)
+           VALUES ($1, $2, $3, $4, $5, now()) RETURNING id`,
+          [admin.email, pending.name, pending.passwordHash, pending.secret, step],
+        )
+        adminId = created.rows[0]!.id
+        await connection.query('COMMIT')
+      } catch (error) {
+        await connection.query('ROLLBACK')
+        if ((error as Error).message === 'already_used' || (error as { code?: string }).code === '23505') return reply.code(404).send(EXPIRED)
+        throw error
+      } finally {
+        connection.release()
+      }
+      const recoveryCodes = newRecoveryCodes()
+      await saveRecoveryCodes(adminPool, 'admin', adminId, recoveryCodes)
+      await startAdminSession(reply, adminId)
+      await adminAudit(request, { adminId, action: 'admin.joined', target: admin.email })
+      return { role: 'platform_admin', name: pending.name, email: admin.email, recoveryCodes }
+    }
+
     // Everything or nothing: the invitation is marked used only if the account really is created.
-    const { invitation, pool, tenantRef } = found
+    const { invitation, pool, tenantRef } = found!
     const connection = await pool.connect()
     let userId: string
     try {

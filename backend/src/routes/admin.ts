@@ -1,4 +1,5 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
+import { ADMIN_ACTIONS, adminAudit } from '../adminAudit.js'
 import { currentUser } from '../auth/sessions.js'
 import { adminPool, tenantPool } from '../db/pools.js'
 import { createWorkspace, findDuplicates, issueInvitation, loadWorkspaceFacts, type WorkspaceFacts } from '../db/workspaces.js'
@@ -6,7 +7,7 @@ import { createWorkspace, findDuplicates, issueInvitation, loadWorkspaceFacts, t
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 
 /** Only a signed-in Platform Admin may call the /api/admin routes. Returns the admin's id, or null after answering. */
-async function requirePlatformAdmin(request: FastifyRequest, reply: FastifyReply): Promise<{ id: string } | null> {
+export async function requirePlatformAdmin(request: FastifyRequest, reply: FastifyReply): Promise<{ id: string } | null> {
   const user = await currentUser(request)
   if (user?.role === 'platform_admin' && user.adminId) return { id: user.adminId }
   reply.code(user ? 403 : 401).send({ error: user ? 'forbidden' : 'not_signed_in' })
@@ -32,18 +33,6 @@ const initialsOf = (name: string) =>
     .slice(0, 2)
     .map((word) => word[0]!.toUpperCase())
     .join('')
-
-// How the audit log actions read in "Recent activity".
-const ACTIONS: Record<string, string> = {
-  'tenant.created': 'created workspace',
-  'tenant.suspended': 'deactivated workspace',
-  'tenant.reactivated': 'reactivated workspace',
-  'tenant.updated': 'edited workspace',
-  'invitation.revoked': 'revoked the invitation of',
-  'invitation.sent': 'sent an invitation for',
-  'tenant.activated': 'client activated',
-  'admin.signed_in': 'signed in',
-}
 
 /** A workspace in the shape the front end's Workspace type expects. */
 function toWorkspace(facts: WorkspaceFacts, invitationMail?: 'sent' | 'failed' | 'not_configured') {
@@ -94,9 +83,6 @@ const text = (value: unknown, max: number) => (typeof value === 'string' ? value
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 const DOMAIN = /^(?!-)[a-z0-9-]+(\.[a-z0-9-]+)+$/i
 
-const record = (adminId: string, tenantId: string, action: string, detail: unknown = {}) =>
-  adminPool.query('INSERT INTO audit_log (admin_id, tenant_id, action, detail) VALUES ($1, $2, $3, $4)', [adminId, tenantId, action, JSON.stringify(detail)])
-
 /** The workspace named in the address, for a signed-in Platform Admin. Answers itself when there is none. */
 async function workspaceFor(request: FastifyRequest, reply: FastifyReply) {
   const admin = await requirePlatformAdmin(request, reply)
@@ -108,15 +94,15 @@ async function workspaceFor(request: FastifyRequest, reply: FastifyReply) {
     reply.code(404).send({ error: 'not_found' })
     return null
   }
-  return { adminId: admin.id, facts, pool: tenantPool(database.db_name) }
+  return { request, adminId: admin.id, facts, pool: tenantPool(database.db_name) }
 }
 
 type Found = NonNullable<Awaited<ReturnType<typeof workspaceFor>>>
 
 /** A new link for a workspace that is still waiting for its first admin. */
-async function sendAgain({ adminId, facts, pool }: Found, email = facts.contactEmail) {
+async function sendAgain({ request, adminId, facts, pool }: Found, email = facts.contactEmail) {
   const { mail } = await issueInvitation({ pool, tenantId: facts.id, publicRef: facts.publicRef, email, name: facts.contactName, workspaceName: facts.workspaceName })
-  await record(adminId, facts.id, 'invitation.sent', { email })
+  await adminAudit(request, { adminId, tenantId: facts.id, action: 'invitation.sent', target: email })
   return mail
 }
 
@@ -127,7 +113,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const reason = text((request.body as Record<string, unknown> | undefined)?.reason, 500)
     await adminPool.query('UPDATE tenants SET suspended_at = now() WHERE id = $1 AND suspended_at IS NULL', [found.facts.id])
     await found.pool.query('DELETE FROM sessions') // everyone in the client is signed out at once
-    await record(found.adminId, found.facts.id, 'tenant.suspended', { reason })
+    await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'tenant.suspended', target: found.facts.name, change: reason })
     return { ok: true }
   })
 
@@ -135,7 +121,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const found = await workspaceFor(request, reply)
     if (!found) return
     await adminPool.query('UPDATE tenants SET suspended_at = NULL WHERE id = $1', [found.facts.id])
-    await record(found.adminId, found.facts.id, 'tenant.reactivated')
+    await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'tenant.reactivated', target: found.facts.name })
     // Onboarding was never finished: the old link may have run out, so a fresh one is sent.
     const mail = found.facts.members === null && found.facts.contactEmail ? await sendAgain(found) : undefined
     return { ok: true, mail }
@@ -152,7 +138,7 @@ export async function adminRoutes(app: FastifyInstance) {
     const found = await workspaceFor(request, reply)
     if (!found) return
     await found.pool.query("UPDATE invitations SET revoked_at = now() WHERE role = 'ADMIN' AND accepted_at IS NULL AND revoked_at IS NULL")
-    await record(found.adminId, found.facts.id, 'invitation.revoked')
+    await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'invitation.revoked', target: found.facts.contactEmail })
     return { ok: true }
   })
 
@@ -179,7 +165,7 @@ export async function adminRoutes(app: FastifyInstance) {
     await adminPool.query('UPDATE tenants SET name = $1, workspace_name = $2, domain = $3, phone = $4, contact_email = $5 WHERE id = $6', [
       input.name, input.workspaceName, input.domain, input.phone, input.contactEmail, found.facts.id,
     ])
-    await record(found.adminId, found.facts.id, 'tenant.updated')
+    await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'tenant.updated', target: input.name })
     const emailChanged = isPending && input.contactEmail !== found.facts.contactEmail.toLowerCase()
     const mail = emailChanged ? await sendAgain({ ...found, facts: { ...found.facts, workspaceName: input.workspaceName } }, input.contactEmail) : undefined
     return { ok: true, mail }
@@ -216,7 +202,9 @@ export async function adminRoutes(app: FastifyInstance) {
     if (fields.length) return reply.code(409).send({ error: 'duplicate', fields })
 
     try {
-      const created = await createWorkspace(input, admin.id)
+      const created = await createWorkspace(input)
+      await adminAudit(request, { adminId: admin.id, tenantId: created.tenantId, action: 'tenant.created', target: input.name })
+      await adminAudit(request, { adminId: admin.id, tenantId: created.tenantId, action: 'invitation.sent', target: input.contactEmail })
       const facts = (await loadWorkspaceFacts()).find((item) => item.id === created.tenantId)
       if (!facts) throw new Error('The new workspace was not found')
       return toWorkspace(facts, created.mail)
@@ -259,7 +247,7 @@ export async function adminRoutes(app: FastifyInstance) {
       .slice(0, 5)
 
     const { rows: log } = await adminPool.query<{ action: string; at: Date; admin_name: string | null; tenant_name: string | null }>(
-      `SELECT l.action, l.at, a.name AS admin_name, t.name AS tenant_name
+      `SELECT l.action, l.at, a.name AS admin_name, coalesce(t.name, l.detail->>'target') AS tenant_name
          FROM audit_log l
          LEFT JOIN platform_admins a ON a.id = l.admin_id
          LEFT JOIN tenants t ON t.id = l.tenant_id
@@ -270,7 +258,7 @@ export async function adminRoutes(app: FastifyInstance) {
       initials: row.admin_name ? initialsOf(row.admin_name) : 'SY',
       isSystem: !row.admin_name,
       actor: row.admin_name ?? 'System:',
-      action: ACTIONS[row.action] ?? row.action,
+      action: ADMIN_ACTIONS[row.action]?.sentence ?? row.action,
       target: row.tenant_name ?? '',
       kind: row.action,
       at: row.at.toISOString(),

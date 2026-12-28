@@ -7,11 +7,13 @@ import { PageHeading } from '../../components/PageHeading'
 import { TextField } from '../../components/TextField'
 import { formatDate } from '../../formatDate'
 import { useAdminSession } from '../../hooks/useAdminSession'
-import { useAdminUsers, type AdminUser } from '../../hooks/useAdminUsers'
+import { usePending } from '../../hooks/usePending'
+import { useAdminUsers, type ActionResult, type AdminUser } from '../../hooks/useAdminUsers'
+import { showNotice } from '../../notice'
 import { paths } from '../../paths'
 import { adminUsers as text } from '../../text/adminUsers'
 import { validateEmail } from '../../validation'
-import { tabTitle } from '../../text/common'
+import { common, tabTitle } from '../../text/common'
 
 type Action = keyof typeof text.actions
 type ConfirmAction = keyof typeof text.confirm
@@ -25,7 +27,7 @@ const pillColors: Record<AdminUser['status'], string> = {
 export function AdminUsersPage() {
   const navigate = useNavigate()
   const { session } = useAdminSession()
-  const { users, invite, revokeInvitation, deactivate, reactivate, resetMfa } = useAdminUsers()
+  const { users, invite, resend, revokeInvitation, deactivate, reactivate, resetMfa } = useAdminUsers()
   const [isInviting, setIsInviting] = useState(false)
   const [confirming, setConfirming] = useState<{ action: ConfirmAction; user: AdminUser }>()
   const [notice, setNotice] = useState<string>()
@@ -37,15 +39,20 @@ export function AdminUsersPage() {
     return [user.email === session?.email ? 'edit' : 'deactivate', 'resetMfa']
   }
 
+  /** The green message, only for what was really saved. */
+  function report(result: ActionResult, message: string) {
+    if (result === 'done') setNotice(message)
+    else if (result === 'no_mail') showNotice(common.emailNotSent)
+  }
+
   function start(action: Action, user: AdminUser) {
     setNotice(undefined)
     if (action === 'edit') {
       navigate(paths.adminProfile)
     } else if (action === 'resend') {
-      setNotice(text.done.resent(user.name))
+      void resend(user.email).then((result) => report(result, text.done.resent(user.name)))
     } else if (action === 'reactivate') {
-      reactivate(user.email)
-      setNotice(text.done.reactivate(user.name))
+      void reactivate(user.email).then((result) => report(result, text.done.reactivate(user.name)))
     } else {
       setConfirming({ action, user })
     }
@@ -53,8 +60,7 @@ export function AdminUsersPage() {
 
   function confirm(action: ConfirmAction, user: AdminUser) {
     const run = { deactivate, resetMfa, revoke: revokeInvitation }[action]
-    run(user.email)
-    setNotice(text.done[action](user.name))
+    void run(user.email).then((result) => report(result, text.done[action](user.name)))
     setConfirming(undefined)
   }
 
@@ -149,9 +155,12 @@ export function AdminUsersPage() {
         <InviteDialog
           existingEmails={users.map((user) => user.email)}
           onClose={() => setIsInviting(false)}
-          onInvite={(name, email) => {
-            invite(name, email)
-            setNotice(text.done.invited(name))
+          onInvite={async (name, email) => {
+            setNotice(undefined)
+            const result = await invite(name, email)
+            if (result === 'email_used') return text.inviteDialog.emailUsed
+            if (result === 'failed') return common.serverError
+            report(result, text.done.invited(name))
             setIsInviting(false)
           }}
         />
@@ -238,7 +247,8 @@ function ConfirmDialog({ action, name, onClose, onConfirm }: ConfirmDialogProps)
 interface InviteDialogProps {
   existingEmails: string[]
   onClose: () => void
-  onInvite: (name: string, email: string) => void
+  /** Returns what is wrong with the email, if the server refused it. */
+  onInvite: (name: string, email: string) => Promise<string | undefined>
 }
 
 function InviteDialog({ existingEmails, onClose, onInvite }: InviteDialogProps) {
@@ -248,8 +258,9 @@ function InviteDialog({ existingEmails, onClose, onInvite }: InviteDialogProps) 
   const [errors, setErrors] = useState<{ name?: string; email?: string }>({})
   const nameRef = useRef<HTMLInputElement>(null)
   const emailRef = useRef<HTMLInputElement>(null)
+  const { isPending, run } = usePending()
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const cleanEmail = email.trim().toLowerCase()
     const found = {
@@ -259,7 +270,9 @@ function InviteDialog({ existingEmails, onClose, onInvite }: InviteDialogProps) 
     setErrors(found)
     if (found.name) return nameRef.current?.focus()
     if (found.email) return emailRef.current?.focus()
-    onInvite(name.trim(), cleanEmail)
+    if (isPending) return
+    const refused = await run(() => onInvite(name.trim(), cleanEmail))
+    if (refused) setErrors({ email: refused })
   }
 
   return (
@@ -302,7 +315,7 @@ function InviteDialog({ existingEmails, onClose, onInvite }: InviteDialogProps) 
           <Button variant="secondary" size="bar" onClick={onClose}>
             {text.cancel}
           </Button>
-          <Button type="submit" size="bar">
+          <Button type="submit" size="bar" disabled={isPending}>
             {text.inviteDialog.submit}
           </Button>
         </div>

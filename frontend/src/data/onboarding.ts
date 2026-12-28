@@ -9,7 +9,8 @@ export interface InviteInfo {
   workspaceName: string
   name: string
   email: string
-  role: 'ADMIN' | 'MEMBER'
+  /** PLATFORM: a new Platform Admin, who has no workspace. */
+  role: 'ADMIN' | 'MEMBER' | 'PLATFORM'
   hoursLeft: number
 }
 
@@ -28,6 +29,8 @@ export interface InviteUser {
   email: string
   tenantRef: number
   tenantName: string
+  /** Only for a new Platform Admin, shown once. */
+  recoveryCodes?: string[]
 }
 
 interface State {

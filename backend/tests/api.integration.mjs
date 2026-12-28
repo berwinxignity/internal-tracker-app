@@ -246,6 +246,58 @@ test('a stage keeps its colour when moved, and cards can be reordered in one sta
   assert.deepEqual(cards.map((card) => card.title), ['C', 'A', 'B'])
 })
 
+test('Admin Users: invite, join, reset the authenticator, deactivate', async () => {
+  assert.equal((await admin('GET', '/admin/users')).status, 403)
+  assert.equal((await platform('POST', '/admin/users/invite', { name: 'Owner', email: 'owner@test.example' })).status, 409, 'a client email')
+  assert.equal((await platform('POST', '/admin/users/invite', { name: 'Second', email: 'second@test.example' })).status, 200)
+  assert.equal((await platform('GET', '/admin/users')).body.find((row) => row.email === 'second@test.example').status, 'Invited')
+
+  const token = /\/invite\/(a\.[\w-]+)/.exec(output)[1]
+  assert.equal((await anyone('GET', `/invitations/${token}`)).body.role, 'PLATFORM')
+  const second = client()
+  const start = await second('POST', `/invitations/${token}/start`, { name: 'Second', password })
+  const done = await second('POST', `/invitations/${token}/complete`, { ticket: start.body.ticket, code: codeFor(start.body.setupKey.replaceAll(' ', '')) })
+  assert.equal(done.status, 200)
+  assert.equal(done.body.recoveryCodes.length, 10)
+  assert.equal((await anyone('GET', `/invitations/${token}`)).status, 404, 'a link works once')
+
+  assert.equal((await platform('POST', '/admin/users/deactivate', { email: 'platform@test.example' })).status, 400, 'not yourself')
+  assert.equal((await platform('POST', '/admin/users/reset-mfa', { email: 'second@test.example' })).status, 200)
+  assert.equal((await second('GET', '/auth/me')).status, 401)
+  const login = await second('POST', '/auth/login', { email: 'second@test.example', password })
+  assert.equal(login.body.step, 'setup')
+  const setup = await second('POST', '/auth/setup/start', { ticket: login.body.ticket })
+  const enrolled = await second('POST', '/auth/setup/complete', { setup: setup.body.setup, code: codeFor(setup.body.setupKey.replaceAll(' ', '')) })
+  assert.equal(enrolled.status, 200)
+  assert.equal((await second('GET', '/admin/users')).status, 200)
+
+  assert.equal((await platform('POST', '/admin/users/deactivate', { email: 'second@test.example' })).status, 200)
+  assert.equal((await second('GET', '/admin/users')).status, 401)
+})
+
+test('the platform Audit Log, and a changed record is noticed', async () => {
+  const { events } = (await platform('GET', '/admin/audit')).body
+  const names = new Set(events.map((event) => event.id))
+  for (const id of ['tenant.created', 'invitation.sent', 'admin.joined', 'admin.mfa_reset', 'admin.deactivated', 'card.created']) assert.ok(names.has(id), id)
+  assert.ok(events.some((event) => event.workspace === 'Test Freight'))
+  assert.equal((await admin('GET', '/admin/audit')).status, 403)
+
+  const db = new pg.Client({ host: env.DB_HOST ?? 'localhost', port: Number(env.DB_PORT ?? 5432), user: env.DB_USER ?? 'postgres', password: env.DB_PASSWORD ?? '', database })
+  await db.connect()
+  try {
+    const broken = async () => (await db.query('SELECT audit_log_first_break() AS n')).rows[0].n
+    assert.equal(await broken(), null)
+    await assert.rejects(db.query("UPDATE audit_log SET action = 'x'"), /cannot be changed/)
+    await assert.rejects(db.query('DELETE FROM audit_log'), /cannot be changed/)
+    // Even with the protection switched off, a change shows.
+    await db.query('ALTER TABLE audit_log DISABLE TRIGGER audit_log_keep')
+    await db.query("UPDATE audit_log SET action = 'admin.signed_out' WHERE chain = 2")
+    assert.equal(Number(await broken()), 2)
+  } finally {
+    await db.end()
+  }
+})
+
 test('changing the password ends the session', async () => {
   // A new code each time step; the one used to sign in cannot be used again.
   assert.equal((await user('POST', '/auth/password', { currentPassword: 'wrong-password', newPassword: 'Another-password-99!', code: '000000' })).status, 400)

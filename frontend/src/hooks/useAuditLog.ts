@@ -1,11 +1,34 @@
-import { useEffect, useState, useSyncExternalStore } from 'react'
-import { addAuditEvent, auditStore, loadWorkspaceActivity, type AuditEvent, type NewAuditEvent } from '../data/auditLog'
+import { useEffect, useState } from 'react'
+import {
+  addAuditEvent,
+  loadPlatformAudit,
+  loadWorkspaceActivity,
+  recordAuditExport,
+  type AuditEvent,
+  type NewAuditEvent,
+  type PlatformAudit,
+} from '../data/auditLog'
 import { useTenant } from './useTenant'
 import { useWorkspaceSession } from './useWorkspaceAuth'
 
-export type { AuditCategory, AuditEvent } from '../data/auditLog'
+export type { AuditCategory, AuditCheck, AuditEvent } from '../data/auditLog'
 
-export const useAuditLog = () => useSyncExternalStore(auditStore.subscribe, auditStore.get)
+/** The Platform Admin Audit Log, read when the page opens. */
+export function useAdminAuditLog() {
+  const [log, setLog] = useState<PlatformAudit>({ events: [], check: null })
+
+  useEffect(() => {
+    let isCurrent = true
+    loadPlatformAudit()
+      .then((loaded) => isCurrent && setLog(loaded))
+      .catch(() => undefined)
+    return () => {
+      isCurrent = false
+    }
+  }, [])
+
+  return { ...log, onExport: (count: number) => void recordAuditExport(count).catch(() => undefined) }
+}
 
 /** The Activity Log of the signed-in client's workspace, read when the page opens. */
 export function useWorkspaceAuditLog() {

@@ -10,6 +10,7 @@ interface Row {
   detail: { target?: string; change?: string; ip?: string; userAgent?: string; role?: string } | null
   name: string | null
   email: string | null
+  hash: string
 }
 
 const NONE = '—'
@@ -21,7 +22,7 @@ export async function activityRoutes(app: FastifyInstance) {
     if (!ctx) return
     if (!ctx.isAdmin) return forbid(reply)
     const { rows } = await ctx.pool.query<Row>(
-      `SELECT l.id, l.at, l.action, l.detail, u.name, u.email
+      `SELECT l.id, l.at, l.action, l.detail, l.hash, u.name, u.email
          FROM audit_log l LEFT JOIN users u ON u.id = l.actor_user_id
         WHERE l.tenant_id = $1
         ORDER BY l.at DESC, l.id DESC LIMIT 1000`,
@@ -33,6 +34,7 @@ export async function activityRoutes(app: FastifyInstance) {
       return {
         seq: Number(row.id),
         time: row.at.getTime(),
+        hash: row.hash,
         id: row.action,
         name: known?.name ?? row.action,
         category: known?.category ?? 'People',

@@ -16,7 +16,12 @@ import { useTenant } from '../../hooks/useTenant'
 import { useOnboarding, type OnboardingDetails } from '../../hooks/useWorkspaceAuth'
 import { paths } from '../../paths'
 import { common, tabTitle } from '../../text/common'
-import { onboarding as text, passwordRules } from '../../text/workspaceAuth'
+import { onboarding, passwordRules, platformOnboarding } from '../../text/workspaceAuth'
+
+/** The words for this invitation: a Platform Admin has no workspace to talk about. */
+function useText() {
+  return useOnboarding().isPlatform ? platformOnboarding : onboarding
+}
 
 /** For a workspace's first admin, or with a number in the address for someone an admin invited. */
 export function OnboardingPage() {
@@ -30,6 +35,7 @@ export function OnboardingPage() {
 }
 
 function ExpiredInvitation() {
+  const text = useText()
   return (
     <WorkspaceAuthCard pageTitle={text.expired.title} widthClass="max-w-[440px]">
       <h1 className="text-22 font-bold">{text.expired.title}</h1>
@@ -42,6 +48,7 @@ function ExpiredInvitation() {
 }
 
 function Onboarding() {
+  const text = useText()
   const { invitation, prepare } = useOnboarding()
   const [step, setStep] = useState(0)
   const [details, setDetails] = useState<OnboardingDetails>({
@@ -83,6 +90,7 @@ interface SidePanelProps {
 
 /** Dark panel with the three steps. On tablets and phones it is a header. */
 function SidePanel({ step, workspaceName, hoursLeft }: SidePanelProps) {
+  const text = useText()
   const { settings } = usePlatformSettings()
   const { invited } = useOnboarding()
 
@@ -151,6 +159,7 @@ interface FooterProps {
 }
 
 function Footer({ submitLabel, disabled, onBack }: FooterProps) {
+  const text = useText()
   return (
     <div className="mt-1.5 flex justify-between gap-2.5">
       {onBack && (
@@ -171,7 +180,8 @@ interface StepProps {
 }
 
 function DetailsStep({ details, onContinue }: StepProps) {
-  const { invitation, invited } = useOnboarding()
+  const text = useText()
+  const { invitation, invited, isPlatform } = useOnboarding()
   const [values, setValues] = useState({
     workspaceName: details.workspaceName,
     name: details.name,
@@ -212,15 +222,19 @@ function DetailsStep({ details, onContinue }: StepProps) {
   return (
     <form ref={formRef} noValidate onSubmit={handleSubmit} className="flex flex-col gap-4">
       <Heading title={words.title}>{invited ? words.joinIntro : words.intro}</Heading>
-      <TextField
-        {...fieldProps('workspaceName')}
-        readOnly={invited !== undefined}
-        label={words.workspaceName}
-        maxLength={60}
-        autoComplete="organization"
-        hint={invited ? undefined : words.workspaceNameHint}
-      />
-      <div className="my-1 h-px bg-border" />
+      {!isPlatform && (
+        <>
+          <TextField
+            {...fieldProps('workspaceName')}
+            readOnly={invited !== undefined}
+            label={words.workspaceName}
+            maxLength={60}
+            autoComplete="organization"
+            hint={invited ? undefined : words.workspaceNameHint}
+          />
+          <div className="my-1 h-px bg-border" />
+        </>
+      )}
       <TextField {...fieldProps('name')} label={words.name} maxLength={100} autoComplete="name" />
       <TextField fieldSize="lg" label={words.email} value={invitation.email} readOnly />
       <Footer submitLabel={text.next} />
@@ -236,6 +250,7 @@ function getStrength(password: string) {
 }
 
 function PasswordStep({ details, onBack, onContinue }: StepProps & { onBack: () => void }) {
+  const text = useText()
   const { invitation, getPasswordChecks } = useOnboarding()
   const [password, setPassword] = useState(details.password)
   const [confirmation, setConfirmation] = useState(details.password)
@@ -328,9 +343,10 @@ function PasswordStep({ details, onBack, onContinue }: StepProps & { onBack: () 
 }
 
 function VerifyStep({ details, onBack }: { details: OnboardingDetails; onBack: () => void }) {
+  const text = useText()
   const navigate = useNavigate()
   const { tenantId: routeTenantId } = useTenant()
-  const { invitation, invited, completeOnboarding, getTenantRef } = useOnboarding()
+  const { invitation, invited, isPlatform, completeOnboarding, getTenantRef } = useOnboarding()
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -344,6 +360,8 @@ function VerifyStep({ details, onBack }: { details: OnboardingDetails; onBack: (
 
     const result = await run(() => completeOnboarding(details, code.join('')))
     if (result === 'success') {
+      // A new Platform Admin saves the recovery codes next.
+      if (isPlatform) return navigate(paths.adminAuthenticator, { replace: true })
       const isUser = invited?.role === 'User'
       const tenantRef = getTenantRef()
       const tenantId = tenantRef ? String(tenantRef) : routeTenantId

@@ -1,6 +1,6 @@
 import { AuditLog } from '../../components/AuditLog'
-import { useAuditLog } from '../../hooks/useAuditLog'
+import { useAdminAuditLog } from '../../hooks/useAuditLog'
 
 export function AdminAuditLogPage() {
-  return <AuditLog events={useAuditLog()} />
+  return <AuditLog {...useAdminAuditLog()} />
 }
