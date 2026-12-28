@@ -16,6 +16,15 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Audit retests 18 Dec 19:15 and 20:15: fixes
+
+- **S1:** the token the tester sees (`support-tracker-token`) is a leftover of an older project that ran on localhost:5173. The app now removes that one key when it starts (`src/legacyStorage.ts`). It can be deleted later.
+- **S4b:** `npm run dev` now sends a Content-Security-Policy too (`devSecurityHeaders` in `securityHeaders.ts`): the same rules as the built app, loosened only for the live-reload script and web socket. Needs a restart of `npm run dev`. The production web server must send the strict policy (`pageSecurityHeaders`).
+- **N18:** the loading screen (the start page and the app's own) shows a quiet spinner and follows the device's light or dark setting.
+- **N19:** no change needed. `user.signed_in` is written only after the password and the authenticator code are accepted (`routes/auth.ts`, verify-code); the three records are real sign-ins from this computer.
+- **N20:** `emptyCode` moved to its own file (done earlier).
+- **Not changed:** D5 (decided: comments are on the card's Activity tab, not in the workspace log), A4 and D7 (the report names no new element).
+
 ## Two more transitions (picked by the user, 18 Dec 2026)
 
 - **Search that opens:** from tablet width up, the search in the top bar (workspace pages, User pages and Platform Admin) is a round button. It grows into the box when pressed, tabbed to or opened with the / key, stays open while something is typed, and shrinks back when left empty. On phones it stays a full-width box. Styles: `components/searchStyles.ts`.

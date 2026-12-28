@@ -1,11 +1,30 @@
 /**
  * The rules the browser follows for the pages of the built app. `npm run preview` sends them; the production web
- * server must send the same ones. `npm run dev` sends only the basic ones: its live reload needs inline scripts.
+ * server must send the same ones. `npm run dev` sends a looser policy: its live reload needs an inline script and a
+ * web socket. It still stops pages from loading anything from other websites.
  */
 export const basicSecurityHeaders = {
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
+}
+
+export const devSecurityHeaders = {
+  ...basicSecurityHeaders,
+  'Content-Security-Policy': [
+    "default-src 'self'",
+    // React's live reload starts with an inline script.
+    "script-src 'self' 'unsafe-inline'",
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    // Vite's live reload talks over a web socket on the same address.
+    "connect-src 'self' ws://localhost:* ws://127.0.0.1:*",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; '),
 }
 
 export const pageSecurityHeaders = {
