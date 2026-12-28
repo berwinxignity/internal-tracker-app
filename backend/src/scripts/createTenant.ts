@@ -1,6 +1,7 @@
 // npm run tenant:create -- --slug acme --name "Acme Ltd" [--timezone Asia/Kolkata]
 // Adds a client to the register, creates its own database and tables, then marks it ready.
 import { parseArgs } from 'node:util'
+import { config } from '../config.js'
 import { createDatabaseIfMissing } from '../db/createDatabase.js'
 import { migrate } from '../db/migrate.js'
 import { adminPool, closeAllPools, tenantPool } from '../db/pools.js'
@@ -24,7 +25,7 @@ try {
     [slug, name, timezone],
   )
   const tenant = rows[0]!
-  const dbName = `xignity_control_c${tenant.public_ref}`
+  const dbName = `${config.adminDbName}_c${tenant.public_ref}`
   await adminPool.query('UPDATE tenants SET db_name = $1 WHERE id = $2', [dbName, tenant.id])
 
   // 2. Create its database and tables.

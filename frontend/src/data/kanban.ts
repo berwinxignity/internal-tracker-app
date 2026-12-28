@@ -11,6 +11,8 @@ export interface Stage {
   name: string
   /** Exactly one stage of a board is the Done stage. */
   isDone: boolean
+  /** Colour 1 to 6, kept when the stage is moved. The Done stage has none. */
+  tone?: number
 }
 
 export interface Card {
@@ -39,8 +41,8 @@ export interface Kanban {
 /** Colour of each label: the number of a --color-client colour in colors.css. */
 export const labelColors: Readonly<Record<string, number>> = { Planning: 4, Carriers: 1, Compliance: 2, Docs: 5, Risk: 6 }
 
-const toDo: Stage = { id: 'to-do', name: 'To Do', isDone: false }
-const inProgress: Stage = { id: 'in-progress', name: 'In Progress', isDone: false }
+const toDo: Stage = { id: 'to-do', name: 'To Do', isDone: false, tone: 1 }
+const inProgress: Stage = { id: 'in-progress', name: 'In Progress', isDone: false, tone: 2 }
 const done: Stage = { id: 'done', name: 'Done', isDone: true }
 
 /** What every new board starts with. */

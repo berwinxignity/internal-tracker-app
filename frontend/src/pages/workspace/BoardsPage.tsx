@@ -2,9 +2,10 @@ import { useActiveSlide } from '../../hooks/useActiveSlide'
 import { SlideMarker } from '../../components/SlideMarker'
 import { useState } from 'react'
 import { Link, Outlet, useNavigate } from 'react-router'
+import { ArchiveBoardItem } from '../../components/ArchiveBoardItem'
 import { BoardFormDialog } from '../../components/BoardFormDialog'
 import { Button } from '../../components/Button'
-import { AddPersonIcon, ArchiveIcon, EditIcon, MoreIcon, RestoreIcon, SearchIcon, StarIcon } from '../../components/icons'
+import { AddPersonIcon, EditIcon, MoreIcon, RestoreIcon, SearchIcon, StarIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
 import { PopupMenu, PopupMenuItem } from '../../components/PopupMenu'
 import { Select } from '../../components/Select'
@@ -185,6 +186,7 @@ function BoardCard({ board }: { board: Board }) {
         )}
         <BoardCardMenu board={board} />
       </div>
+      {board.description && <p className="line-clamp-2 text-13 leading-normal wrap-anywhere text-muted">{board.description}</p>}
       <div className="mt-auto flex justify-between gap-3 border-t border-divider pt-2.5 text-13 text-body">
         <span>
           <b className="text-text">{openCards(board)}</b>
@@ -240,15 +242,14 @@ function BoardCardMenu({ board }: { board: Board }) {
               >
                 {text.access}
               </PopupMenuItem>
-              <PopupMenuItem
-                icon={<ArchiveIcon size={18} />}
-                onClick={() => {
+              <ArchiveBoardItem
+                className="flex w-full items-center gap-3 px-4 py-2.5 text-left text-14 font-medium hover:bg-page-tint pointer-coarse:min-h-11"
+                onArchive={() => {
+                  close()
                   updateBoard(board.id, { status: 'archived' })
                   showMessage(boardMenu.messages.archived(board.name))
                 }}
-              >
-                {text.archive}
-              </PopupMenuItem>
+              />
             </>
           )
         }

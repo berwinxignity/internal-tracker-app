@@ -69,9 +69,9 @@ export function KanbanStage({
   /** Files from outside the page, not a card being moved. */
   const isFileDrag = (event: DragEvent) => !isReadOnly && !draggedId && event.dataTransfer.types.includes('Files')
   const { stages } = useKanban(boardId)
-  // Open stages take the colours 1 to 6 in turn; the Done stage is always green.
+  // A stage keeps its own colour (1 to 6); the Done stage is always green.
   const openStages = stages.filter((item) => !item.isDone)
-  const tone = stage.isDone ? 'done' : (openStages.findIndex((item) => item.id === stage.id) % 6) + 1
+  const tone = stage.isDone ? 'done' : (stage.tone ?? (openStages.findIndex((item) => item.id === stage.id) % 6) + 1)
   // The cards inside read these too.
   const toneColors = {
     '--column': `var(--color-column-${tone})`,

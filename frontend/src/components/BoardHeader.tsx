@@ -38,8 +38,8 @@ export function BoardHeader({ board, onAskDelete, onEditRule, onMessage }: Board
   return (
     <>
       <div className="min-w-0 flex-1">
-        <nav aria-label={text.breadcrumb} className="truncate text-12 text-muted max-tablet:hidden">
-          <TextLink to={paths.workspaceBoards(tenantId)}>{text.boards}</TextLink> / {board.name}
+        <nav aria-label={text.breadcrumb} className="-my-[3px] truncate py-[3px] text-12 text-muted max-tablet:hidden">
+          <TextLink to={paths.workspaceBoards(tenantId)} className="-my-[3px] inline-block py-[3px]">{text.boards}</TextLink> / {board.name}
         </nav>
         <h1 className="truncate text-18 font-bold tablet:mt-0.5 tablet:text-20">{board.name}</h1>
       </div>

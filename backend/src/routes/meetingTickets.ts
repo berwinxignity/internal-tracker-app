@@ -103,6 +103,7 @@ export async function meetingTicketRoutes(app: FastifyInstance) {
     if (!ctx) return
     const noteId = asText((request.body as Record<string, unknown> | undefined)?.noteId, 40)
     if (!isNoteId(noteId) || !(await settingsOf(ctx))) return notFound(reply)
+    if (!(await isAiReady())) return reply.code(409).send({ error: 'ai_not_set_up' })
     await queueMeeting(ctx.pool, ctx.tenantId, noteId)
     await ctx.pool.query(
       "UPDATE granola_meetings SET status = 'queued', attempts = 0, error = '' WHERE tenant_id = $1 AND note_id = $2 AND status <> 'processing'",

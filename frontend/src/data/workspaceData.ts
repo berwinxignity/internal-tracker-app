@@ -3,7 +3,7 @@ import { reloadDetails } from './cardDetails'
 import { createStore } from './createStore'
 import { getKanbanTenant, reloadKanban } from './kanban'
 import { reloadPeople } from './people'
-import { reloadTimeZones } from './workspaceProfile'
+import { reloadProfile, reloadTimeZones } from './workspaceProfile'
 
 /** False while the boards and cards are still on their way, so a page does not call a board missing too early. */
 export const workspaceLoadedStore = createStore(false)
@@ -18,7 +18,7 @@ export function loadWorkspaceData(): Promise<unknown> {
   // The time zone first: it decides the day of everything read after it.
   const inZone = reloadTimeZones(getKanbanTenant())
     .catch(() => undefined)
-    .then(() => Promise.allSettled([reloadPeople(), reloadKanban()]))
+    .then(() => Promise.allSettled([reloadPeople(), reloadKanban(), reloadProfile(getKanbanTenant())]))
   return Promise.allSettled([inZone, reloadBoards()]).then(() => {
     workspaceLoadedStore.set(true)
     return reloadDetails().catch(() => undefined)

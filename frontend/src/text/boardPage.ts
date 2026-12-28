@@ -27,6 +27,7 @@ export const boardPage = {
   comments: (count: number) => `${count} ${count === 1 ? 'comment' : 'comments'}`,
   dropHere: 'Drop here',
   move: (id: string) => `Move ${id} to another stage`,
+  moveNext: (id: string, stage: string) => `Move ${id} to ${stage}`,
   moveTitle: (id: string) => `Move ${id} to`,
   moved: (id: string, stage: string, isDone: boolean) => `${id} moved to ${stage}${isDone ? ' · marked complete' : ''}`,
   addSeveral: 'Add several',
@@ -62,6 +63,7 @@ export const boardPage = {
     deleted: (name: string) => `${name} deleted`,
     add: '+ Add stage',
     name: 'Stage name',
+    nameRequired: 'Enter a stage name.',
     nameTaken: 'This board already has that stage.',
     confirm: {
       title: (name: string) => `Delete the “${name}” stage?`,

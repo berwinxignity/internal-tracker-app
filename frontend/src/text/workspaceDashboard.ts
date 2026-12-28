@@ -17,6 +17,11 @@ export const workspaceDashboard = {
     signedOut: 'Inactive 7+ days',
     signedOutNote: 'Auto signed out',
   },
+  mine: {
+    title: 'My open cards',
+    count: (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`,
+    none: 'No open cards are assigned to you.',
+  },
   overdue: {
     title: 'Overdue',
     count: (count: number) => `${count} ${count === 1 ? 'card' : 'cards'}`,

@@ -68,7 +68,10 @@ export function useCard(boardId: string, cardId: string) {
       data.updateStep(key, id, { isDone: !step.isDone })
       data.addActivity(key, { who, action: step.isDone ? 'reopened the step' : 'completed the step', result: step.text })
     },
-    renameStep: (id: number, text: string) => data.updateStep(key, id, { text }),
+    renameStep(id: number, text: string) {
+      data.updateStep(key, id, { text })
+      data.addActivity(key, { who, action: 'edited the step', result: text })
+    },
     deleteStep(id: number) {
       const step = findStep(id)
       data.deleteStep(key, id)

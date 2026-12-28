@@ -1,4 +1,4 @@
-/** Stand-in for the backend that holds personal and workspace settings. Kept in memory. */
+/** Personal and workspace settings. Name, picture, notification choices and time zones are saved by the backend. */
 import { api } from '../api'
 import { setTimeZone } from '../dates'
 import { createStore } from './createStore'
@@ -58,6 +58,26 @@ export function updateProfile(key: string, changes: Partial<WorkspaceProfile>) {
   const isNewZone = timeZone !== undefined && timeZone !== getProfile(key).timeZone
   putProfile(key, changes)
   if (isNewZone) saveTimeZones({ own: timeZone }, key)
+}
+
+interface SavedProfile {
+  email: string
+  photo: string | null
+  preferences: Readonly<Record<string, { inApp: boolean; email: boolean }>>
+}
+
+/** The signed-in person's picture and notification choices, from the backend. */
+export async function reloadProfile(tenantId: string) {
+  const saved = await api<SavedProfile>('GET', '/workspace/profile')
+  putProfile(toProfileKey(tenantId, saved.email), {
+    photo: saved.photo,
+    preferences: newProfile.preferences.map((item) => ({ ...item, ...saved.preferences[item.label] })),
+  })
+}
+
+/** The screen has changed already; if saving fails, what is really saved is shown again. */
+export function saveProfileChanges(tenantId: string, changes: { name?: string; photo?: string | null; preference?: NotificationPreference }) {
+  return api('PATCH', '/workspace/profile', changes).catch(() => reloadProfile(tenantId).catch(() => undefined))
 }
 
 /** Time zone of each workspace. Empty: use the platform default. */

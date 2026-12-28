@@ -86,7 +86,7 @@ function Profile() {
     <form noValidate onSubmit={handleSubmit} className={card}>
       <h2 className={heading}>{words.title}</h2>
       <div className="flex items-center gap-4">
-        <PersonAvatar name={name} photo={photo} color={currentPerson.color} className="size-16 text-22 font-semibold" />
+        <PersonAvatar name={name.trim() || (session?.name ?? '')} photo={photo} color={currentPerson.color} className="size-16 text-22 font-semibold" />
         <UploadButton
           label={words.changePhoto}
           types={['image/png', 'image/jpeg', 'image/webp']}

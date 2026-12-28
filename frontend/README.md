@@ -1,6 +1,6 @@
 # Internal Tracker: front end
 
-React, TypeScript, Vite, Tailwind and React Router. There is no backend yet: data is sample data, kept in memory, and resets when the page is refreshed.
+React, TypeScript, Vite, Tailwind and React Router. The app is being connected to the backend in `../backend` (start it too, see its README). A few actions are still stand-ins that reset when the page is refreshed, for example forgot password, replace authenticator and sign out other devices.
 
 ## Run it
 

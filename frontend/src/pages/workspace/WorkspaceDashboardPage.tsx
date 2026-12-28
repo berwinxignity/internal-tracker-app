@@ -12,6 +12,7 @@ import { useBoards } from '../../hooks/useBoards'
 import { useTenant } from '../../hooks/useTenant'
 import { useWorkspaceSession } from '../../hooks/useWorkspaceAuth'
 import { useWorkspaceDashboard } from '../../hooks/useWorkspaceDashboard'
+import { formatDate } from '../../formatDate'
 import { paths } from '../../paths'
 import { workspaceDashboard as text } from '../../text/workspaceDashboard'
 import { tabTitle } from '../../text/common'
@@ -21,7 +22,7 @@ const row = 'flex items-center gap-3 border-t border-divider py-3 text-14 hover:
 const MAX_ROWS = 10
 const MAX_BOARDS = 3
 
-const sectionIds = { overdue: 'overdue', highPriority: 'high-priority', inactive: 'inactive' }
+const sectionIds = { mine: 'my-open-cards', overdue: 'overdue', highPriority: 'high-priority', inactive: 'inactive' }
 
 export function WorkspaceDashboardPage() {
   const { tenantId } = useTenant()
@@ -46,6 +47,7 @@ export function WorkspaceDashboardPage() {
       <CardNumbers />
       <PeopleNumbers />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-4">
+        <MyOpenCards />
         <Overdue />
         <HighPriority />
         <YourBoards />
@@ -84,11 +86,8 @@ function NumberCard({ to, label, value, icon, note, isAlert }: NumberCardProps) 
     </>
   )
 
-  return to.startsWith('#') ? (
-    <a href={to} className={className}>
-      {content}
-    </a>
-  ) : (
+  // The router also handles "#section", so the address always shows the section that was chosen.
+  return (
     <Link to={to} className={className}>
       {content}
     </Link>
@@ -102,13 +101,13 @@ function Dot({ className }: { className: string }) {
 function CardNumbers() {
   const { tenantId } = useTenant()
   const { boards } = useBoards()
-  const { myOpenCards, overdue, highPriority } = useWorkspaceDashboard()
+  const { myCards, overdue, highPriority } = useWorkspaceDashboard()
   const boardsPath = paths.workspaceBoards(tenantId)
 
   return (
     <div className="grid grid-cols-2 gap-3 tablet:grid-cols-[repeat(auto-fit,minmax(190px,1fr))] tablet:gap-4">
       <NumberCard to={boardsPath} label={text.kpi.boards} value={boards.length} />
-      <NumberCard to={boardsPath} label={text.kpi.myOpenCards} value={myOpenCards} />
+      <NumberCard to={`#${sectionIds.mine}`} label={text.kpi.myOpenCards} value={myCards.length} />
       <NumberCard
         to={`#${sectionIds.overdue}`}
         label={text.kpi.overdue}
@@ -190,6 +189,24 @@ function Panel({ id, title, aside, emptyText, children }: PanelProps) {
       </div>
       {children.length > 0 ? children : <p className="border-t border-divider pt-3 text-14 text-muted">{emptyText}</p>}
     </section>
+  )
+}
+
+function MyOpenCards() {
+  const { tenantId } = useTenant()
+  const { myCards } = useWorkspaceDashboard()
+  const words = text.mine
+
+  return (
+    <Panel id={sectionIds.mine} title={words.title} aside={words.count(myCards.length)} emptyText={words.none}>
+      {myCards.map((item) => (
+        <Link key={item.id} to={paths.workspaceCard(tenantId, item.boardId, item.id)} className={row}>
+          <span className="font-[family-name:ui-monospace,Menlo,monospace] text-12 text-muted">{item.id}</span>
+          <span className="min-w-0 flex-1 wrap-anywhere">{item.title}</span>
+          <span className="text-12 whitespace-nowrap text-muted">{item.due ? formatDate(item.due) : ''}</span>
+        </Link>
+      ))}
+    </Panel>
   )
 }
 

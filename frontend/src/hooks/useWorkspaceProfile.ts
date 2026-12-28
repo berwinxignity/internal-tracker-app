@@ -28,12 +28,17 @@ export function useWorkspaceProfile() {
     verifyCode: auth.verifyCode,
 
     saveProfile(name: string, changes: Pick<data.WorkspaceProfile, 'photo' | 'timeZone'>) {
-      if (session && name !== session.name) {
+      const isRenamed = session !== null && name !== session.name
+      const isNewPhoto = changes.photo !== profile.photo
+      if (session && isRenamed) {
         renamePerson(tenantId, session.name, name)
         auth.rename(name)
       }
       update(changes)
-      recordOwn('Profile updated', 'account.profile_updated', 'Profile details changed')
+      // The time zone is saved by update; the backend writes the Activity Log line for the rest.
+      if (isRenamed || isNewPhoto) {
+        return data.saveProfileChanges(tenantId, { ...(isRenamed && { name }), ...(isNewPhoto && { photo: changes.photo }) })
+      }
     },
 
     isPasswordAllowed(password: string, current: string) {
@@ -50,12 +55,13 @@ export function useWorkspaceProfile() {
       recordOwn('Other sessions signed out', 'auth.sessions_revoked', 'Other sessions ended')
     },
 
-    togglePreference: (label: string, channel: 'inApp' | 'email') =>
-      update({
-        preferences: profile.preferences.map((item) =>
-          item.label === label ? { ...item, [channel]: !item[channel] } : item,
-        ),
-      }),
+    togglePreference(label: string, channel: 'inApp' | 'email') {
+      const current = profile.preferences.find((item) => item.label === label)
+      if (!current) return
+      const preference = { ...current, [channel]: !current[channel] }
+      update({ preferences: profile.preferences.map((item) => (item.label === label ? preference : item)) })
+      void data.saveProfileChanges(tenantId, { preference })
+    },
   }
 }
 

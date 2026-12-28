@@ -188,7 +188,8 @@ export async function createWorkspace(input: NewWorkspaceInput, adminId: string)
       }
     }
 
-    dbName = `xignity_control_c${tenant.public_ref}`
+    // Named after the admin database, so a test setup never touches the real clients.
+    dbName = `${config.adminDbName}_c${tenant.public_ref}`
     await adminPool.query('UPDATE tenants SET db_name = $1 WHERE id = $2', [dbName, tenant.id])
     databaseCreated = await createDatabaseIfMissing(dbName)
     const pool = tenantPool(dbName)

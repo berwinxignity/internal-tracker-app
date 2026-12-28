@@ -114,7 +114,8 @@ function BoardView({ board }: { board: Board }) {
   function isVisible(card: Card) {
     if (query && !card.title.toLowerCase().includes(query)) return false
     if (filters.includes('mine') && !(me && card.assigneeIds.includes(me.id))) return false
-    if (filters.includes('high') && card.priority !== 'High') return false
+    // Open cards only, like the number on the Dashboard.
+    if (filters.includes('high') && (card.priority !== 'High' || card.stageId === doneId)) return false
     return !filters.includes('overdue') || (card.due !== null && card.due < today && card.stageId !== doneId)
   }
 
@@ -369,11 +370,13 @@ function AddStage({ boardId }: { boardId: string }) {
   const { stages, addStage } = useKanban(boardId)
   const [isOpen, setIsOpen] = useState(false)
   const [name, setName] = useState('')
+  const [isMissing, setIsMissing] = useState(false)
   const isTaken = stages.some((stage) => stage.name.toLowerCase() === name.trim().toLowerCase())
 
   function close() {
     setIsOpen(false)
     setName('')
+    setIsMissing(false)
   }
 
   // The button and the form share this place, so opening the form moves no column.
@@ -400,7 +403,8 @@ function AddStage({ boardId }: { boardId: string }) {
         className="absolute top-0 right-0 z-10 flex w-[240px] flex-col gap-2 rounded-icon border-2 border-dashed border-input-border bg-surface p-3"
         onSubmit={(event: SubmitEvent<HTMLFormElement>) => {
           event.preventDefault()
-          if (!name.trim() || isTaken) return
+          if (!name.trim()) return setIsMissing(true)
+          if (isTaken) return
           addStage(name.trim())
           close()
         }}
@@ -408,7 +412,7 @@ function AddStage({ boardId }: { boardId: string }) {
         <input
           autoFocus
           aria-label={text.stage.name}
-          aria-invalid={isTaken || undefined}
+          aria-invalid={isTaken || (isMissing && !name.trim()) || undefined}
           placeholder={text.stage.name}
           maxLength={40}
           value={name}
@@ -418,13 +422,18 @@ function AddStage({ boardId }: { boardId: string }) {
           }}
           className="h-10 w-full rounded-control border border-input-border bg-surface px-3 text-14 text-text placeholder:text-muted aria-invalid:border-danger pointer-coarse:text-16"
         />
+        {isMissing && !name.trim() && (
+          <span role="alert" className="text-12 font-medium text-danger">
+            {text.stage.nameRequired}
+          </span>
+        )}
         {isTaken && (
           <span role="alert" className="text-12 font-medium text-danger">
             {text.stage.nameTaken}
           </span>
         )}
         <div className="flex gap-2">
-          <Button type="submit" size="xs" disabled={!name.trim() || isTaken}>
+          <Button type="submit" size="xs" disabled={isTaken}>
             {text.add}
           </Button>
           <Button variant="secondary" size="xs" onClick={close}>

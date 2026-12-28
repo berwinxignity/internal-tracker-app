@@ -33,6 +33,15 @@ const SELECT = `SELECT t.id, t.user_id AS "userId", u.name, t.minutes, t.note, t
 
 const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
 
+/** Writes one Activity Log line about time on a card. */
+const logTime = (
+  ctx: Ctx,
+  request: FastifyRequest,
+  card: { number: number; title: string },
+  action: 'card.timer_started' | 'card.time_added' | 'card.time_removed',
+  change: string,
+) => audit(ctx.pool, request, { userId: ctx.userId, tenantId: ctx.tenantId, action, target: `${ctx.prefix}-${card.number} · ${card.title}`, change })
+
 /** Writes "Timer stopped" in the Activity Log, when the timer added time. */
 const logStop = (ctx: Ctx, request: FastifyRequest, stopped: { cardId: string; title: string; minutes: number } | null) =>
   stopped && stopped.minutes > 0
@@ -91,19 +100,21 @@ export async function cardTimeRoutes(app: FastifyInstance) {
     const found = await openCard(request, reply)
     if (!found) return
     const { ctx, card } = found
-    const stopped = await inTransaction(ctx.pool, async (client) => {
+    const result = await inTransaction(ctx.pool, async (client) => {
       const running = await client.query('SELECT 1 FROM card_timer WHERE user_id = $1 AND card_id = $2', [ctx.userId, card.id])
-      if (running.rowCount) return null
+      if (running.rowCount) return { other: null, started: false }
       const other = await stopTimer(client, ctx)
-      await client.query('INSERT INTO card_timer (user_id, tenant_id, card_id) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [
+      const added = await client.query('INSERT INTO card_timer (user_id, tenant_id, card_id) VALUES ($1, $2, $3) ON CONFLICT (user_id) DO NOTHING', [
         ctx.userId,
         ctx.tenantId,
         card.id,
       ])
-      return other
+      return { other, started: added.rowCount === 1 }
     })
-    await logStop(ctx, request, stopped)
-    return { stopped: stopped && { cardId: stopped.cardId, minutes: stopped.minutes } }
+    await logStop(ctx, request, result.other)
+    if (result.started) await logTime(ctx, request, card, 'card.timer_started', 'Started the timer')
+    const { other } = result
+    return { stopped: other && { cardId: other.cardId, minutes: other.minutes } }
   })
 
   app.post(`${PATH}/stop`, async (request, reply) => {
@@ -136,6 +147,7 @@ export async function cardTimeRoutes(app: FastifyInstance) {
     )
     const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.id = $1`, [added.rows[0]!.id])
     const { userId: _own, ...entry } = rows[0]!
+    await logTime(ctx, request, card, 'card.time_added', `Added ${readable(minutes)}`)
     return { ...entry, canRemove: true }
   })
 
@@ -145,10 +157,11 @@ export async function cardTimeRoutes(app: FastifyInstance) {
     const { ctx, card } = found
     const { id } = request.params as { id: string }
     if (!isUuid(id)) return notFound(reply)
-    const { rows } = await ctx.pool.query<{ userId: string }>('SELECT user_id AS "userId" FROM card_time WHERE id = $1 AND card_id = $2', [id, card.id])
+    const { rows } = await ctx.pool.query<{ userId: string; minutes: number }>('SELECT user_id AS "userId", minutes FROM card_time WHERE id = $1 AND card_id = $2', [id, card.id])
     if (!rows[0]) return notFound(reply)
     if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
     await ctx.pool.query('DELETE FROM card_time WHERE id = $1', [id])
+    await logTime(ctx, request, card, 'card.time_removed', `Removed ${readable(rows[0].minutes)}`)
     return { ok: true }
   })
 }

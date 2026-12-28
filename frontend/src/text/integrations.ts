@@ -57,13 +57,14 @@ export const integrations = {
   },
   notes: {
     title: 'Granola notes',
-    intro: 'Choose a board for a note to add it as a card in the board’s first stage. The note becomes the card’s description.',
+    intro: 'Choose a board for a note to add it as a card in the board’s first stage. The note becomes the card’s description. Every Workspace Admin can read these notes, and they go to the AI service when suggestions are made, so keep passwords and keys out of them.',
     count: (count: number) => `${count} ${count === 1 ? 'note' : 'notes'}`,
     meeting: (date: string, actual: number | null, planned: number | null, people: number) =>
       [date, actual !== null ? `${actual} min` : planned !== null && `${planned} min planned`, people > 0 && `${people} ${people === 1 ? 'person' : 'people'}`]
         .filter(Boolean)
         .join(' · '),
     board: 'Board',
+    chooseBoard: 'Choose a board first.',
     boardFor: (note: string) => `Board for ${note}`,
     choose: 'Choose a board…',
     create: 'Create card',

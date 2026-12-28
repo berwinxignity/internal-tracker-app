@@ -15,9 +15,9 @@ export function AnalyticsHeader({ board }: { board: Board }) {
   return (
     <>
       <div className="min-w-0 flex-1">
-        <nav aria-label={boardPage.breadcrumb} className="truncate text-12 text-muted max-tablet:hidden">
-          <TextLink to={paths.workspaceBoards(tenantId)}>{boardPage.boards}</TextLink> /{' '}
-          <TextLink to={boardPath}>{board.name}</TextLink> / {text.crumb}
+        <nav aria-label={boardPage.breadcrumb} className="-my-[3px] truncate py-[3px] text-12 text-muted max-tablet:hidden">
+          <TextLink className="-my-[3px] inline-block py-[3px]" to={paths.workspaceBoards(tenantId)}>{boardPage.boards}</TextLink> /{' '}
+          <TextLink className="-my-[3px] inline-block py-[3px]" to={boardPath}>{board.name}</TextLink> / {text.crumb}
         </nav>
         <h1 className="truncate text-18 font-bold tablet:mt-0.5 tablet:text-20">{text.pageTitle(board.name)}</h1>
       </div>

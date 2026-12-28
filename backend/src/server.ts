@@ -2,6 +2,8 @@ import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import Fastify from 'fastify'
 import { config, requireSessionSecret } from './config.js'
+import { isCrossSite } from './csrf.js'
+import { createRateLimit, isLimitedPath } from './auth/rateLimit.js'
 import { adminPool, closeAllPools } from './db/pools.js'
 import { activityRoutes } from './routes/activity.js'
 import { timeZoneRoutes } from './routes/timeZones.js'
@@ -15,17 +17,26 @@ import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
 import { welcomeRoutes } from './routes/welcome.js'
+import { profileRoutes } from './routes/profile.js'
 import { isAiReady } from './extract.js'
 import { workspaceRoutes } from './routes/workspace.js'
 import { apiSecurityHeaders } from './securityHeaders.js'
 
 requireSessionSecret()
 
-const app = Fastify({ logger: true })
+const app = Fastify({ logger: true, trustProxy: config.trustProxy && '127.0.0.1' })
 
 // credentials: true lets the browser send the sign-in cookie to the API.
 await app.register(cors, { origin: config.corsOrigin, credentials: true })
 await app.register(cookie)
+
+// A change must come from our own pages, and sign-in routes cannot be tried without end from one address.
+const allowRequest = createRateLimit()
+app.addHook('onRequest', async (request, reply) => {
+  const path = request.url.split('?')[0]!
+  if (isCrossSite(request.method, path, request.headers)) return reply.code(403).send({ error: 'forbidden' })
+  if (isLimitedPath(path) && !allowRequest(request.ip)) return reply.code(429).send({ error: 'locked', message: 'Too many tries. Try again in 15 minutes.' })
+})
 
 // A route that sets one of these itself keeps its own value.
 const securityHeaders = Object.entries(apiSecurityHeaders(config.cookieSecure))
@@ -64,6 +75,7 @@ await app.register(meetingTicketRoutes)
 await app.register(granolaWebhookRoutes)
 await app.register(timeZoneRoutes)
 await app.register(welcomeRoutes)
+await app.register(profileRoutes)
 
 const stopMeetingWorker = await startMeetingWorker()
 

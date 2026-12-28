@@ -16,6 +16,32 @@ Newest module at the top. Module order and rules: `BUILD_PLAN.md`.
 - **Asked the user, no answer yet:** should the contact number be required? It is optional for now.
 - **Sign-in for testing:** see `frontend/README.md`.
 
+## Action-by-action test 28 Dec 18:20: fixes
+
+- Saved now: notification choices, name and picture (new `/api/workspace/profile`, migration `0012`). No notification emails are sent for these choices yet.
+- A stage keeps its colour when moved (same migration). New stages take the least used colour.
+- Messages added where nothing happened: Suggest tickets with no AI set up, Create card and Move card with no board, Add stage with no name.
+- The High priority board filter leaves out Done cards, like the Dashboard.
+- More boards search is focused when it opens; the move button's tooltip names the next stage; editing a step's text is in the card's Activity; the avatar stays while the name is empty; the Dashboard tiles update the address.
+- **Not in the design, to confirm:** "Archive board" asks first; board description on the Your Boards card; "My open cards" list on the Dashboard; the new message wording.
+- Dragging within one column: the code and an API test reorder correctly; not tried with a mouse in a browser.
+- Not changed: the tour popups; Settings opening scrolled (not reproduced by reading the code); the loading screen on reload (needs a design); phone layout (user tests it); `unsafe-inline` is only on the dev server.
+- Every database needs `npm run db:migrate` for `0012` (run on the two local client databases).
+
+## Audit retest 28 Dec 18:15: fixes (user: "fix every issue")
+
+- **D5 (changes the 18 Dec decision below):** the workspace Activity Log now also records comments, replies, comment edits and deletes, steps (added, completed, reopened, renamed, deleted), description changes, timer started, and hours added or removed by hand. It never holds the text. Likes and reactions are left out.
+- **S9:** every change must carry the header `x-tracker-request` (`csrf.ts`, sent by `src/api.ts`), else 403. The Granola webhook is exempt (signed).
+- **S8:** one network address may call the sign-in, password and invitation routes 100 times in 15 minutes (`auth/rateLimit.ts`), on top of the lock per account. Behind a web server set `TRUST_PROXY=true`.
+- **N19:** a "Signed in" record now says "Password and authenticator code" or "Password and recovery code".
+- **A4:** card titles on the board and the breadcrumb links are at least 24 px tall.
+- **D4 / N13:** a new step no longer pushes the comment box away from the pointer (`CardSteps.tsx`).
+- **S5 / N5:** the Granola notes heading warns who can read the notes and that they go to the AI service. New wording, not in the design.
+- **Also:** client databases are now named after the admin database (same names as before by default), so tests cannot touch real clients.
+- **Already fine:** S1, S4, S6, S7, S10 (the built app allows no inline script), N1 to N18, N20, P1, F4. The "Inactive 7+ days" tile and panel are both in the requirements.
+- **Tests:** `npm test` in both folders (time zones were already covered); `npm run test:api` in `backend/` runs the server against temporary databases. Not tried in a browser.
+- **Still open:** phone-width layout not tested; forgot password only pretends; choosing which Granola notes are read; CSV export, email delivery and light theme have no automated test.
+
 ## Audit retests 18 Dec 19:15 and 20:15: fixes
 
 - **S1:** the token the tester sees (`support-tracker-token`) is a leftover of an older project that ran on localhost:5173. The app now removes that one key when it starts (`src/legacyStorage.ts`). It can be deleted later.

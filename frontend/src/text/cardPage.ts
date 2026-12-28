@@ -49,6 +49,7 @@ export const cardPage = {
     board: 'Board',
     stage: 'Stage',
     choose: 'Choose a board…',
+    chooseFirst: 'Choose a board first.',
     noBoards: 'There is no other active board to move it to.',
     unassigned: (names: string, board: string) =>
       `${names} ${names.includes(' and ') ? 'have' : 'has'} no access to ${board} and will be taken off the card.`,

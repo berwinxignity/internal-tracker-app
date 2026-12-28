@@ -11,6 +11,7 @@
     "start": "tsx --env-file-if-exists=.env src/server.ts",
     "build": "tsc --noEmit",
     "test": "node --test",
+    "test:api": "node --test tests/api.integration.mjs",
     "db:setup": "tsx --env-file-if-exists=.env src/scripts/setup.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
     "tenant:create": "tsx --env-file-if-exists=.env src/scripts/createTenant.ts",

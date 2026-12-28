@@ -11,13 +11,14 @@ import { TextField } from '../../components/TextField'
 import { formatClock, formatTime, toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useGranola, useLoadGranola, type GranolaNote } from '../../hooks/useGranola'
-import { useSuggestTickets } from '../../hooks/useMeetingTickets'
+import { useIsAiReady, useSuggestTickets } from '../../hooks/useMeetingTickets'
 import { usePending } from '../../hooks/usePending'
 import { useShowMessage } from '../../hooks/useShowMessage'
 import { useTenant } from '../../hooks/useTenant'
 import { paths } from '../../paths'
 import { fromMarkdown, toPreviewLines } from '../../richContent'
 import { integrations as text } from '../../text/integrations'
+import { meetingTickets as meetingText } from '../../text/meetingTickets'
 import { tabTitle } from '../../text/common'
 
 const panel = 'rounded-panel border border-card-border bg-surface'
@@ -195,11 +196,13 @@ function NoteRow({ note }: { note: GranolaNote }) {
   const [boardId, setBoardId] = useState('')
   const [isShowingMeeting, setIsShowingMeeting] = useState(false)
   const suggestTickets = useSuggestTickets()
+  const isAiReady = useIsAiReady()
   const made = getCard(note)
   const words = text.notes
 
   async function create() {
     if (isPending) return // a second click must not add the card twice
+    if (!boardId) return showMessage(text.notes.chooseBoard)
     const board = boards.find(({ id }) => id === boardId)
     try {
       const card = await run(() => createCard(note, boardId))
@@ -242,6 +245,7 @@ function NoteRow({ note }: { note: GranolaNote }) {
           size="xs"
           className="mt-2.5 ml-2 pointer-coarse:h-10"
           onClick={() => {
+            if (!isAiReady) return showMessage(meetingText.errors.ai_not_set_up)
             suggestTickets(note.id)
               .then(() => showMessage(text.notes.suggesting))
               .catch(() => undefined) // not saved: a message says so
@@ -270,7 +274,7 @@ function NoteRow({ note }: { note: GranolaNote }) {
             onChange={setBoardId}
             className="flex-[1_1_220px] tablet:max-w-[320px]"
           />
-          <Button size="bar" disabled={!boardId || isPending} className="max-tablet:flex-[1_1_100%]" onClick={create}>
+          <Button size="bar" disabled={isPending} className="max-tablet:flex-[1_1_100%]" onClick={create}>
             {isPending ? words.creating : words.create}
           </Button>
         </div>

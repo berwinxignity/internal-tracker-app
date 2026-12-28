@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
+import { audit, type AUDIT_ACTIONS } from '../audit.js'
 import {
   asText,
   colorOf,
@@ -88,6 +89,13 @@ async function findComment(ctx: Ctx, card: CardRow, seq: string, reply: FastifyR
   return rows[0] ?? null
 }
 
+/**
+ * One line of the workspace Activity Log about a card. It says what was done, never the text of a comment,
+ * step or description.
+ */
+const logCard = (ctx: Ctx, request: FastifyRequest, card: CardRow, action: keyof typeof AUDIT_ACTIONS, change: string) =>
+  audit(ctx.pool, request, { userId: ctx.userId, tenantId: ctx.tenantId, action, target: `${ctx.prefix}-${card.number} · ${card.title}`, change })
+
 export async function detailsRoutes(app: FastifyInstance) {
   /** Details of every card the person may open, so the board can show comment counts and the analytics can use the activity. */
   app.get('/api/workspace/details', async (request, reply) => {
@@ -142,6 +150,7 @@ export async function detailsRoutes(app: FastifyInstance) {
     const text = asRich((request.body as Record<string, unknown> | undefined)?.description)
     if (text === null) return reply.code(400).send({ error: 'invalid_request' })
     await ctx.pool.query('UPDATE cards SET body = $1, updated_at = now() WHERE id = $2', [text, card.id])
+    await logCard(ctx, request, card, 'card.updated', 'Changed: description')
     return { ok: true }
   })
 
@@ -158,6 +167,7 @@ export async function detailsRoutes(app: FastifyInstance) {
        VALUES ($1, $2, $3, coalesce((SELECT max(position) + 1 FROM card_steps WHERE card_id = $2), 0)) RETURNING seq`,
       [ctx.tenantId, card.id, text],
     )
+    await logCard(ctx, request, card, 'card.step_added', 'Added a step')
     return { id: Number(rows[0]!.seq), text, isDone: false }
   })
 
@@ -173,7 +183,10 @@ export async function detailsRoutes(app: FastifyInstance) {
       `UPDATE card_steps SET text = coalesce($3, text), done = coalesce($4, done) WHERE card_id = $1 AND seq = $2`,
       [card.id, Number(seq), typeof body.text === 'string' && asText(body.text, 300) ? asText(body.text, 300) : null, typeof body.isDone === 'boolean' ? body.isDone : null],
     )
-    return result.rowCount === 1 ? { ok: true } : notFound(reply)
+    if (result.rowCount !== 1) return notFound(reply)
+    const change = body.isDone === true ? 'Completed a step' : body.isDone === false ? 'Reopened a step' : 'Renamed a step'
+    await logCard(ctx, request, card, 'card.step_changed', change)
+    return { ok: true }
   })
 
   app.post('/api/workspace/cards/:cardId/steps/:seq/delete', async (request, reply) => {
@@ -183,7 +196,8 @@ export async function detailsRoutes(app: FastifyInstance) {
     const card = await findCard(ctx, cardId, reply)
     if (!card) return
     if (!/^\d{1,15}$/.test(seq)) return notFound(reply)
-    await ctx.pool.query('DELETE FROM card_steps WHERE card_id = $1 AND seq = $2', [card.id, Number(seq)])
+    const removed = await ctx.pool.query('DELETE FROM card_steps WHERE card_id = $1 AND seq = $2', [card.id, Number(seq)])
+    if (removed.rowCount) await logCard(ctx, request, card, 'card.step_deleted', 'Deleted a step')
     return { ok: true }
   })
 
@@ -241,6 +255,8 @@ export async function detailsRoutes(app: FastifyInstance) {
       }
     })
     const row = (await ctx.pool.query<CommentRow>(`${COMMENT_SELECT} WHERE cm.id = $1`, [commentId])).rows[0]!
+    if (replyTo === null) await logCard(ctx, request, card, 'card.comment_added', image ? 'Added a comment with a picture' : 'Added a comment')
+    else await logCard(ctx, request, card, 'card.comment_replied', 'Replied to a comment')
     return toComment(row)
   })
 
@@ -266,6 +282,7 @@ export async function detailsRoutes(app: FastifyInstance) {
     const text = asRich((request.body as Record<string, unknown> | undefined)?.text)
     if (text === null) return reply.code(400).send({ error: 'invalid_request' })
     await found.ctx.pool.query('UPDATE card_comments SET body = $1, edited_at = now() WHERE id = $2', [text, found.comment.id])
+    await logCard(found.ctx, request, found.card, 'card.comment_edited', 'Edited a comment')
     return { ok: true }
   })
 
@@ -280,6 +297,7 @@ export async function detailsRoutes(app: FastifyInstance) {
       await client.query('DELETE FROM comment_likes WHERE comment_id = $1', [found.comment.id])
       await client.query('DELETE FROM comment_reactions WHERE comment_id = $1', [found.comment.id])
     })
+    if (!found.comment.deleted_at) await logCard(found.ctx, request, found.card, 'card.comment_deleted', 'Deleted a comment')
     return { ok: true }
   })
 

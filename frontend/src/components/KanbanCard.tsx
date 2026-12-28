@@ -87,7 +87,8 @@ export function KanbanCard({
         aria-label={`${card.id} ${card.title}`}
         // Dragging the title must drag the card, not the link.
         draggable={false}
-        className={`line-clamp-3 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-link-hover ${
+        // At least 24 px to press, without moving what is around it.
+        className={`-my-0.5 line-clamp-3 min-h-6 text-14 leading-[1.4] font-semibold wrap-anywhere hover:text-link-hover ${
           stage.isDone ? 'text-muted line-through' : ''
         }`}
       >
@@ -162,6 +163,8 @@ function MoveButton({ boardId, card, stage, onMove }: MoveButtonProps) {
       <button
         type="button"
         aria-label={text.move(card.id)}
+        // A click goes to the next stage; say which.
+        data-tooltip={next ? text.moveNext(card.id, next.name) : text.move(card.id)}
         onClick={(event) => {
           const isMouse = event.detail > 0 && window.matchMedia('(pointer: fine)').matches
           if (isMouse && next) onMove(next)

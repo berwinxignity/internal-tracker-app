@@ -186,7 +186,13 @@ export async function authRoutes(app: FastifyInstance) {
 
     clearFailures(ticket.email)
     await startTenantSession(reply, ticket.tenantRef, ticket.userId)
-    await audit(pool, request, { userId: ticket.userId, tenantId: user.tenant_id, action: 'user.signed_in' })
+    await audit(pool, request, {
+      userId: ticket.userId,
+      tenantId: user.tenant_id,
+      action: 'user.signed_in',
+      // So the log shows that both steps were passed.
+      change: looksLikeRecoveryCode(code) ? 'Password and recovery code' : 'Password and authenticator code',
+    })
     return { role: roleOf(user.tenant_role), name: user.name, email: user.email, tenantRef: ticket.tenantRef, tenantName: await workspaceNameOf(ticket.tenantRef) }
   })
 

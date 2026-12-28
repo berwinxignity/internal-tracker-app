@@ -33,6 +33,8 @@ export const config = {
     password: text('SMTP_PASSWORD', ''),
     from: text('MAIL_FROM', ''),
   },
+  /** Behind a web server on this machine, set TRUST_PROXY=true so the visitor's own address is used (rate limit, logs). */
+  trustProxy: text('TRUST_PROXY', 'false') === 'true',
   /** The sign-in cookie is sent over https only in production. */
   cookieSecure: process.env.NODE_ENV === 'production',
 }

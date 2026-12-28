@@ -72,5 +72,8 @@ export function useMeetingTickets() {
   }
 }
 
+/** False only when the backend has said the AI is not set up. */
+export const useIsAiReady = () => useSyncExternalStore(data.meetingTicketStore.subscribe, data.meetingTicketStore.get)?.aiReady !== false
+
 /** For the "Suggest tickets" button of a note. */
 export const useSuggestTickets = () => data.analyseMeeting

@@ -21,6 +21,8 @@ export function useWorkspaceDashboard() {
     return cards.filter((card) => card.stageId !== doneId).map((card) => ({ ...card, boardId: board.id }))
   })
 
+  const myCards = openCards.filter((card) => me && card.assigneeIds.includes(me.id))
+
   return {
     people: {
       active: members.filter((member) => member.status === 'Active').length,
@@ -29,7 +31,7 @@ export function useWorkspaceDashboard() {
       unassigned: activeUsers.filter(({ id }) => !boards.some((board) => board.memberIds.includes(id))).length,
     },
     inactiveMembers: getInactiveMembers(tenantId).filter(({ email }) => members.some((member) => member.email === email)),
-    myOpenCards: openCards.filter((card) => me && card.assigneeIds.includes(me.id)).length,
+    myCards,
     overdue: openCards
       .flatMap((card) => (card.due && card.due < today ? [{ ...card, daysOverdue: daysBetween(card.due, today) }] : []))
       .sort((a, b) => b.daysOverdue - a.daysOverdue),

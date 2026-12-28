@@ -317,7 +317,8 @@ export async function workspaceRoutes(app: FastifyInstance) {
       // Every new board starts with these stages; the last one is the Done stage.
       const stages: [string, string][] = [['To Do', 'normal'], ['In Progress', 'normal'], ['Done', 'done']]
       for (const [position, [stage, kind]] of stages.entries()) {
-        await client.query('INSERT INTO board_columns (tenant_id, board_id, name, position, kind) VALUES ($1, $2, $3, $4, $5)', [ctx.tenantId, boardId, stage, position, kind])
+        const tone = kind === 'done' ? null : position + 1
+        await client.query('INSERT INTO board_columns (tenant_id, board_id, name, position, kind, tone) VALUES ($1, $2, $3, $4, $5, $6)', [ctx.tenantId, boardId, stage, position, kind, tone])
       }
       for (const userId of memberIds) {
         await client.query(
@@ -407,8 +408,8 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (!ctx) return
     const boards = await visibleBoards(ctx)
     const boardIds = boards.map((board) => board.id)
-    const stages = await ctx.pool.query<{ id: string; board_id: string; name: string; kind: string }>(
-      'SELECT id, board_id, name, kind FROM board_columns WHERE board_id = ANY($1::uuid[]) ORDER BY position',
+    const stages = await ctx.pool.query<{ id: string; board_id: string; name: string; kind: string; tone: number | null }>(
+      'SELECT id, board_id, name, kind, tone FROM board_columns WHERE board_id = ANY($1::uuid[]) ORDER BY position',
       [boardIds],
     )
     const cards = await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.board_id = ANY($1::uuid[]) ORDER BY c.position, c.number`, [boardIds])
@@ -416,7 +417,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       boardIds.map((boardId) => [
         boardId,
         {
-          stages: stages.rows.filter((row) => row.board_id === boardId).map((row) => ({ id: row.id, name: row.name, isDone: row.kind === 'done' })),
+          stages: stages.rows.filter((row) => row.board_id === boardId).map((row) => ({ id: row.id, name: row.name, isDone: row.kind === 'done', tone: row.tone ?? undefined })),
           cards: cards.rows.filter((row) => row.board_id === boardId).map((row) => toCard(ctx, row)),
         },
       ]),
@@ -438,13 +439,17 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (!board) return
     const name = asText((request.body as Record<string, unknown> | undefined)?.name, 60)
     if (!name) return reply.code(400).send({ error: 'invalid_request' })
-    const { rows } = await ctx.pool.query<{ id: string }>(
-      `INSERT INTO board_columns (tenant_id, board_id, name, position)
-       VALUES ($1, $2, $3, coalesce((SELECT max(position) + 1 FROM board_columns WHERE board_id = $2), 0)) RETURNING id`,
+    // The new stage takes the colour used least on this board.
+    const { rows } = await ctx.pool.query<{ id: string; tone: number }>(
+      `INSERT INTO board_columns (tenant_id, board_id, name, position, tone)
+       VALUES ($1, $2, $3, coalesce((SELECT max(position) + 1 FROM board_columns WHERE board_id = $2), 0),
+               (SELECT g FROM generate_series(1, 6) g LEFT JOIN board_columns c ON c.board_id = $2 AND c.tone = g
+                 GROUP BY g ORDER BY count(c.id), g LIMIT 1))
+       RETURNING id, tone`,
       [ctx.tenantId, board.id, name],
     )
     await log(ctx, request, 'stage.created', board.title, `Added ${name}`)
-    return { id: rows[0]!.id, name, isDone: false }
+    return { id: rows[0]!.id, name, isDone: false, tone: rows[0]!.tone }
   })
 
   app.post('/api/workspace/boards/:id/stages/:stageId/move', async (request, reply) => {

@@ -9,6 +9,7 @@ import { paths } from '../paths'
 import { cardPage } from '../text/cardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { ErrorMessage } from './ErrorMessage'
 import { Select } from './Select'
 
 const text = cardPage.move
@@ -32,6 +33,7 @@ export function MoveCardDialog({ boardId, card, onClose }: MoveCardDialogProps) 
   const titleId = useId()
   const [toId, setToId] = useState('')
   const [stageId, setStageId] = useState('')
+  const [isMissing, setIsMissing] = useState(false)
   const from = boards.find(({ id }) => id === boardId)
   const others = boards.filter(({ id }) => id !== boardId)
   const to = others.find(({ id }) => id === toId)
@@ -41,7 +43,7 @@ export function MoveCardDialog({ boardId, card, onClose }: MoveCardDialogProps) 
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (!from || !to || !stageId) return
+    if (!from || !to || !stageId) return setIsMissing(true)
     moveCard(card, from, to, stageId)
     showMessage(text.done(card.id, to.name))
     navigate(paths.workspaceCard(tenantId, to.id, card.id), { replace: true })
@@ -75,6 +77,7 @@ export function MoveCardDialog({ boardId, card, onClose }: MoveCardDialogProps) 
                 }}
               />
             </div>
+            {isMissing && !to && <ErrorMessage>{text.chooseFirst}</ErrorMessage>}
             {to && (
               <div>
                 <span className={fieldLabel}>{text.stage}</span>
@@ -98,7 +101,7 @@ export function MoveCardDialog({ boardId, card, onClose }: MoveCardDialogProps) 
           <Button variant="secondary" size="bar" onClick={onClose}>
             {text.cancel}
           </Button>
-          <Button type="submit" size="bar" disabled={!to || !stageId}>
+          <Button type="submit" size="bar" disabled={others.length === 0}>
             {text.submit}
           </Button>
         </div>

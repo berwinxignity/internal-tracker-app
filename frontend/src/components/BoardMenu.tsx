@@ -6,9 +6,9 @@ import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { paths } from '../paths'
 import { reminderRule } from '../text/reminderRule'
 import { boardMenu as text } from '../text/workspaceLayout'
+import { ArchiveBoardItem } from './ArchiveBoardItem'
 import { BoardTile } from './BoardTile'
 import {
-  ArchiveIcon,
   BellIcon,
   ChartIcon,
   CheckIcon,
@@ -126,10 +126,7 @@ export function BoardMenu({
       )}
       <div className={line} />
       {board.status === 'active' && (
-        <button type="button" className={`${item} hover:bg-page-tint`} onClick={archive}>
-          <ArchiveIcon size={18} />
-          {text.archive}
-        </button>
+        <ArchiveBoardItem className={`${item} hover:bg-page-tint`} onArchive={archive} />
       )}
       <button type="button" className={`${item} text-danger hover:bg-danger-soft`} onClick={onAskDelete}>
         <TrashIcon size={18} />

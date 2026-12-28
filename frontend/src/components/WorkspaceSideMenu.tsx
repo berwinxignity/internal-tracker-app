@@ -226,6 +226,8 @@ function MoreBoards({ top, onNavigate, onClose }: MoreBoardsProps) {
         <SearchIcon size={18} />
         <input
           type="search"
+          // Ready to type; otherwise the letters would work as shortcuts.
+          autoFocus
           aria-label={words.searchLabel}
           placeholder={words.placeholder(boards.length)}
           value={query}

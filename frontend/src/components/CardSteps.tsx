@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useLayoutEffect, useRef, useState } from 'react'
 import { useCard, type Step } from '../hooks/useCard'
 import { cardPage } from '../text/cardPage'
 import { CloseIcon } from './icons'
@@ -25,6 +25,8 @@ export function CardSteps({ boardId, cardId, isReadOnly }: CardStepsProps) {
   const { steps } = details
   const doneCount = steps.filter((step) => step.isDone).length
 
+  const sectionRef = useKeepFocusInPlace(steps.length)
+
   function add() {
     if (draft.trim()) addStep(draft.trim())
     setDraft('')
@@ -32,7 +34,7 @@ export function CardSteps({ boardId, cardId, isReadOnly }: CardStepsProps) {
 
   if (isReadOnly && steps.length === 0) return null
   return (
-    <section aria-labelledby={titleId}>
+    <section ref={sectionRef} aria-labelledby={titleId}>
       <div className="mb-1.5 flex items-center gap-3">
         <h3 id={titleId} className="mr-auto text-12 font-bold tracking-[.06em] text-muted uppercase">
           {text.title}
@@ -79,6 +81,36 @@ export function CardSteps({ boardId, cardId, isReadOnly }: CardStepsProps) {
       )}
     </section>
   )
+}
+
+/**
+ * A new step makes this section taller. When the person is already in a box further down (such as the comment),
+ * the card scrolls by the same amount, so that box does not move under the pointer. The card turns off the
+ * browser's own scroll anchoring, so this is not done twice.
+ */
+function useKeepFocusInPlace(count: number) {
+  const ref = useRef<HTMLElement>(null)
+  const last = useRef({ count, height: 0 })
+
+  useLayoutEffect(() => {
+    const section = ref.current
+    if (!section) return
+    const height = section.offsetHeight
+    const grew = height - last.current.height
+    const isNewStep = count > last.current.count
+    last.current = { count, height }
+    const focused = document.activeElement
+    if (!isNewStep || grew <= 0 || !focused || section.contains(focused)) return
+    if (!(section.compareDocumentPosition(focused) & Node.DOCUMENT_POSITION_FOLLOWING)) return
+    for (let box = section.parentElement; box; box = box.parentElement) {
+      if (box.scrollHeight > box.clientHeight && /auto|scroll/.test(getComputedStyle(box).overflowY)) {
+        box.scrollTop += grew
+        return
+      }
+    }
+  }) // after every change, so the height to compare with is always the latest
+
+  return ref
 }
 
 function StepRow({ boardId, cardId, step, isReadOnly }: CardStepsProps & { step: Step }) {

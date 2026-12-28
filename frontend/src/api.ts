@@ -30,7 +30,8 @@ async function send<T>(method: Method, path: string, body: unknown): Promise<T> 
   try {
     const response = await fetch(`/api${path}`, {
       method,
-      headers: body === undefined ? undefined : { 'content-type': 'application/json' },
+      // x-tracker-request: the backend refuses a change without it. Another website cannot add it (CORS).
+      headers: { 'x-tracker-request': '1', ...(body !== undefined && { 'content-type': 'application/json' }) },
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: AbortSignal.timeout(30_000), // a stuck request must not hold up the ones after it
     })

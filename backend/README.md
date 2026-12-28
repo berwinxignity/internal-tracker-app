@@ -140,3 +140,10 @@ Added to the diagram (migration client `0004`): `card_comments.seq`, `reply_to`,
 ## Set a new password for a client person
 
 `npm run user:password -- --client 1001 --email a@b.com` asks for the new password (not shown). Signed-in people change theirs on their profile page; use this one for a forgotten password, until "Forgot password" is built. A lock after 5 wrong tries is cleared by restarting the backend.
+
+## Protections and tests
+
+- **Changes need our header.** Every POST and PATCH must send `x-tracker-request: 1` (the front end does), so another website cannot act with a signed-in person's cookie. The Granola webhook is exempt.
+- **Sign-in limits.** 5 wrong tries lock an account for 15 minutes; one network address also gets at most 100 sign-in, password or invitation requests in 15 minutes. Behind a web server set `TRUST_PROXY=true`.
+- `npm test`: quick checks, no database.
+- `npm run test:api`: starts the server against temporary databases (`tracker_it_…`) and deletes them afterwards. Needs PostgreSQL and `.env`; sends no email and calls no AI.
