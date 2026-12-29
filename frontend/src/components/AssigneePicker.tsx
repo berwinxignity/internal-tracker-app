@@ -1,7 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { useAway } from '../hooks/useAway'
-import { useCard } from '../hooks/useCard'
-import type { Card } from '../hooks/useKanban'
 import type { Member } from '../hooks/usePeople'
 import { cardPage as text } from '../text/cardPage'
 import { leave } from '../text/leave'
@@ -15,8 +13,11 @@ const HEIGHT = 320
 const row = 'flex w-full items-center gap-2 rounded-[6px] px-2 py-[7px] text-left text-14 font-medium hover:bg-page-tint pointer-coarse:min-h-11'
 
 interface AssigneePickerProps {
-  boardId: string
-  card: Card
+  /** Name of the button and the list for screen readers. */
+  label: string
+  assigneeIds: readonly string[]
+  onToggle: (personId: string) => void
+  onClear: () => void
   /** Everyone who can be given this card. */
   people: readonly Member[]
   /** What the button shows: the pictures of the assignees, or an empty person. */
@@ -27,8 +28,7 @@ interface AssigneePickerProps {
  * Assigns a card from the board. A native popover, so the column never cuts it off and it closes by itself
  * with Esc or a click beside it.
  */
-export function AssigneePicker({ boardId, card, people, children }: AssigneePickerProps) {
-  const { toggleAssignee, update } = useCard(boardId, card.id)
+export function AssigneePicker({ label, assigneeIds, onToggle, onClear, people, children }: AssigneePickerProps) {
   const { getAway } = useAway()
   const id = useId()
   const popover = useRef<HTMLDivElement>(null)
@@ -64,7 +64,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
       <button
         type="button"
         popoverTarget={id}
-        aria-label={text.picker.open(card.id)}
+        aria-label={label}
         onClick={(event) => position(event.currentTarget)}
         className="flex min-h-[26px] min-w-[26px] items-center justify-center rounded-full hover:outline-2 hover:outline-primary pointer-coarse:-my-2 pointer-coarse:min-h-10 pointer-coarse:min-w-10"
       >
@@ -75,7 +75,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
         id={id}
         popover="auto"
         role="dialog"
-        aria-label={text.picker.open(card.id)}
+        aria-label={label}
         style={{ width: WIDTH, maxHeight: HEIGHT, ...place }}
         onToggle={(event) => {
           setIsOpen(event.newState === 'open')
@@ -98,6 +98,9 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
               placeholder={text.picker.search}
               value={search}
               onChange={(event) => setSearch(event.target.value)}
+              onKeyDown={(event) => {
+                if (event.key === 'Enter') event.preventDefault()
+              }}
               className="mb-1 h-9 w-full rounded-control border border-input-border bg-surface px-2.5 text-14 pointer-coarse:h-11 pointer-coarse:text-16"
             />
             {asked && askedAway ? (
@@ -113,7 +116,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
                     size="xs"
                     className="pointer-coarse:h-10"
                     onClick={() => {
-                      toggleAssignee(asked.id)
+                      onToggle(asked.id)
                       popover.current?.hidePopover()
                     }}
                   >
@@ -127,7 +130,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
                   <button
                     type="button"
                     onClick={() => {
-                      if (card.assigneeIds.length > 0) update({ assigneeIds: [] }, text.actions.unassigned)
+                      if (assigneeIds.length > 0) onClear()
                       popover.current?.hidePopover()
                     }}
                     className={row}
@@ -136,7 +139,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
                       <PersonIcon size={14} />
                     </span>
                     {text.picker.unassigned}
-                    {card.assigneeIds.length === 0 && (
+                    {assigneeIds.length === 0 && (
                       <span className="ml-auto text-link">
                         <CheckIcon size={15} />
                       </span>
@@ -144,7 +147,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
                   </button>
                 )}
                 {found.map((person) => {
-                  const isAssigned = card.assigneeIds.includes(person.id)
+                  const isAssigned = assigneeIds.includes(person.id)
                   const away = getAway(person)
                   return (
                     <button
@@ -153,7 +156,7 @@ export function AssigneePicker({ boardId, card, people, children }: AssigneePick
                       aria-pressed={isAssigned}
                       onClick={() => {
                         if (!isAssigned && away) return setAsked(person)
-                        toggleAssignee(person.id)
+                        onToggle(person.id)
                         popover.current?.hidePopover()
                       }}
                       className={row}

@@ -1,5 +1,13 @@
 export const addCard = {
   open: 'Add a card',
+  /** The quick box at the bottom of a board column. */
+  inline: {
+    open: 'Add card',
+    placeholder: 'What needs to be done? (Enter to save)',
+    submit: 'Add card',
+    cancel: 'Cancel',
+    assign: 'Choose an assignee',
+  },
   key: 'C',
   title: 'Add a card',
   close: 'Close',

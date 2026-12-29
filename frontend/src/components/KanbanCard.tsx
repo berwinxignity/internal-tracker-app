@@ -4,11 +4,12 @@ import { Link, useNavigate } from 'react-router'
 import { todayIso } from '../dates'
 import { formatDate } from '../formatDate'
 import { useAway } from '../hooks/useAway'
-import { useCommentCount, useDescriptionText } from '../hooks/useCard'
+import { useCard, useCommentCount, useDescriptionText } from '../hooks/useCard'
 import { useKanban, type Card, type Priority, type Stage } from '../hooks/useKanban'
 import { usePeople, type Member } from '../hooks/usePeople'
 import { formatMinutes } from '../hours'
 import { boardPage as text } from '../text/boardPage'
+import { cardPage } from '../text/cardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { AssigneePicker } from './AssigneePicker'
@@ -50,6 +51,7 @@ export function KanbanCard({
 }: KanbanCardProps) {
   const boardPaths = useBoardPaths()
   const navigate = useNavigate()
+  const { toggleAssignee, update } = useCard(boardId, card.id)
   const { labelColors } = useKanban(boardId)
   const { members } = usePeople()
   const { getAway } = useAway()
@@ -152,7 +154,13 @@ export function KanbanCard({
           {isReadOnly ? (
             <span className="flex pl-1.5">{avatars}</span>
           ) : (
-            <AssigneePicker boardId={boardId} card={card} people={boardPeople}>
+            <AssigneePicker
+              label={cardPage.picker.open(card.id)}
+              assigneeIds={card.assigneeIds}
+              onToggle={toggleAssignee}
+              onClear={() => update({ assigneeIds: [] }, cardPage.actions.unassigned)}
+              people={boardPeople}
+            >
               {people.length > 0 ? (
                 <span className="flex pl-1.5">{avatars}</span>
               ) : (

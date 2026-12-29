@@ -5,6 +5,8 @@ import { formatMinutes } from '../hours'
 import { boardPage } from '../text/boardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
+import { InlineAddCard } from './InlineAddCard'
+import type { Member } from '../hooks/usePeople'
 import {
   ArrowLeftIcon,
   ArrowRightIcon,
@@ -27,6 +29,8 @@ interface KanbanStageProps {
   /** Cards that match the filters. */
   cards: readonly Card[]
   isReadOnly: boolean
+  /** Everyone with access to the board. */
+  boardPeople: readonly Member[]
   isCollapsed: boolean
   onToggleCollapse: () => void
   /** Semi-transparent, so the board's background shows through. */
@@ -50,6 +54,7 @@ export function KanbanStage({
   stage,
   cards,
   isReadOnly,
+  boardPeople,
   isCollapsed,
   onToggleCollapse,
   isGlass,
@@ -226,6 +231,7 @@ export function KanbanStage({
           </div>
         )}
       </div>
+      {!isReadOnly && <InlineAddCard boardId={boardId} stageId={stage.id} people={boardPeople} />}
     </section>
   )
 }
