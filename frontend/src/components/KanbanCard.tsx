@@ -6,12 +6,13 @@ import { formatDate } from '../formatDate'
 import { useAway } from '../hooks/useAway'
 import { useCommentCount, useDescriptionText } from '../hooks/useCard'
 import { useKanban, type Card, type Priority, type Stage } from '../hooks/useKanban'
-import { usePeople } from '../hooks/usePeople'
+import { usePeople, type Member } from '../hooks/usePeople'
 import { formatMinutes } from '../hours'
 import { boardPage as text } from '../text/boardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
-import { ArrowRightIcon, CalendarIcon, ClockIcon, CommentIcon } from './icons'
+import { AssigneePicker } from './AssigneePicker'
+import { ArrowRightIcon, CalendarIcon, ClockIcon, CommentIcon, PersonIcon } from './icons'
 import { PersonAvatar } from './PersonAvatar'
 
 const priorityColors: Record<Priority, string> = {
@@ -24,6 +25,8 @@ interface KanbanCardProps {
   boardId: string
   card: Card
   stage: Stage
+  /** Everyone with access to the board. */
+  boardPeople: readonly Member[]
   isReadOnly: boolean
   isDragged: boolean
   /** Plays the landing animation. */
@@ -37,6 +40,7 @@ export function KanbanCard({
   boardId,
   card,
   stage,
+  boardPeople,
   isReadOnly,
   isDragged,
   hasLanded,
@@ -58,6 +62,17 @@ export function KanbanCard({
     if (isLate) return 'font-semibold text-danger'
     return stage.isDone ? 'text-success' : 'text-body'
   }
+
+  const avatars = people.map((person) => (
+    <PersonAvatar
+      key={person.id}
+      name={person.name}
+      color={person.color}
+      photo={person.photo}
+      away={getAway(person)?.tooltip}
+      className="-ml-1.5 size-6 border-2 border-surface text-[9px] font-bold"
+    />
+  ))
 
   return (
     <article
@@ -134,18 +149,19 @@ export function KanbanCard({
           </span>
         )}
         <span className="ml-auto flex items-center gap-2.5">
-          <span className="flex pl-1.5">
-            {people.map((person) => (  
-              <PersonAvatar  
-                key={person.id}  
-                name={person.name}  
-                color={person.color}  
-                photo={person.photo}  
-                away={getAway(person)?.tooltip}  
-                className="-ml-1.5 size-6 border-2 border-surface text-[9px] font-bold"  
-              />  
-            ))}
-          </span>
+          {isReadOnly ? (
+            <span className="flex pl-1.5">{avatars}</span>
+          ) : (
+            <AssigneePicker boardId={boardId} card={card} people={boardPeople}>
+              {people.length > 0 ? (
+                <span className="flex pl-1.5">{avatars}</span>
+              ) : (
+                <span className="grid size-6 place-items-center rounded-full border border-dashed border-input-border text-muted">
+                  <PersonIcon size={13} />
+                </span>
+              )}
+            </AssigneePicker>
+          )}
           {!isReadOnly && <MoveButton boardId={boardId} card={card} stage={stage} onMove={onMove} />}
         </span>
       </div>

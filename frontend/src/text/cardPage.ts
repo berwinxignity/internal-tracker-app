@@ -65,6 +65,12 @@ export const cardPage = {
   addAssignee: '+ Add assignee',
   removeAssignee: (name: string) => `Remove ${name}`,
   noPeople: 'Everyone with access is assigned.',
+  picker: {
+    open: (card: string) => `Assign ${card}`,
+    search: 'Search for people',
+    unassigned: 'Unassigned',
+    none: 'No one found.',
+  },
   onLeave: {
     ask: 'Assign the card anyway, or pick someone else?',
     other: 'Pick someone else',
@@ -106,6 +112,7 @@ export const cardPage = {
     dueRemoved: 'removed the due date',
     labelAdded: 'added the label',
     labelRemoved: 'removed the label',
+    unassigned: 'removed every assignee',
   },
   comment: {
     write: 'Write a comment',

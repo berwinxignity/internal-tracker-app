@@ -78,7 +78,7 @@ function BoardView({ board }: { board: Board }) {
   const { isUser } = useBoardPaths()
   const { updateBoard } = useBoards()
   const { stages, cards, moveCard } = useKanban(board.id)
-  const { me } = usePeople()
+  const { me, getBoardPeople } = usePeople()
   const layout = useWorkspaceLayout()
   const { showMessage, isFullScreen, setIsFullScreen } = layout
   const { isCollapsed, toggleCollapsed } = useCollapsedStages(tenantId, board.id)
@@ -352,6 +352,7 @@ function BoardView({ board }: { board: Board }) {
                 boardId={board.id}
                 card={card}
                 stage={stage}
+                boardPeople={getBoardPeople(board.memberIds)}
                 isReadOnly={isReadOnly}
                 isDragged={card.id === draggedId}
                 hasLanded={card.id === landedId}

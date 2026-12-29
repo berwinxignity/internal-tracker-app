@@ -33,7 +33,7 @@ export function useCard(boardId: string, cardId: string) {
   const who = currentPerson.name
   const findStep = (id: number) => data.getDetails(key).steps.find((step) => step.id === id)
 
-  function update(changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels'>>, action: string, result?: string) {
+  function update(changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels' | 'assigneeIds'>>, action: string, result?: string) {
     updateCard(cardId, changes)
     data.addActivity(key, { who, action, result })
   }
