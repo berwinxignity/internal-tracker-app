@@ -1,3 +1,4 @@
+import { useBoardPaths } from '../hooks/useBoardPaths'
 import { useId, useRef, useState, type ReactNode } from 'react'
 import { daysBetween, formatTime, isDueDate, MIN_DUE, toDay, todayIso } from '../dates'
 import { formatDate } from '../formatDate'
@@ -45,6 +46,7 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
   const created = details.activity.at(-1)
   const updated = details.activity[0]
   const [isMoving, setIsMoving] = useState(false)
+  const { isUser } = useBoardPaths()
 
   return (
     <aside
@@ -53,7 +55,7 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
     >
       <Field label={text.board}>
         <div className="text-14 wrap-anywhere">{boardName}</div>
-        {!isReadOnly && (
+        {!isReadOnly && !isUser && (
           <button type="button" onClick={() => setIsMoving(true)} className={addButton}>
             {text.move.open}
           </button>

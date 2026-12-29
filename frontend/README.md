@@ -1,6 +1,6 @@
 # Internal Tracker: front end
 
-React, TypeScript, Vite, Tailwind and React Router. The app is being connected to the backend in `../backend` (start it too, see its README). A few actions are still stand-ins that reset when the page is refreshed, for example forgot password, replace authenticator and sign out other devices.
+React, TypeScript, Vite, Tailwind and React Router. It works with the backend in `../backend` (start it too, see its README).
 
 ## Run it
 
@@ -18,7 +18,7 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 
 ## Production
 
-`npm run preview` serves the built app with the security headers in `securityHeaders.ts`. The production web server must send the same ones; do not serve source maps or `src/`. Scripts written inside a page are blocked, so put them in a file (see `public/theme-start.js`).
+`npm run preview` serves the built app with the security headers in `securityHeaders.ts`. The live server is the backend itself: it serves `dist/` with the same headers (see `../docs/DEPLOY.md`). Scripts written inside a page are blocked, so put them in a file (see `public/theme-start.js`).
 
 ## Tests
 
@@ -30,9 +30,11 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 |---|---|---|
 | `/t/1001` | Sends a signed-in person to their start page, others to `/login` | 3.1 |
 | `/t/1001/boards` | My Boards of a user | 3.1 |
-| `/t/1001/invitation/1` | Onboarding of an invited person; `/t/1001/invitation/1/email` is the email | 3.1 |
+| `/invite/:token` | Onboarding from an emailed invitation (all roles) | 2.1, 3.1 |
+| `/reset/:token` | New password from the emailed "forgot password" link | 1.2 |
+| `/t/1001/boards/:boardId` (and `/cards/:cardId`) | A User’s board and card, with the members list | 3.2, 3.3 |
+| `/t/1001/settings` | A User’s Profile & Settings, with own leave and email choices | 3.4 |
 | `/t/1001/admin` | Same as `/t/1001`. Every workspace (tenant) has its own number; Halcyon Freight is 1001 | 2.1 |
-| `/t/1001/admin/invitation` | Client onboarding (3 steps) | 2.1 |
 | `/t/1001/admin/forgot-password` | Client forgot password | 2.1 |
 | `/t/1001/admin/boards` | Board list | 2.3 |
 | `/t/1001/admin/boards/new` | Create board popup | 2.3 |
@@ -50,7 +52,7 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/dashboard` | Workspace dashboard | 2.2 |
 | `/login` | The one sign-in of everyone: Platform Admin, Workspace Admin and User | 1.1 |
 | `/admin/authenticator` | Authenticator setup and recovery codes | 1.2 |
-| `/admin/forgot-password` | Forgot password (5 steps) | 1.2 |
+| `/admin/forgot-password` | Forgot password (the email, then `/reset/:token`) | 1.2 |
 | `/admin/verify` | New device: authenticator or recovery code | 1.3 |
 | `/admin/dashboard` | Dashboard | 1.3 |
 | `/admin/workspaces` | Workspace list | 1.4 |
@@ -71,19 +73,7 @@ Start the backend first (`backend/README.md`), then `npm run dev` here. `/api` i
 - Platform Admin: `npm run admin:create -- --email you@x.com --name "You"`
 - A person in a client: `npm run user:create -- --client 1001 --email a@b.com --name "A" --role ADMIN` (`ADMIN` = Workspace Admin, `MEMBER` = User)
 
-Both print the authenticator key (type it into Microsoft Authenticator) and 10 recovery codes **once**. Sign in at `/login`. Only the sign-in and the Platform Admin dashboard use the backend so far.
-
-## Sample sign-in (old, for screens not connected yet)
-
-Not real credentials. They are in `src/data/adminAccounts.ts`. The Platform Admin one below no longer works.
-
-- Email: `alex.morgan@tracker-admin.io`
-- Password: `correcthorse`
-- Authenticator code: `482190` or `391742`
-- Client workspace (`/t/1001/admin`): email `pm@halcyonfreight.com`, password `correcthorse`, code `730518`
-- User (`/t/1001`): email `priya.nair@halcyonfreight.com`, password `correcthorse`, code `730518`. `sofia@halcyonfreight.com` has no boards
-- Recovery code: `7KQ2-M9XD` (all 10 are in `src/data/adminAuthenticator.ts`)
-- To test a new device, sign in at `/login?device=new`
+Both print the authenticator key (type it into Microsoft Authenticator) and 10 recovery codes **once**. Sign in at `/login`. Without `SMTP_HOST`, invitation and reset links are printed in the backend console.
 
 ## Folders in `src`
 
@@ -95,7 +85,7 @@ Not real credentials. They are in `src/data/adminAccounts.ts`. The Platform Admi
 | `pages/` | One file per page |
 | `components/` | Parts shared by pages: button, input, code boxes, layout |
 | `hooks/` | How pages get and change data |
-| `data/` | Sample data and the stand-in for the backend |
+| `data/` | The calls to the backend, and what was loaded, kept in memory |
 | `paths.ts`, `App.tsx` | Page addresses |
 
 Data flows one way: **page → hook → data**. Pages never import `data/` (lint checks this), so adding the backend means changing hooks, not pages.

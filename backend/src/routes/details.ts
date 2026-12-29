@@ -1,3 +1,4 @@
+import { mentionedIds, notify } from '../notify.js'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { audit, type AUDIT_ACTIONS } from '../audit.js'
@@ -257,6 +258,14 @@ export async function detailsRoutes(app: FastifyInstance) {
     const row = (await ctx.pool.query<CommentRow>(`${COMMENT_SELECT} WHERE cm.id = $1`, [commentId])).rows[0]!
     if (replyTo === null) await logCard(ctx, request, card, 'card.comment_added', image ? 'Added a comment with a picture' : 'Added a comment')
     else await logCard(ctx, request, card, 'card.comment_replied', 'Replied to a comment')
+
+    // One notice for each person: a mention first, then a reply to them, then "comment on my card".
+    const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: card.board_id, cardId: card.id, actorId: ctx.userId }
+    const mentioned = mentionedIds(JSON.parse(text))
+    await notify({ ...about, kind: 'mentioned', userIds: mentioned })
+    const replied = replyTo === null ? [] : (await ctx.pool.query<{ author_id: string }>('SELECT author_id FROM card_comments WHERE id = $1', [replyTo])).rows.map((item) => item.author_id)
+    await notify({ ...about, kind: 'replied', userIds: replied.filter((id) => !mentioned.includes(id)) })
+    await notify({ ...about, kind: 'commented', userIds: card.assignee_ids.filter((id) => !mentioned.includes(id) && !replied.includes(id)) })
     return toComment(row)
   })
 

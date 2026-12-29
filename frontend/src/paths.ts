@@ -8,17 +8,14 @@ export const paths = {
   userSignIn: (tenantId: string) => `/t/${tenantId}`,
 
   userForgotPassword: (tenantId: string) => `/t/${tenantId}/forgot-password`,
-  /** For everyone an admin of the workspace invites. */
-  memberInvitation: (tenantId: string, invitationId: string) => `/t/${tenantId}/invitation/${invitationId}`,
-  invitationEmail: (tenantId: string, invitationId: string) => `/t/${tenantId}/invitation/${invitationId}/email`,
   userBoards: (tenantId: string) => `/t/${tenantId}/boards`,
   userBoard: (tenantId: string, boardId: string) => `/t/${tenantId}/boards/${boardId}`,
+  userCard: (tenantId: string, boardId: string, cardId: string) => `/t/${tenantId}/boards/${boardId}/cards/${cardId}`,
   userSettings: (tenantId: string) => `/t/${tenantId}/settings`,
 
   // Workspace Admin (Phase 2)
   workspaceSignIn: (tenantId: string) => `/t/${tenantId}/admin`,
   workspaceForgotPassword: (tenantId: string) => `/t/${tenantId}/admin/forgot-password`,
-  invitation: (tenantId: string) => `/t/${tenantId}/admin/invitation`,
   workspaceDashboard: (tenantId: string) => `/t/${tenantId}/admin/dashboard`,
   workspaceBoards: (tenantId: string) => `/t/${tenantId}/admin/boards`,
   workspaceCreateBoard: (tenantId: string) => `/t/${tenantId}/admin/boards/new`,
@@ -42,6 +39,7 @@ export const paths = {
   adminAuthenticator: '/admin/authenticator',
   adminVerify: '/admin/verify',
   adminForgotPassword: '/admin/forgot-password',
+  resetPassword: '/reset/:token',
   adminDashboard: '/admin/dashboard',
   adminWorkspaces: '/admin/workspaces',
   adminCreateWorkspace: '/admin/workspaces/new',

@@ -24,7 +24,7 @@ export const goToSignIn = () => window.location.assign('/login')
 
 /** These pages show their own errors, and a "not signed in" answer is normal on them. */
 const hasOwnErrors = (method: Method, path: string) =>
-  path.startsWith('/auth/') || path.startsWith('/invitations/') || (method === 'POST' && (path === '/admin/workspaces' || path === '/admin/users/invite' || path.startsWith('/admin/audit/')))
+  path.startsWith('/auth/') || path.startsWith('/invitations/') || (method === 'POST' && (path === '/admin/workspaces' || path === '/admin/users/invite' || path === '/workspace/invitations' || path.startsWith('/admin/audit/')))
 
 async function send<T>(method: Method, path: string, body: unknown): Promise<T> {
   try {

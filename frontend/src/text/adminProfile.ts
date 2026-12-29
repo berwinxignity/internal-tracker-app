@@ -33,6 +33,7 @@ export const adminProfile = {
     title: 'Active sessions',
     signOutOthers: 'Sign out other sessions',
     thisDevice: 'This device',
+    since: (date: string) => `Signed in ${date}`,
     signOut: 'Sign out',
     signOutDevice: (device: string) => `Sign out ${device}`,
   },

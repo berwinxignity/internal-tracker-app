@@ -1,6 +1,7 @@
 import { createContext, useContext, useRef, useState, type SubmitEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { focusOnMount } from '../focusOnMount'
+import { usePasswordReset } from '../hooks/useAccountSecurity'
 import { usePending } from '../hooks/usePending'
 import type { adminForgotPassword } from '../text/adminForgotPassword'
 import { common } from '../text/common'
@@ -16,9 +17,8 @@ import { TextLink } from './TextLink'
 interface PasswordResetProps {
   text: typeof adminForgotPassword
   signInPath: string
-  requestResetLink: () => Promise<void>
-  resetPassword: (email: string, newPassword: string, code: string) => Promise<'success' | 'invalid' | 'locked'>
-  getRules: (email: string, password: string) => { label: string; isMet: boolean }[]
+  /** Set when the page was opened from the emailed link. email is null when the link no longer works. */
+  link?: { token: string; email: string | null }
   /** Shown below the authenticator code. */
   codeNote?: string
 }
@@ -36,36 +36,63 @@ type Step = (typeof steps)[number]
 
 /** The five "forgot password" steps, shared by Platform Admins and client users. */
 export function PasswordResetSteps(props: PasswordResetProps) {
-  const [step, setStep] = useState<Step>('email')
+  const { link, text } = props
+  const [step, setStep] = useState<Step>(link ? 'password' : 'email')
   const [email, setEmail] = useState('')
   const [newPassword, setNewPassword] = useState('')
+  const [rejected, setRejected] = useState<'weak' | 'expired'>()
+  const isExpired = rejected === 'expired' || link?.email === null
 
   return (
     <ResetContext value={props}>
       <ProgressDots current={step} />
-      {step === 'email' && <EmailStep email={email} onEmailChange={setEmail} onSent={() => setStep('sent')} />}
-      {step === 'sent' && <SentStep email={email.trim()} onOpenLink={() => setStep('password')} />}
-      {step === 'password' && (
-        <PasswordStep
-          email={email.trim()}
-          onChosen={(password) => {
-            setNewPassword(password)
-            setStep('code')
-          }}
-        />
+      {isExpired ? (
+        <Expired />
+      ) : (
+        <>
+          {step === 'email' && <EmailStep email={email} onEmailChange={setEmail} onSent={() => setStep('sent')} />}
+          {step === 'sent' && <SentStep email={email.trim()} />}
+          {step === 'password' && (
+            <PasswordStep
+              email={link?.email ?? ''}
+              firstError={rejected === 'weak' ? text.password.errors.rules : undefined}
+              onChosen={(password) => {
+                setNewPassword(password)
+                setStep('code')
+              }}
+            />
+          )}
+          {step === 'code' && (
+            <CodeStep
+              newPassword={newPassword}
+              onRejected={(why) => {
+                setRejected(why)
+                setStep('password')
+              }}
+              onUpdated={() => {
+                setNewPassword('')
+                setStep('done')
+              }}
+            />
+          )}
+          {step === 'done' && <DoneStep />}
+        </>
       )}
-      {step === 'code' && (
-        <CodeStep
-          email={email}
-          newPassword={newPassword}
-          onUpdated={() => {
-            setNewPassword('')
-            setStep('done')
-          }}
-        />
-      )}
-      {step === 'done' && <DoneStep />}
     </ResetContext>
+  )
+}
+
+/** The link ran out or was used: ask for a new one. */
+function Expired() {
+  const { text } = useReset()
+  return (
+    <div className="flex flex-col gap-[18px]">
+      <div>
+        <StepHeading>{text.expired.title}</StepHeading>
+        <p className="text-15 leading-[1.55] text-body">{text.expired.intro}</p>
+      </div>
+      <BackToSignIn />
+    </div>
   )
 }
 
@@ -89,7 +116,8 @@ interface EmailStepProps {
 }
 
 function EmailStep({ email, onEmailChange, onSent }: EmailStepProps) {
-  const { text, requestResetLink } = useReset()
+  const { text } = useReset()
+  const { requestResetLink } = usePasswordReset()
   const { isPending, run } = usePending()
   const [error, setError] = useState<string>()
   const inputRef = useRef<HTMLInputElement>(null)
@@ -100,7 +128,8 @@ function EmailStep({ email, onEmailChange, onSent }: EmailStepProps) {
     const emailError = validateEmail(email)
     setError(emailError)
     if (emailError) return inputRef.current?.focus()
-    await run(requestResetLink)
+    const sent = await run(() => requestResetLink(email.trim()).then(() => true, () => false))
+    if (!sent) return setError(common.serverError)
     onSent()
   }
 
@@ -131,14 +160,15 @@ function EmailStep({ email, onEmailChange, onSent }: EmailStepProps) {
   )
 }
 
-function SentStep({ email, onOpenLink }: { email: string; onOpenLink: () => void }) {
-  const { text, requestResetLink } = useReset()
+function SentStep({ email }: { email: string }) {
+  const { text } = useReset()
+  const { requestResetLink } = usePasswordReset()
   const { isPending, run } = usePending()
   const [isResent, setIsResent] = useState(false)
 
   async function resend() {
-    await run(requestResetLink)
-    setIsResent(true)
+    const sent = await run(() => requestResetLink(email).then(() => true, () => false))
+    if (sent) setIsResent(true)
   }
 
   return (
@@ -153,21 +183,7 @@ function SentStep({ email, onOpenLink }: { email: string; onOpenLink: () => void
           {text.sent.introEnd}
         </p>
       </div>
-      {/* Stands in for the real email. Remove it when the backend sends the link. */}
-      <div
-        role="group"
-        aria-label={text.sent.previewLabel}
-        className="overflow-hidden rounded-panel border border-border bg-inset"
-      >
-        <div className="border-b border-border px-3.5 py-2.5 text-12 text-muted">{text.sent.previewHeader}</div>
-        <div className="flex flex-col gap-3 bg-surface px-3.5 py-4 text-14 text-label">
-          <span>{text.sent.previewBody}</span>
-          <Button size="sm" className="self-start px-[18px]" onClick={onOpenLink}>
-            {text.sent.previewButton}
-          </Button>
-        </div>
-      </div>
-      <Button variant="secondary" size="lg" aria-live="polite" disabled={isPending} onClick={resend}>
+      <Button variant="secondary" size="lg" aria-live="polite" disabled={isPending} onClick={() => void resend()}>
         {isResent ? text.sent.resent : text.sent.resend}
       </Button>
       <BackToSignIn />
@@ -175,21 +191,35 @@ function SentStep({ email, onOpenLink }: { email: string; onOpenLink: () => void
   )
 }
 
-function PasswordStep({ email, onChosen }: { email: string; onChosen: (password: string) => void }) {
-  const { text, getRules } = useReset()
+interface PasswordStepProps {
+  email: string
+  /** Why the server turned the last one down. */
+  firstError?: string
+  onChosen: (password: string) => void
+}
+
+function PasswordStep({ email, firstError, onChosen }: PasswordStepProps) {
+  const { text } = useReset()
+  const { getPasswordChecks } = usePasswordReset()
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
-  const [errors, setErrors] = useState<{ password?: string; confirmation?: string }>({})
+  const [errors, setErrors] = useState<{ password?: string; confirmation?: string }>({ password: firstError })
   const passwordRef = useRef<HTMLInputElement>(null)
   const confirmationRef = useRef<HTMLInputElement>(null)
-  const rules = getRules(email, password)
+  const checks = getPasswordChecks(password, [email])
+  const rules = [
+    { label: text.password.ruleLength, isMet: checks.longEnough },
+    { label: text.password.ruleBreached, isMet: checks.notBreached },
+    // The server compares with the last password; here it only needs to be filled in.
+    { label: text.password.ruleDifferent, isMet: password !== '' },
+  ]
 
   function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (!rules.every((rule) => rule.isMet)) {
       setErrors({ password: text.password.errors.rules })
       passwordRef.current?.focus()
-    } else if (password.toLowerCase().includes(email.toLowerCase())) {
+    } else if (!checks.notPersonal) {
       setErrors({ password: text.password.errors.containsEmail })
       passwordRef.current?.focus()
     } else if (password !== confirmation) {
@@ -245,13 +275,14 @@ function PasswordStep({ email, onChosen }: { email: string; onChosen: (password:
 }
 
 interface CodeStepProps {
-  email: string
   newPassword: string
+  onRejected: (why: 'weak' | 'expired') => void
   onUpdated: () => void
 }
 
-function CodeStep({ email, newPassword, onUpdated }: CodeStepProps) {
-  const { text, resetPassword, codeNote } = useReset()
+function CodeStep({ newPassword, onRejected, onUpdated }: CodeStepProps) {
+  const { text, link, codeNote } = useReset()
+  const { resetPassword } = usePasswordReset()
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -259,13 +290,14 @@ function CodeStep({ email, newPassword, onUpdated }: CodeStepProps) {
 
   async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
-    if (isPending) return
+    if (isPending || !link) return
     if (code.includes('')) return setError(common.codeRequired)
 
-    const result = await run(() => resetPassword(email, newPassword, code.join('')))
+    const result = await run(() => resetPassword(link.token, newPassword, code.join('')))
     if (result === 'success') return onUpdated()
+    if (result === 'weak' || result === 'expired') return onRejected(result)
 
-    setError(result === 'locked' ? common.locked : common.codeInvalid)
+    setError(result === 'locked' ? common.locked : result === 'invalid' ? common.codeInvalid : common.serverError)
     setCode(emptyCode)
     firstBoxRef.current?.focus()
   }

@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { ADMIN_ACTIONS, adminAudit } from '../adminAudit.js'
 import { currentUser } from '../auth/sessions.js'
 import { adminPool, tenantPool } from '../db/pools.js'
+import { notifyAdmins } from '../adminNotify.js'
 import { createWorkspace, findDuplicates, issueInvitation, loadWorkspaceFacts, type WorkspaceFacts } from '../db/workspaces.js'
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
@@ -99,10 +100,20 @@ async function workspaceFor(request: FastifyRequest, reply: FastifyReply) {
 
 type Found = NonNullable<Awaited<ReturnType<typeof workspaceFor>>>
 
+/** Tells the admins how an invitation email went. */
+const noticeInvitation = (slug: string, client: string, email: string, mail: string) =>
+  mail !== 'sent'
+    ? notifyAdmins({ kind: 'failed', title: 'Invitation failed', body: `The invitation to ${email} for ${client} could not be delivered.`, workspaceId: slug })
+    : notifyAdmins({ kind: 'sent', title: 'Invitation sent', body: `An invitation was sent to ${email} for ${client}.`, workspaceId: slug })
+
+const noticeStatus = (slug: string, client: string, word: 'deactivated' | 'reactivated') =>
+  notifyAdmins({ kind: 'workspace', event: 'Workspace Deactivated / Reactivated', title: `Workspace ${word}`, body: `${client} was ${word}.`, workspaceId: slug })
+
 /** A new link for a workspace that is still waiting for its first admin. */
 async function sendAgain({ request, adminId, facts, pool }: Found, email = facts.contactEmail) {
   const { mail } = await issueInvitation({ pool, tenantId: facts.id, publicRef: facts.publicRef, email, name: facts.contactName, workspaceName: facts.workspaceName })
   await adminAudit(request, { adminId, tenantId: facts.id, action: 'invitation.sent', target: email })
+  await noticeInvitation(facts.slug, facts.name, email, mail)
   return mail
 }
 
@@ -114,6 +125,7 @@ export async function adminRoutes(app: FastifyInstance) {
     await adminPool.query('UPDATE tenants SET suspended_at = now() WHERE id = $1 AND suspended_at IS NULL', [found.facts.id])
     await found.pool.query('DELETE FROM sessions') // everyone in the client is signed out at once
     await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'tenant.suspended', target: found.facts.name, change: reason })
+    await noticeStatus(found.facts.slug, found.facts.name, 'deactivated')
     return { ok: true }
   })
 
@@ -122,6 +134,7 @@ export async function adminRoutes(app: FastifyInstance) {
     if (!found) return
     await adminPool.query('UPDATE tenants SET suspended_at = NULL WHERE id = $1', [found.facts.id])
     await adminAudit(request, { adminId: found.adminId, tenantId: found.facts.id, action: 'tenant.reactivated', target: found.facts.name })
+    await noticeStatus(found.facts.slug, found.facts.name, 'reactivated')
     // Onboarding was never finished: the old link may have run out, so a fresh one is sent.
     const mail = found.facts.members === null && found.facts.contactEmail ? await sendAgain(found) : undefined
     return { ok: true, mail }
@@ -207,6 +220,8 @@ export async function adminRoutes(app: FastifyInstance) {
       await adminAudit(request, { adminId: admin.id, tenantId: created.tenantId, action: 'invitation.sent', target: input.contactEmail })
       const facts = (await loadWorkspaceFacts()).find((item) => item.id === created.tenantId)
       if (!facts) throw new Error('The new workspace was not found')
+      await notifyAdmins({ kind: 'workspace', title: 'Workspace created', body: `${input.name} was created.`, workspaceId: facts.slug })
+      await noticeInvitation(facts.slug, input.name, input.contactEmail, created.mail)
       return toWorkspace(facts, created.mail)
     } catch (error) {
       request.log.error(error)

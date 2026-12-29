@@ -1,6 +1,7 @@
 import { useConfirmStatus } from '../../hooks/useConfirmStatus'
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
 import { Button } from '../../components/Button'
+import { LeaveDialog } from '../../components/LeaveDialog'
 import { PersonAvatar } from '../../components/PersonAvatar'
 import { ChangePasswordDialog, ReplaceDeviceDialog } from '../../components/SecurityDialogs'
 import { Switch } from '../../components/Switch'
@@ -9,6 +10,8 @@ import { TimeZoneSelect } from '../../components/TimeZoneSelect'
 import { UploadButton } from '../../components/UploadButton'
 import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
+import { useSessions } from '../../hooks/useAccountSecurity'
+import { useLeave } from '../../hooks/useLeave'
 import { usePasswordChanged } from '../../hooks/usePasswordChanged'
 import { usePeople } from '../../hooks/usePeople'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
@@ -25,23 +28,26 @@ const heading = 'text-17 font-semibold'
 const description = 'mt-0.5 text-13 text-muted'
 const badge = 'inline-flex rounded-[6px] px-2.5 py-[3px] text-12 font-semibold'
 
+/** Profile & Settings. A User has no workspace settings, sets their own leave and chooses only emails. */
 export function WorkspaceSettingsPage() {
   const loaded = String(useIsWorkspaceLoaded())
+  const isUser = useWorkspaceSession().session?.role === 'User'
 
   return (
     <main className="px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
       <title>{tabTitle(text.title)}</title>
       <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
-      <p className="mt-1.5 text-14 text-muted">{text.intro}</p>
+      <p className="mt-1.5 text-14 text-muted">{isUser ? text.userIntro : text.intro}</p>
       <div className="mt-[18px] grid grid-cols-[repeat(auto-fit,minmax(min(420px,100%),1fr))] items-start gap-5 tablet:mt-6 desktop:mt-7">
         <div className="flex min-w-0 flex-col gap-5">
           <Profile key={loaded} />
+          {isUser && <Leave />}
           <Security />
         </div>
         <div className="flex min-w-0 flex-col gap-5">
-          <WorkspaceSection key={loaded} />
+          {!isUser && <WorkspaceSection key={loaded} />}
           <Appearance />
-          <Notifications />
+          {isUser ? <EmailNotifications /> : <Notifications />}
           <SignOut />
         </div>
       </div>
@@ -161,17 +167,83 @@ function Item({ icon, title, badge, detail, action }: ItemProps) {
 
 const itemButton = 'flex-none hover:bg-inset max-tablet:h-9 max-tablet:px-3 max-tablet:text-13'
 
+/** A User's own leave. An admin can also set it for them on Members. */
+function Leave() {
+  const { me } = usePeople()
+  const { getLeave, getOpenCards } = useLeave()
+  const showMessage = useShowMessage()
+  const [isOpen, setIsOpen] = useState(false)
+  const words = text.leave
+  if (!me) return null
+  const found = getLeave(me.id)
+
+  return (
+    <section className={card}>
+      <div>
+        <h2 className={heading}>{words.title}</h2>
+        <p className={description}>{words.intro}</p>
+      </div>
+      <div
+        role={found ? 'status' : undefined}
+        className={`flex flex-wrap items-center gap-3 text-14 ${found ? 'rounded-box border border-notice-border bg-notice px-3.5 py-3 text-notice-text' : ''}`}
+      >
+        <span className={`min-w-[200px] flex-1 ${found ? '' : 'text-body'}`}>
+          {found ? (
+            <>
+              <b>{words.away(formatDate(found.start), formatDate(found.end))}</b> {words.handed(found.handovers.length, found.shouldGiveBack)}
+            </>
+          ) : (
+            words.available(getOpenCards(me.id).length)
+          )}
+        </span>
+        <Button variant="secondary" size="bar" className={itemButton} onClick={() => setIsOpen(true)}>
+          {found ? words.edit : words.set}
+        </Button>
+      </div>
+      {isOpen && (
+        <LeaveDialog
+          member={me}
+          onClose={() => setIsOpen(false)}
+          onDone={(message) => {
+            showMessage(message)
+            setIsOpen(false)
+          }}
+        />
+      )}
+    </section>
+  )
+}
+
+function EmailNotifications() {
+  const { session } = useWorkspaceSession()
+  const { profile, togglePreference } = useWorkspaceProfile()
+  const words = text.emailNotifications
+
+  return (
+    <section id="notifications" className={`${card} gap-0!`}>
+      <h2 className={heading}>{words.title}</h2>
+      <p className={`${description} mb-2.5 wrap-anywhere`}>{words.intro(session?.email ?? '')}</p>
+      {words.rows.map((row) => {
+        const item = profile.preferences.find(({ label }) => label === row.key)
+        return (
+          <Item
+            key={row.key}
+            title={row.label}
+            detail={row.detail}
+            action={
+              <Switch label={`${text.notifications.email}: ${row.label}`} isOn={item?.email ?? false} onToggle={() => togglePreference(row.key, 'email')} />
+            }
+          />
+        )
+      })}
+    </section>
+  )
+}
+
 function Security() {
-  const {
-    profile,
-    qrPath,
-    setupKey,
-    verifyCode,
-    isPasswordAllowed,
-    changePassword,
-    replaceDevice,
-    signOutOthers,
-  } = useWorkspaceProfile()
+  const { isPasswordAllowed, changePassword } = useWorkspaceProfile()
+  const { sessions, signOut } = useSessions()
+  const hasOthers = sessions.some((item) => !item.isCurrent)
   const passwordChangedAt = usePasswordChanged()
   const showMessage = useShowMessage()
   const [dialog, setDialog] = useState<'password' | 'replace'>()
@@ -207,17 +279,14 @@ function Security() {
       />
       <Item
         title={words.sessions}
-        detail={[words.thisDevice, ...profile.otherDevices].join(' · ')}
+        detail={sessions.map((item) => (item.isCurrent ? words.thisDevice(item.name) : item.name)).join(' · ')}
         action={
           <Button
             variant="secondary"
             size="bar"
             className={itemButton}
-            disabled={profile.otherDevices.length === 0}
-            onClick={() => {
-              signOutOthers()
-              showMessage(words.signedOutOthers)
-            }}
+            disabled={!hasOthers}
+            onClick={() => void signOut().then(() => showMessage(words.signedOutOthers))}
           >
             {words.signOutOthers}
           </Button>
@@ -227,15 +296,7 @@ function Security() {
       {dialog === 'password' && (
         <ChangePasswordDialog isAllowed={isPasswordAllowed} onChange={changePassword} onClose={close} />
       )}
-      {dialog === 'replace' && (
-        <ReplaceDeviceDialog
-          qrPath={qrPath}
-          setupKey={setupKey}
-          verifyCode={verifyCode}
-          onReplace={replaceDevice}
-          onClose={close}
-        />
-      )}
+      {dialog === 'replace' && <ReplaceDeviceDialog onClose={close} />}
     </section>
   )
 }

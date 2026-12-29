@@ -13,7 +13,7 @@ import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useAdminProfile } from '../../hooks/useAdminProfile'
 import { useAdminSession } from '../../hooks/useAdminSession'
-import { useAuthenticatorSetup } from '../../hooks/useAuthenticatorSetup'
+import { useSessions } from '../../hooks/useAccountSecurity'
 import { usePasswordChanged } from '../../hooks/usePasswordChanged'
 import { usePlatformSettings } from '../../hooks/usePlatformSettings'
 import { paths } from '../../paths'
@@ -24,13 +24,15 @@ import { tabTitle } from '../../text/common'
 const card = 'flex min-w-0 flex-col rounded-panel border border-card-border bg-surface p-[18px] tablet:p-6'
 
 export function AdminProfilePage() {
+  // The saved picture and time zone arrive after the first paint.
+  const isLoaded = useAdminProfile().profile.mfaSince !== ''
   return (
     <main className="px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
       <title>{tabTitle(text.pageTitle)}</title>
       <h1 className="text-22 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
       <p className="mt-1.5 text-14 text-muted">{text.intro}</p>
       <div className="mt-5 grid grid-cols-[repeat(auto-fit,minmax(min(400px,100%),1fr))] items-start gap-5 desktop:mt-7">
-        <Details />
+        <Details key={String(isLoaded)} />
         <div className="flex min-w-0 flex-col gap-5">
           <Security />
           <Sessions />
@@ -54,8 +56,8 @@ export function AdminProfilePage() {
 }
 
 function Details() {
-  const { session, rename } = useAdminSession()
-  const { profile, updateProfile } = useAdminProfile()
+  const { session } = useAdminSession()
+  const { profile, saveProfile } = useAdminProfile()
   const { settings } = usePlatformSettings()
   const [name, setName] = useState(session?.name ?? '')
   const [photo, setPhoto] = useState(profile.photo)
@@ -73,12 +75,12 @@ function Details() {
       setErrors({ name: text.nameRequired })
       return nameRef.current?.focus()
     }
-    void confirm.run(() => {
-      rename(name.trim())
-      updateProfile({ photo, timeZone })
-    })
+    // A failed save shows its own message.
+    confirm.run(() => saveProfile(name.trim(), { photo, timeZone })).then(
+      () => setIsSaved(true),
+      () => undefined,
+    )
     setErrors({})
-    setIsSaved(true)
   }
 
   function changePhoto(next: string | null) {
@@ -173,10 +175,8 @@ function Item({ icon, iconColor, title, badge, detail, action }: ItemProps) {
 }
 
 function Security() {
-  const { profile, isPasswordAllowed, changePassword, replaceDevice, regenerateRecoveryCodes } = useAdminProfile()
+  const { profile, isPasswordAllowed, changePassword, reloadProfile } = useAdminProfile()
   const passwordChangedAt = usePasswordChanged()
-  const { verifyCode } = useAdminSession()
-  const { qrPath, setupKey } = useAuthenticatorSetup()
   const [dialog, setDialog] = useState<'password' | 'replace' | 'codes'>()
   const close = () => setDialog(undefined)
   const words = text.security
@@ -212,7 +212,7 @@ function Security() {
             {words.on}
           </span>
         }
-        detail={words.enrolled(formatDate(profile.mfaSince))}
+        detail={profile.mfaSince ? words.enrolled(formatDate(profile.mfaSince)) : ''}
         action={openButton(words.replace, 'replace')}
       />
       <Item
@@ -227,24 +227,21 @@ function Security() {
       )}
       {dialog === 'replace' && (
         <ReplaceDeviceDialog
-          qrPath={qrPath}
-          setupKey={setupKey}
-          verifyCode={verifyCode}
-          onReplace={replaceDevice}
-          onClose={close}
+          onClose={() => {
+            close()
+            void reloadProfile()
+          }}
         />
       )}
-      {dialog === 'codes' && (
-        <RecoveryCodesDialog verifyCode={verifyCode} onRegenerate={regenerateRecoveryCodes} onClose={close} />
-      )}
+      {dialog === 'codes' && <RecoveryCodesDialog onDone={() => void reloadProfile()} onClose={close} />}
     </section>
   )
 }
 
 function Sessions() {
-  const { profile, signOutDevices } = useAdminProfile()
+  const { sessions, signOut } = useSessions()
   const words = text.sessions
-  const others = profile.devices.filter((device) => !device.isCurrent)
+  const others = sessions.filter((device) => !device.isCurrent)
 
   return (
     <section className={card}>
@@ -253,21 +250,21 @@ function Sessions() {
         {others.length > 0 && (
           <button
             type="button"
-            onClick={() => signOutDevices(others.map((device) => device.id))}
+            onClick={() => void signOut()}
             className="-my-3 py-3 text-right text-14 font-semibold text-danger"
           >
             {words.signOutOthers}
           </button>
         )}
       </div>
-      {profile.devices.map((device) => (
+      {sessions.map((device) => (
         <Item
           key={device.id}
-          icon={device.kind === 'phone' ? <PhoneIcon size={20} /> : <ComputerIcon size={20} />}
+          icon={device.isPhone ? <PhoneIcon size={20} /> : <ComputerIcon size={20} />}
           iconColor="bg-page-tint text-label"
           title={device.name}
           badge={device.isCurrent && <span className="text-12 font-semibold text-success">{words.thisDevice}</span>}
-          detail={device.detail}
+          detail={words.since(formatDate(toDay(device.since)))}
           action={
             !device.isCurrent && (
               <Button
@@ -275,7 +272,7 @@ function Sessions() {
                 size="xs"
                 className="flex-none whitespace-nowrap"
                 aria-label={words.signOutDevice(device.name)}
-                onClick={() => signOutDevices([device.id])}
+                onClick={() => void signOut([device.id])}
               >
                 {words.signOut}
               </Button>

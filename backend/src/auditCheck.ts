@@ -1,6 +1,7 @@
 // The daily integrity check of the audit logs (requirements 2.4): the admin log and every client's log.
 import type { FastifyBaseLogger } from 'fastify'
 import type pg from 'pg'
+import { notifyAdmins } from './adminNotify.js'
 import { adminPool, tenantPool } from './db/pools.js'
 
 /** The last record of one log when it was checked, so that removing the newest records is noticed too. */
@@ -36,6 +37,9 @@ export async function runAuditCheck(): Promise<void> {
     if (head) detail.heads[name] = head
   }
   await adminPool.query('INSERT INTO audit_checks (ok, detail) VALUES ($1, $2)', [detail.broken.length === 0, JSON.stringify(detail)])
+  if (detail.broken.length) {
+    await notifyAdmins({ kind: 'security', title: 'Audit log integrity check failed', body: `Records were changed or removed in: ${detail.broken.join(', ')}.` })
+  }
 }
 
 export const lastAuditCheck = async () =>

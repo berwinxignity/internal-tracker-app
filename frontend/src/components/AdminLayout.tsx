@@ -6,6 +6,7 @@ import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useLocation, useNav
 import { useAdminNotifications } from '../hooks/useAdminNotifications'
 import { useAdminProfile } from '../hooks/useAdminProfile'
 import { useAdminSession } from '../hooks/useAdminSession'
+import { useApplyAdminTimeZone } from '../hooks/useApplyTimeZone'
 import { usePlatformSettings } from '../hooks/usePlatformSettings'
 import { focusSearch, useShortcuts } from '../hooks/useShortcuts'
 import { useApplyTheme } from '../hooks/useTheme'
@@ -44,6 +45,7 @@ export function AdminLayout() {
   const [isMenuOpen, setIsMenuOpen] = useState(false)
   const menuButtonRef = useRef<HTMLButtonElement>(null)
   useApplyTheme()
+  useApplyAdminTimeZone()
   useShortcuts({
     '?': () => setAreShortcutsOpen(true),
     '/': focusSearch,

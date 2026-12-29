@@ -1,18 +1,13 @@
 import { adminForgotPassword } from './adminForgotPassword'
 
-export const workspaceForgotPassword = (workspaceName: string): typeof adminForgotPassword => ({
+export const workspaceForgotPassword: typeof adminForgotPassword = {
   ...adminForgotPassword,
   pageTitle: 'Reset password',
   email: {
     ...adminForgotPassword.email,
     intro: 'Enter the email address registered to your account. We’ll email you a link to reset your password.',
   },
-  sent: {
-    ...adminForgotPassword.sent,
-    previewBody:
-      `Hi, we received a request to reset the password for your ${workspaceName} account. If this wasn’t you, ignore this email.`,
-  },
-})
+}
 
 export const workspaceResetLostPhone = 'Lost your phone? Ask your workspace admin to reset your authenticator.'
 

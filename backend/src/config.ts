@@ -8,15 +8,19 @@ function text(name: string, fallback?: string): string {
 
 const sessionSecret = text('SESSION_SECRET', '')
 
+/** A host such as Render gives the database as one address. When set, it replaces DB_HOST and the rest. */
+const url = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
+const fromUrl = (value: string | undefined) => (value ? decodeURIComponent(value) : undefined)
+
 export const config = {
   db: {
-    host: text('DB_HOST', 'localhost'),
-    port: Number(text('DB_PORT', '5432')),
-    user: text('DB_USER', 'postgres'),
-    password: text('DB_PASSWORD', ''),
+    host: url?.hostname ?? text('DB_HOST', 'localhost'),
+    port: Number(url ? url.port || '5432' : text('DB_PORT', '5432')),
+    user: fromUrl(url?.username) ?? text('DB_USER', 'postgres'),
+    password: fromUrl(url?.password) ?? text('DB_PASSWORD', ''),
   },
   adminDbName: text('ADMIN_DB_NAME', 'xignity_control'),
-  maintenanceDbName: text('MAINTENANCE_DB_NAME', 'postgres'),
+  maintenanceDbName: fromUrl(url?.pathname.slice(1)) ?? text('MAINTENANCE_DB_NAME', 'postgres'),
   port: Number(text('PORT', '4000')),
   corsOrigin: text('CORS_ORIGIN', 'http://localhost:5173'),
   /** Signs the short "password accepted, now the code" ticket. */
@@ -24,7 +28,7 @@ export const config = {
   /** How long a signed-in session lasts. */
   sessionHours: Number(text('SESSION_HOURS', '12')),
   /** Where people open the app. Invitation links start with this. */
-  appUrl: text('APP_URL', 'http://localhost:5173').replace(/\/$/, ''),
+  appUrl: (process.env.APP_URL || process.env.RENDER_EXTERNAL_URL || 'http://localhost:5173').replace(/\/$/, ''),
   /** Outgoing email. If SMTP_HOST is empty, no email is sent and the invitation link is printed in the backend console. */
   smtp: {
     host: text('SMTP_HOST', ''),
@@ -35,12 +39,25 @@ export const config = {
   },
   /** Behind a web server on this machine, set TRUST_PROXY=true so the visitor's own address is used (rate limit, logs). */
   trustProxy: text('TRUST_PROXY', 'false') === 'true',
+  /**
+   * Behind a host's proxy (not on this machine): the header in which it puts the visitor's address, such as
+   * cf-connecting-ip on Render. Set it only where the proxy overwrites it, or anyone could claim any address.
+   */
+  clientIpHeader: text('CLIENT_IP_HEADER', '').toLowerCase(),
+  /** NODE_ENV=production: the server also serves the built front end, and expects https in front of it. */
+  isProduction: process.env.NODE_ENV === 'production',
+  webDir: text('WEB_DIR', '../frontend/dist'),
+  /** 127.0.0.1: only this machine, such as a web server that adds https. */
+  host: text('HOST', '127.0.0.1'),
   /** The sign-in cookie is sent over https only in production. */
   cookieSecure: process.env.NODE_ENV === 'production',
 }
 
 /** Called by the server before it starts. The scripts do not need the secret. */
 export function requireSessionSecret(): void {
+  if (config.isProduction && !config.appUrl.startsWith('https://')) {
+    throw new Error('APP_URL must be the https address people open, because NODE_ENV is production.')
+  }
   if (sessionSecret.length < 32) {
     throw new Error('SESSION_SECRET must be at least 32 characters. Set it in .env (see .env.example).')
   }

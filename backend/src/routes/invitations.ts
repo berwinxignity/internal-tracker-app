@@ -1,6 +1,7 @@
 import type { FastifyInstance } from 'fastify'
 import type pg from 'pg'
 import { adminAudit } from '../adminAudit.js'
+import { notifyAdmins } from '../adminNotify.js'
 import { clearFailures, isLocked, recordFailure } from '../auth/attempts.js'
 import { hashPassword, MIN_PASSWORD_LENGTH } from '../auth/password.js'
 import { groupKey, qrAsPath } from '../auth/qr.js'
@@ -92,7 +93,10 @@ export async function invitationRoutes(app: FastifyInstance) {
     if (admin) return { workspaceName: PLATFORM_NAME, name: admin.name, email: admin.email, role: 'PLATFORM', hoursLeft: hoursLeft(admin.expires_at) }
     const found = await findInvitation(token)
     if (!found) return reply.code(404).send(EXPIRED)
+    // Set for people an admin of the workspace invited; the first admin's invitation comes from the platform.
+    const inviter = (await found.pool.query<{ name: string }>('SELECT u.name FROM invitations i JOIN users u ON u.id = i.created_by WHERE i.id = $1', [found.invitation.id])).rows[0]
     return {
+      ...(inviter && { invitedBy: inviter.name }),
       workspaceName: found.workspaceName,
       name: found.invitation.name,
       email: found.invitation.email,
@@ -111,7 +115,8 @@ export async function invitationRoutes(app: FastifyInstance) {
     const body = (request.body ?? {}) as Record<string, unknown>
     const name = typeof body.name === 'string' ? body.name.trim().slice(0, 100) : ''
     // A Platform Admin has no workspace to name.
-    const workspaceName = !found ? PLATFORM_NAME : typeof body.workspaceName === 'string' ? body.workspaceName.trim() : found.workspaceName
+    const isJoining = found && (await found.pool.query('SELECT 1 FROM invitations WHERE id = $1 AND created_by IS NOT NULL', [found.invitation.id])).rowCount
+    const workspaceName = !found ? PLATFORM_NAME : !isJoining && typeof body.workspaceName === 'string' ? body.workspaceName.trim() : found.workspaceName
     const password = typeof body.password === 'string' ? body.password : ''
     if (
       !name ||
@@ -187,17 +192,38 @@ export async function invitationRoutes(app: FastifyInstance) {
       await connection.query('BEGIN')
       const used = await connection.query('UPDATE invitations SET accepted_at = now() WHERE id = $1 AND accepted_at IS NULL', [invitation.id])
       if (used.rowCount !== 1) throw new Error('already_used')
-      const user = await connection.query<{ id: string }>(
-        `INSERT INTO users (email, name, password_hash, totp_secret, totp_last_step, verified_at)
-         VALUES ($1, $2, $3, $4, $5, now()) RETURNING id`,
-        [invitation.email.toLowerCase(), pending.name, pending.passwordHash, pending.secret, step],
+      const account = [invitation.email.toLowerCase(), pending.name, pending.passwordHash, pending.secret, step]
+      // Someone who was removed and is invited again gets their old account back, so their history stays theirs.
+      const former = await connection.query<{ id: string }>(
+        `UPDATE users u SET name = $2, password_hash = $3, totp_secret = $4, totp_last_step = $5, status = 'active', verified_at = now()
+           FROM tenant_memberships m
+          WHERE m.user_id = u.id AND m.status = 'removed' AND lower(u.email) = $1 RETURNING u.id`,
+        account,
       )
-      userId = user.rows[0]!.id
-      await connection.query('INSERT INTO tenant_memberships (tenant_id, user_id, tenant_role) VALUES ($1, $2, $3)', [
-        invitation.tenant_id,
-        userId,
-        invitation.role,
-      ])
+      if (former.rows[0]) {
+        userId = former.rows[0].id
+        await connection.query("UPDATE tenant_memberships SET status = 'active', tenant_role = $2, joined_at = now() WHERE user_id = $1", [userId, invitation.role])
+      } else {
+        const user = await connection.query<{ id: string }>(
+          `INSERT INTO users (email, name, password_hash, totp_secret, totp_last_step, verified_at)
+           VALUES ($1, $2, $3, $4, $5, now()) RETURNING id`,
+          account,
+        )
+        userId = user.rows[0]!.id
+        await connection.query('INSERT INTO tenant_memberships (tenant_id, user_id, tenant_role) VALUES ($1, $2, $3)', [
+          invitation.tenant_id,
+          userId,
+          invitation.role,
+        ])
+      }
+      // The boards chosen on the invitation.
+      await connection.query(
+        `INSERT INTO board_memberships (tenant_id, board_id, user_id, board_role)
+         SELECT g.tenant_id, g.board_id, $2, g.board_role FROM invitation_board_grants g
+           JOIN boards b ON b.id = g.board_id AND b.state <> 'deleted'
+          WHERE g.invitation_id = $1 ON CONFLICT DO NOTHING`,
+        [invitation.id, userId],
+      )
       await connection.query(`INSERT INTO audit_log (actor_user_id, tenant_id, action, detail) VALUES ($1, $2, 'invitation.accepted', $3)`, [
         userId,
         invitation.tenant_id,
@@ -214,9 +240,12 @@ export async function invitationRoutes(app: FastifyInstance) {
 
     // The sign-in email -> client lookup, and the workspace name the admin chose.
     await adminPool.query('INSERT INTO client_logins (tenant_id, email) VALUES ($1, $2) ON CONFLICT DO NOTHING', [invitation.tenant_id, invitation.email.toLowerCase()])
-    if (invitation.role === 'ADMIN') {
+    const byPlatform = (await pool.query('SELECT 1 FROM invitations WHERE id = $1 AND created_by IS NULL', [invitation.id])).rowCount
+    if (invitation.role === 'ADMIN' && byPlatform) {
       await adminPool.query('UPDATE tenants SET workspace_name = $1, contact_name = $2 WHERE id = $3', [pending.workspaceName, pending.name, invitation.tenant_id])
       await adminPool.query(`INSERT INTO audit_log (tenant_id, action, detail) VALUES ($1, 'tenant.activated', $2)`, [invitation.tenant_id, JSON.stringify({ email: invitation.email })])
+      const { slug } = (await adminPool.query<{ slug: string }>('SELECT slug FROM tenants WHERE id = $1', [invitation.tenant_id])).rows[0]!
+      await notifyAdmins({ kind: 'activated', title: 'Client activated', body: `${pending.workspaceName} completed onboarding.`, workspaceId: slug })
     }
 
     await startTenantSession(reply, tenantRef, userId)

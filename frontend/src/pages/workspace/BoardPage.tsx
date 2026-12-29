@@ -1,3 +1,5 @@
+import { useBoardPaths } from '../../hooks/useBoardPaths'
+import { UserNotFoundPage } from '../user/UserNotFoundPage'
 import { useEffect, useRef, useState, type SubmitEvent, type DragEvent } from 'react'
 import { Outlet, useParams } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
@@ -36,10 +38,11 @@ export function BoardPage() {
   const { boards, archived } = useBoards()
   const board = [...boards, ...archived].find((item) => item.id === boardId)
   const isLoaded = useIsWorkspaceLoaded()
+  const { isUser } = useBoardPaths()
 
   // Before the stages arrive, the board would show the three that every new board starts with.
   if (!isLoaded) return null
-  if (!board) return <WorkspaceNotFoundPage what="board" />
+  if (!board) return isUser ? <UserNotFoundPage /> : <WorkspaceNotFoundPage what="board" />
   return <BoardView key={board.id} board={board} />
 }
 
@@ -72,6 +75,7 @@ function AddSeveralButton({ boardId, stage, onMessage }: AddSeveralButtonProps) 
 
 function BoardView({ board }: { board: Board }) {
   const { tenantId } = useTenant()
+  const { isUser } = useBoardPaths()
   const { updateBoard } = useBoards()
   const { stages, cards, moveCard } = useKanban(board.id)
   const { me } = usePeople()
@@ -263,7 +267,7 @@ function BoardView({ board }: { board: Board }) {
       {isReadOnly && (
         <div className="mx-4 mb-3 flex flex-wrap items-center justify-between gap-2.5 rounded-box border border-border bg-surface px-3.5 py-2 text-13 text-body tablet:mx-6 desktop:mx-7">
           {text.archived}
-          <Button
+          {!isUser && <Button
             variant="secondary"
             size="xs"
             onClick={() => {
@@ -272,7 +276,7 @@ function BoardView({ board }: { board: Board }) {
             }}
           >
             {text.restore}
-          </Button>
+          </Button>}
         </div>
       )}
 
@@ -358,7 +362,7 @@ function BoardView({ board }: { board: Board }) {
             )}
           />
         ))}
-        {!isReadOnly && stages.length < MAX_STAGES && <AddStage boardId={board.id} />}
+        {!isReadOnly && !isUser && stages.length < MAX_STAGES && <AddStage boardId={board.id} />}
       </div>
       {/* The open card, or About this board. */}
       <Outlet context={layout} />

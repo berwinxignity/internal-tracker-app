@@ -40,8 +40,8 @@ export async function startAdminSession(reply: FastifyReply, adminId: string): P
   const token = randomBytes(32).toString('base64url')
   const seconds = config.sessionHours * 3600
   await adminPool.query(
-    `INSERT INTO admin_sessions (token_hash, admin_id, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))`,
-    [hash(token), adminId, seconds],
+    `INSERT INTO admin_sessions (token_hash, admin_id, expires_at, user_agent) VALUES ($1, $2, now() + make_interval(secs => $3), $4)`,
+    [hash(token), adminId, seconds, reply.request.headers['user-agent'] ?? ''],
   )
   setCookie(reply, `a.${token}`, seconds)
 }
@@ -51,10 +51,11 @@ export async function startTenantSession(reply: FastifyReply, tenantRef: number,
   if (!pool) throw new Error('Client database is not ready')
   const token = randomBytes(32).toString('base64url')
   const seconds = config.sessionHours * 3600
-  await pool.query(`INSERT INTO sessions (token_hash, user_id, expires_at) VALUES ($1, $2, now() + make_interval(secs => $3))`, [
+  await pool.query(`INSERT INTO sessions (token_hash, user_id, expires_at, user_agent) VALUES ($1, $2, now() + make_interval(secs => $3), $4)`, [
     hash(token),
     userId,
     seconds,
+    reply.request.headers['user-agent'] ?? '',
   ])
   setCookie(reply, `c.${tenantRef}.${token}`, seconds)
 }

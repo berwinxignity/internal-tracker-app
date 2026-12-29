@@ -341,8 +341,7 @@ function RemoveDialog({ member, onClose, onRemoved }: RemoveDialogProps) {
             variant="danger"
             size="bar"
             onClick={() => {
-              removeMember(member.id, replacementId || null)
-              onRemoved()
+              void removeMember(member.id, replacementId || null).then(onRemoved, () => undefined)
             }}
           >
             {words.submit}

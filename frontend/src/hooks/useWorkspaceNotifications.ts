@@ -1,14 +1,11 @@
 import { useSyncExternalStore } from 'react'
-import { notificationStore, type WorkspaceNotification } from '../data/workspaceNotifications'
+import { markRead, notificationStore } from '../data/workspaceNotifications'
 import { useBoards } from './useBoards'
 import { getKanban, useAllKanbans } from './useKanban'
 import { usePeople } from './usePeople'
 import { useTenant } from './useTenant'
 
 export type { NotificationKind } from '../data/workspaceNotifications'
-
-const read = (shouldRead: (item: WorkspaceNotification) => boolean) =>
-  notificationStore.set(notificationStore.get().map((item) => (shouldRead(item) ? { ...item, isUnread: false } : item)))
 
 function useTenantNotifications() {
   const { tenantId } = useTenant()
@@ -39,8 +36,8 @@ export function useWorkspaceNotifications() {
 
   return {
     notifications,
-    markAsRead: (id: number) => read((item) => item.id === id),
-    markAllAsRead: () => read((item) => item.tenantId === tenantId),
+    markAsRead: (id: number) => markRead(id),
+    markAllAsRead: () => markRead(),
   }
 }
 

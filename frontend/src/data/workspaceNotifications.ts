@@ -1,4 +1,5 @@
-/** Notifications of a workspace person. Kept in memory; the backend deletes them after 90 days. */
+/** A Workspace Admin's notifications, from the backend (the last 90 days). Users only get emails. */
+import { api } from '../api'
 import { createStore } from './createStore'
 
 export type NotificationKind =
@@ -30,8 +31,11 @@ export interface WorkspaceNotification {
 /** Newest first. */
 export const notificationStore = createStore<readonly WorkspaceNotification[]>([])
 
-export function addNotification(values: Omit<WorkspaceNotification, 'id' | 'time' | 'isUnread'>) {
-  const all = notificationStore.get()
-  const id = Math.max(0, ...all.map((item) => item.id)) + 1
-  notificationStore.set([{ ...values, id, time: new Date().toISOString(), isUnread: true }, ...all])
+export const reloadNotifications = async () =>
+  notificationStore.set(await api<WorkspaceNotification[]>('GET', '/workspace/notifications'))
+
+/** No id: all of them. */
+export function markRead(id?: number) {
+  notificationStore.set(notificationStore.get().map((item) => (id === undefined || item.id === id ? { ...item, isUnread: false } : item)))
+  void api('POST', '/workspace/notifications/read', { id }).catch(() => reloadNotifications())
 }

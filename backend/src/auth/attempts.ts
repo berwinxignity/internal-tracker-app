@@ -11,6 +11,10 @@ export function isLocked(key: string): boolean {
   return (attempts.get(key)?.lockedUntil ?? 0) > Date.now()
 }
 
+let onLock: (key: string) => void = () => {}
+/** Told once when an account becomes locked. */
+export const setLockListener = (listener: (key: string) => void) => void (onLock = listener)
+
 /** Records a wrong try. Returns true when the account is now locked. */
 export function recordFailure(key: string): boolean {
   const now = Date.now()
@@ -19,6 +23,7 @@ export function recordFailure(key: string): boolean {
   const failed = (lockEnded ? 0 : (previous?.failed ?? 0)) + 1
   const locked = failed >= MAX_FAILED
   attempts.set(key, { failed, lockedUntil: locked ? now + LOCK_MS : 0 })
+  if (locked && failed === MAX_FAILED) onLock(key)
   return locked
 }
 

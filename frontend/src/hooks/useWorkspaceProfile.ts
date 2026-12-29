@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react'
 import { renamePerson } from '../data/cardDetails'
 import { changePassword } from '../data/password'
+import { getPasswordChecks } from '../data/passwordRules'
 import * as auth from '../data/workspaceAuth'
 import * as data from '../data/workspaceProfile'
 import { useRecordEvent } from './useAuditLog'
@@ -10,22 +11,16 @@ import { useWorkspaceSession } from './useWorkspaceAuth'
 
 /** Profile, security and notification choices of the signed-in person. */
 export function useWorkspaceProfile() {
-  const { tenantId, workspace } = useTenant()
+  const { tenantId } = useTenant()
   const { session } = useWorkspaceSession()
-  const record = useRecordEvent()
   useSyncExternalStore(data.profileStore.subscribe, data.profileStore.get)
   const email = session?.email ?? ''
   const key = data.toProfileKey(tenantId, email)
   const profile = data.getProfile(key)
   const update = (changes: Partial<data.WorkspaceProfile>) => data.updateProfile(key, changes)
-  const recordOwn = (name: string, id: string, change: string) =>
-    record({ name, id, category: 'Account settings', target: 'Own account', change })
 
   return {
     profile,
-    setupKey: auth.getInvitation(workspace).setupKey,
-    qrPath: auth.getInvitation(workspace).qrPath,
-    verifyCode: auth.verifyCode,
 
     saveProfile(name: string, changes: Pick<data.WorkspaceProfile, 'photo' | 'timeZone'>) {
       const isRenamed = session !== null && name !== session.name
@@ -42,18 +37,11 @@ export function useWorkspaceProfile() {
     },
 
     isPasswordAllowed(password: string, current: string) {
-      const { longEnough, notBreached, notPersonal } = auth.getPasswordChecks(password, [email])
+      const { longEnough, notBreached, notPersonal } = getPasswordChecks(password, [email])
       return longEnough && notBreached && notPersonal && password !== current
     },
 
     changePassword,
-
-    replaceDevice: () => recordOwn('Authenticator replaced', 'auth.mfa_replaced', 'New device enrolled'),
-
-    signOutOthers() {
-      update({ otherDevices: [] })
-      recordOwn('Other sessions signed out', 'auth.sessions_revoked', 'Other sessions ended')
-    },
 
     togglePreference(label: string, channel: 'inApp' | 'email') {
       const current = profile.preferences.find((item) => item.label === label)

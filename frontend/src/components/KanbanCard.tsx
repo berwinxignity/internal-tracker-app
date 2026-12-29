@@ -1,3 +1,4 @@
+import { useBoardPaths } from '../hooks/useBoardPaths'
 import { useId, useState } from 'react'
 import { Link } from 'react-router'
 import { todayIso } from '../dates'
@@ -6,9 +7,7 @@ import { useAway } from '../hooks/useAway'
 import { useCommentCount, useDescriptionText } from '../hooks/useCard'
 import { useKanban, type Card, type Priority, type Stage } from '../hooks/useKanban'
 import { usePeople } from '../hooks/usePeople'
-import { useTenant } from '../hooks/useTenant'
 import { formatMinutes } from '../hours'
-import { paths } from '../paths'
 import { boardPage as text } from '../text/boardPage'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
@@ -45,7 +44,7 @@ export function KanbanCard({
   onDragEnd,
   onMove,
 }: KanbanCardProps) {
-  const { tenantId } = useTenant()
+  const boardPaths = useBoardPaths()
   const { labelColors } = useKanban(boardId)
   const { members } = usePeople()
   const { getAway } = useAway()
@@ -83,7 +82,7 @@ export function KanbanCard({
         </span>
       </div>
       <Link
-        to={paths.workspaceCard(tenantId, boardId, card.id)}
+        to={boardPaths.card(boardId, card.id)}
         aria-label={`${card.id} ${card.title}`}
         // Dragging the title must drag the card, not the link.
         draggable={false}

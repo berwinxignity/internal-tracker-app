@@ -38,3 +38,13 @@ export const invitationEmail = {
   accept: 'Accept invitation',
   note: 'This link works once and expires in 72 hours. You’ll set a password and set up Microsoft Authenticator. If you weren’t expecting this, you can ignore this email.',
 }
+
+export const boardMembers = {
+  open: (count: number) => `Members (${count})`,
+  title: 'Board members',
+  intro: 'Everyone who can see this board.',
+  you: '(you)',
+  away: (date: string) => `Away until ${date}`,
+  close: 'Close members',
+  note: 'Read-only. Ask your workspace admin to add or remove people.',
+}

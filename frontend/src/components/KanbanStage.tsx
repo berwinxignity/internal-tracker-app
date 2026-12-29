@@ -1,3 +1,4 @@
+import { useBoardPaths } from '../hooks/useBoardPaths'
 import { Fragment, useId, useRef, useState, type DragEvent, type CSSProperties, type ReactNode } from 'react'
 import { useKanban, type Card, type Stage } from '../hooks/useKanban'
 import { formatMinutes } from '../hours'
@@ -62,6 +63,7 @@ export function KanbanStage({
   onMessage,
   renderCard,
 }: KanbanStageProps) {
+  const { isUser } = useBoardPaths()
   const [isFileOver, setIsFileOver] = useState(false)
   const minutes = cards.reduce((sum, card) => sum + card.minutes, 0)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -190,7 +192,7 @@ export function KanbanStage({
         >
           <CollapseIcon size={16} />
         </button>
-        {!isReadOnly && (
+        {!isReadOnly && !isUser && (
           <>
             <StageMenu boardId={boardId} stage={stage} onMessage={onMessage} onPickFile={() => fileInput.current?.click()} />
             <input

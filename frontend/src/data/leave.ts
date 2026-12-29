@@ -1,4 +1,5 @@
-/** Stand-in for the backend that holds leave. Kept in memory. */
+/** Leave, from the backend. It hands the cards over and gives them back on the right day. */
+import { api } from '../api'
 import { createStore } from './createStore'
 
 export type LeaveReason = '' | 'Holiday' | 'Medical' | 'Personal' | 'Other'
@@ -27,18 +28,15 @@ export interface Leave {
   shouldGiveBack: boolean
 }
 
-/**
- * One for each person, at most. Finished leave stays in it but is ignored.
- * The backend must hand cards over and give them back when the day comes: this sample
- * only does it at once, for leave that has started or is ended by hand.
- */
+/** One for each person, at most. */
 export const leaveStore = createStore<readonly Leave[]>([])
 
-export function deleteLeave(tenantId: string, memberId: string) {
-  leaveStore.set(leaveStore.get().filter((item) => item.tenantId !== tenantId || item.memberId !== memberId))
+export const reloadLeave = async () => leaveStore.set(await api<Leave[]>('GET', '/workspace/leave'))
+
+export async function saveLeave(memberId: string, values: Pick<Leave, 'start' | 'end' | 'reason' | 'plan' | 'shouldGiveBack'>) {
+  await api('POST', `/workspace/leave/${memberId}`, values)
 }
 
-export function setLeave(leave: Leave) {
-  deleteLeave(leave.tenantId, leave.memberId)
-  leaveStore.set([...leaveStore.get(), leave])
+export async function endLeave(memberId: string) {
+  await api('POST', `/workspace/leave/${memberId}/end`)
 }

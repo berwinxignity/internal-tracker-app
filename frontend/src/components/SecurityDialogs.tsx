@@ -8,7 +8,9 @@ import { PasswordRule } from './PasswordRule'
 import { SuccessMessage } from './SuccessMessage'
 import { TextField } from './TextField'
 import { goToSignIn } from '../api'
+import type { Outcome } from '../hooks/useAccountSecurity'
 import { downloadFile } from '../downloadFile'
+import { useDeviceSecurity, type NewDevice } from '../hooks/useAccountSecurity'
 import { usePending } from '../hooks/usePending'
 import type { PasswordResult } from '../hooks/usePasswordChanged'
 import { adminAuthenticator } from '../text/adminAuthenticator'
@@ -75,10 +77,8 @@ function CodeField({ value, error, onChange }: CodeFieldProps) {
   )
 }
 
-type VerifyCode = (code: string) => Promise<'success' | 'invalid' | 'locked'>
-
-/** A code box with its error, checked against the signed-in person's authenticator. */
-function useCodeCheck(verifyCode: VerifyCode) {
+/** A code box with its error. */
+function useCodeStep() {
   const { isPending, run } = usePending()
   const [code, setCode] = useState(emptyCode)
   const [error, setError] = useState<string>()
@@ -93,16 +93,13 @@ function useCodeCheck(verifyCode: VerifyCode) {
         setError(undefined)
       },
     },
-    /** True when the code is correct. Otherwise shows the error. */
-    async check() {
-      if (code.includes('')) {
-        setError(common.codeRequired)
-        return false
-      }
-      const result = await run(() => verifyCode(code.join('')))
+    /** Sends the typed code. Returns what came back, or undefined after showing what is wrong. */
+    async send<T>(call: (code: string) => Promise<Outcome<T>>): Promise<{ data: T } | undefined> {
+      if (code.includes('')) return void setError(common.codeRequired)
+      const outcome = await run(() => call(code.join('')))
       setCode(emptyCode)
-      setError(result === 'success' ? undefined : result === 'locked' ? common.locked : common.codeInvalid)
-      return result === 'success'
+      if (outcome.result === 'success') return setError(undefined), { data: outcome.data }
+      setError(outcome.result === 'locked' ? common.locked : outcome.result === 'invalid' ? common.codeInvalid : common.serverError)
     },
   }
 }
@@ -203,23 +200,21 @@ export function ChangePasswordDialog({ isAllowed, onChange, onClose }: ChangePas
   )
 }
 
-interface ReplaceDeviceDialogProps {
-  qrPath: string
-  setupKey: string
-  verifyCode: VerifyCode
-  onReplace: () => void
-  onClose: () => void
-}
-
-export function ReplaceDeviceDialog({ qrPath, setupKey, verifyCode, onReplace, onClose }: ReplaceDeviceDialogProps) {
-  const { isPending, field, check } = useCodeCheck(verifyCode)
-  const [step, setStep] = useState<'confirm' | 'scan' | 'done'>('confirm')
+export function ReplaceDeviceDialog({ onClose }: { onClose: () => void }) {
+  const { startDevice, completeDevice } = useDeviceSecurity()
+  const { isPending, field, send } = useCodeStep()
+  const [device, setDevice] = useState<NewDevice>()
+  const [isDone, setIsDone] = useState(false)
+  const step = isDone ? 'done' : device ? 'scan' : 'confirm'
   const words = text.replace
 
   async function submit() {
-    if (!(await check())) return
-    if (step === 'scan') onReplace()
-    setStep(step === 'confirm' ? 'scan' : 'done')
+    if (!device) {
+      const started = await send(startDevice)
+      if (started) setDevice(started.data)
+    } else if (await send((code) => completeDevice(device.setup, code))) {
+      setIsDone(true)
+    }
   }
 
   return (
@@ -236,19 +231,19 @@ export function ReplaceDeviceDialog({ qrPath, setupKey, verifyCode, onReplace, o
       ) : (
         <>
           <p className="text-14 leading-[1.55] text-body">{step === 'confirm' ? words.confirm : words.scan}</p>
-          {step === 'scan' && (
+          {step === 'scan' && device && (
             <>
               <svg
                 role="img"
                 aria-label={adminAuthenticator.scan.qrLabel}
-                viewBox="0 0 29 29"
+                viewBox={`0 0 ${device.qrSize} ${device.qrSize}`}
                 shapeRendering="crispEdges"
                 className="size-[150px] self-center rounded-panel border border-border bg-qr-background p-2.5"
               >
-                <path className="fill-qr" d={qrPath} />
+                <path className="fill-qr" d={device.qrPath} />
               </svg>
               <p className="text-center text-13 text-body">
-                {words.key} <span className="font-mono font-medium text-text">{setupKey}</span>
+                {words.key} <span className="font-mono font-medium text-text">{device.setupKey}</span>
               </p>
             </>
           )}
@@ -260,14 +255,14 @@ export function ReplaceDeviceDialog({ qrPath, setupKey, verifyCode, onReplace, o
 }
 
 interface RecoveryCodesDialogProps {
-  verifyCode: VerifyCode
-  /** Returns the new codes. */
-  onRegenerate: () => readonly string[]
+  /** New codes were made. */
+  onDone: () => void
   onClose: () => void
 }
 
-export function RecoveryCodesDialog({ verifyCode, onRegenerate, onClose }: RecoveryCodesDialogProps) {
-  const { isPending, field, check } = useCodeCheck(verifyCode)
+export function RecoveryCodesDialog({ onDone, onClose }: RecoveryCodesDialogProps) {
+  const { newRecoveryCodes } = useDeviceSecurity()
+  const { isPending, field, send } = useCodeStep()
   const [codes, setCodes] = useState<readonly string[]>()
   const [copyLabel, setCopyLabel] = useState(adminAuthenticator.codes.copy)
   const words = text.codes
@@ -284,7 +279,10 @@ export function RecoveryCodesDialog({ verifyCode, onRegenerate, onClose }: Recov
   }
 
   async function submit() {
-    if (await check()) setCodes(onRegenerate())
+    const made = await send(newRecoveryCodes)
+    if (!made) return
+    setCodes(made.data.codes)
+    onDone()
   }
 
   return (

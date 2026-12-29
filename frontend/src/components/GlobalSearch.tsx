@@ -1,10 +1,10 @@
+import { useBoardPaths } from '../hooks/useBoardPaths'
 import { searchClips, searchGrows } from './searchStyles'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useBoards } from '../hooks/useBoards'
 import { getKanban, useAllKanbans } from '../hooks/useKanban'
 import { useTenant } from '../hooks/useTenant'
-import { paths } from '../paths'
 import { search as text } from '../text/search'
 import { SearchIcon } from './icons'
 
@@ -21,6 +21,7 @@ interface Result {
 
 /** The search of the top bar: boards and cards of the workspace, shown while typing. */
 export function GlobalSearch() {
+  const boardPaths = useBoardPaths()
   const id = useId()
   const navigate = useNavigate()
   const { tenantId } = useTenant()
@@ -40,7 +41,7 @@ export function GlobalSearch() {
       group: 'boards',
       title: board.name,
       detail: text.cardCount(board.cards),
-      to: paths.workspaceBoard(tenantId, board.id),
+      to: boardPaths.board(board.id),
     }))
   const foundCards: Result[] = boards
     .flatMap((board) =>
@@ -51,7 +52,7 @@ export function GlobalSearch() {
           group: 'cards',
           title: card.title,
           detail: `${card.id} · ${board.name}`,
-          to: paths.workspaceCard(tenantId, board.id, card.id),
+          to: boardPaths.card(board.id, card.id),
         })),
     )
     .slice(0, MAX_CARDS)

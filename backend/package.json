@@ -13,6 +13,7 @@
     "test": "node --test",
     "test:api": "node --test tests/api.integration.mjs",
     "db:setup": "tsx --env-file-if-exists=.env src/scripts/setup.ts",
+    "db:backup": "tsx --env-file-if-exists=.env src/scripts/backup.ts",
     "db:migrate": "tsx --env-file-if-exists=.env src/scripts/migrate.ts",
     "tenant:create": "tsx --env-file-if-exists=.env src/scripts/createTenant.ts",
     "admin:create": "tsx --env-file-if-exists=.env src/scripts/createAdmin.ts",
@@ -26,14 +27,14 @@
     "fastify": "^5.12.9",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
-    "qrcode": "^1.5.4"
+    "qrcode": "^1.5.4",
+    "tsx": "^4.23.16"
   },
   "devDependencies": {
     "@types/node": "^26.6.12",
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/qrcode": "^1.5.6",
-    "tsx": "^4.23.15",
     "typescript": "^7.0.2"
   }
 }

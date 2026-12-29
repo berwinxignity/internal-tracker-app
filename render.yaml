@@ -1,0 +1,48 @@
+# Render reads this to create the app and its database (New > Blueprint). See docs/DEPLOY.md.
+databases:
+  - name: tracker-db
+    plan: 0.1c-256mb
+    region: singapore
+    ipAllowList: [] # only the app can reach it
+
+services:
+  - type: web
+    name: internal-tracker
+    runtime: node
+    plan: 0.5c-512mb
+    region: singapore
+    # --include=dev: NODE_ENV=production would otherwise leave out the build tools.
+    buildCommand: cd frontend && npm ci --include=dev && npm run build && cd ../backend && npm ci
+    preDeployCommand: cd backend && npm run db:setup && npm run db:migrate
+    startCommand: cd backend && npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+      - key: HOST
+        value: 0.0.0.0
+      - key: CLIENT_IP_HEADER
+        value: cf-connecting-ip
+      - key: DATABASE_URL
+        fromDatabase:
+          name: tracker-db
+          property: connectionString
+      - key: ADMIN_DB_NAME
+        value: xignity_control
+      - key: SESSION_SECRET
+        generateValue: true
+      # Asked for in the dashboard when the app is first created. Never written here.
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false

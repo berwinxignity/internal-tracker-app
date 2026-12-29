@@ -1,5 +1,4 @@
-import { searchClips, searchGrows } from './searchStyles'
-import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate } from 'react-router'
+import { Link, Navigate, NavLink, Outlet, ScrollRestoration, useNavigate, useMatch } from 'react-router'
 import { useApplyTimeZone } from '../hooks/useApplyTimeZone'
 import { useLayoutState } from '../hooks/useLayoutState'
 import { useMyBoards } from '../hooks/useMyBoards'
@@ -13,7 +12,9 @@ import { paths } from '../paths'
 import { shortcuts } from '../text/shortcuts'
 import { userLayout as text } from '../text/userPages'
 import { workspaceLayout } from '../text/workspaceLayout'
-import { BoardsIcon, MenuIcon, SearchIcon, SlidersIcon } from './icons'
+import { GlobalSearch } from './GlobalSearch'
+import { BoardsIcon, MenuIcon, SlidersIcon } from './icons'
+import { UserBoardHeader } from './UserBoardHeader'
 import { navItem, navItemIdle, sectionTitle } from './menuStyles'
 import { PersonAvatar } from './PersonAvatar'
 import { ShortcutsDialog } from './ShortcutsDialog'
@@ -34,6 +35,10 @@ export function UserLayout() {
   const { session } = useWorkspaceSession()
   const { currentPerson } = usePeople()
   const boards = useMyBoards()
+  const boardMatch = useMatch(paths.userBoard(':tenantId', ':boardId'))
+  const cardMatch = useMatch(paths.userCard(':tenantId', ':boardId', ':cardId'))
+  const openBoardId = (boardMatch ?? cardMatch)?.params.boardId
+  const openBoard = boards.find((board) => board.id === openBoardId)
   const { isMenuOpen, setIsMenuOpen, menuButtonRef, message, isFullScreen, areShortcutsOpen, closeShortcuts, context } =
     useLayoutState()
   const closeMenu = () => setIsMenuOpen(false)
@@ -95,25 +100,21 @@ export function UserLayout() {
           >
             <MenuIcon size={20} />
           </button>
-          <label
-            className={`order-9 flex h-10 flex-[1_1_100%] items-center gap-2 rounded-control border border-border bg-inset px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:order-none ${searchGrows} ${searchClips}`}
-          >
-            <SearchIcon size={18} />
-            <input
-              type="search"
-              aria-label={workspaceLayout.search}
-              placeholder={text.searchPlaceholder}
-              className="min-w-0 flex-1 bg-transparent text-14 text-text outline-none placeholder:text-muted pointer-coarse:text-16"
-            />
-          </label>
-          <div className="flex-1" />
+          {openBoard ? (
+            <UserBoardHeader key={openBoard.id} board={openBoard} />
+          ) : (
+            <>
+              <GlobalSearch />
+              <div className="flex-1" />
+            </>
+          )}
           <Link
             to={paths.userSettings(tenantId)}
             aria-label={`${session.name}, ${text.settings}`}
             className="flex items-center gap-2.5"
           >
             <PersonAvatar {...currentPerson} className="size-9 text-13 font-semibold" />
-            <span className="hidden text-13 leading-[1.3] tablet:block">
+            <span className={`hidden text-13 leading-[1.3] ${openBoard ? '' : 'tablet:block'}`}>
               <b className="block">{session.name}</b>
               <span className="text-12 text-muted">{text.role}</span>
             </span>

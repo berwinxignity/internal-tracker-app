@@ -8,6 +8,7 @@ import { AdminAuditLogPage } from './pages/admin/AdminAuditLogPage'
 import { AdminAuthenticatorPage } from './pages/admin/AdminAuthenticatorPage'
 import { AdminCreateWorkspacePage } from './pages/admin/AdminCreateWorkspacePage'
 import { AdminDashboardPage } from './pages/admin/AdminDashboardPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { AdminForgotPasswordPage } from './pages/admin/AdminForgotPasswordPage'
 import { AdminNotificationsPage } from './pages/admin/AdminNotificationsPage'
 import { AdminProfilePage } from './pages/admin/AdminProfilePage'
@@ -30,13 +31,11 @@ import { MembersPage } from './pages/workspace/MembersPage'
 import { OnboardingPage } from './pages/workspace/OnboardingPage'
 import { PeopleLayout } from './pages/workspace/PeopleLayout'
 import { WorkspaceActivityPage } from './pages/workspace/WorkspaceActivityPage'
-import { WorkspaceComingSoonPage } from './pages/workspace/WorkspaceComingSoonPage'
 import { WorkspaceDashboardPage } from './pages/workspace/WorkspaceDashboardPage'
 import { WorkspaceForgotPasswordPage } from './pages/workspace/WorkspaceForgotPasswordPage'
 import { WorkspaceNotFoundPage } from './pages/workspace/WorkspaceNotFoundPage'
 import { WorkspaceNotificationsPage } from './pages/workspace/WorkspaceNotificationsPage'
 import { WorkspaceSettingsPage } from './pages/workspace/WorkspaceSettingsPage'
-import { InvitationEmailPage } from './pages/user/InvitationEmailPage'
 import { MyBoardsPage } from './pages/user/MyBoardsPage'
 import { UserNotFoundPage } from './pages/user/UserNotFoundPage'
 import { UserLayout } from './components/UserLayout'
@@ -53,6 +52,7 @@ const router = createBrowserRouter([
   { path: paths.adminAuthenticator, element: <AdminAuthenticatorPage /> },
   { path: paths.adminVerify, element: <AdminVerifyPage /> },
   { path: paths.adminForgotPassword, element: <AdminForgotPasswordPage /> },
+  { path: paths.resetPassword, element: <ResetPasswordPage /> },
   {
     element: <AdminLayout />,
     children: [
@@ -75,21 +75,21 @@ const router = createBrowserRouter([
     children: [
       { path: paths.userSignIn(':tenantId'), element: <TenantHome /> },
       { path: paths.userForgotPassword(':tenantId'), element: <WorkspaceForgotPasswordPage key="user" /> },
-      { path: paths.memberInvitation(':tenantId', ':invitationId'), element: <OnboardingPage key="member" /> },
-      { path: paths.invitationEmail(':tenantId', ':invitationId'), element: <InvitationEmailPage /> },
       {
         element: <UserLayout />,
         children: [
           { path: paths.userBoards(':tenantId'), element: <MyBoardsPage /> },
-          // Temporary: built in modules 3.2 and 3.4.
-          { path: paths.userBoard(':tenantId', ':boardId'), element: <WorkspaceComingSoonPage /> },
-          { path: paths.userSettings(':tenantId'), element: <WorkspaceComingSoonPage /> },
+          {
+            path: paths.userBoard(':tenantId', ':boardId'),
+            element: <BoardPage />,
+            children: [{ path: paths.userCard(':tenantId', ':boardId', ':cardId'), element: <CardPage /> }],
+          },
+          { path: paths.userSettings(':tenantId'), element: <WorkspaceSettingsPage /> },
         ],
       },
       { path: '/t/:tenantId/*', element: <UserNotFoundPage /> },
       { path: paths.workspaceSignIn(':tenantId'), element: <TenantHome /> },
       { path: paths.workspaceForgotPassword(':tenantId'), element: <WorkspaceForgotPasswordPage /> },
-      { path: paths.invitation(':tenantId'), element: <OnboardingPage /> },
       {
         element: <WorkspaceLayout />,
         children: [

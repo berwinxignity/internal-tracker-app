@@ -1,12 +1,9 @@
 import { AuthLayout } from '../../components/AuthLayout'
 import { PasswordResetSteps } from '../../components/PasswordResetSteps'
-import { usePasswordReset } from '../../hooks/usePasswordReset'
 import { paths } from '../../paths'
 import { adminForgotPassword as text } from '../../text/adminForgotPassword'
 
-export function AdminForgotPasswordPage() {
-  const { requestResetLink, getPasswordChecks, resetPassword } = usePasswordReset()
-
+export function AdminForgotPasswordPage({ link }: { link?: { token: string; email: string | null } }) {
   return (
     <AuthLayout
       pageTitle={text.pageTitle}
@@ -26,20 +23,7 @@ export function AdminForgotPasswordPage() {
       }
     >
       <div className="flex w-full max-w-[420px] flex-col gap-[22px]">
-        <PasswordResetSteps
-          text={text}
-          signInPath={paths.adminSignIn}
-          requestResetLink={requestResetLink}
-          resetPassword={resetPassword}
-          getRules={(email, password) => {
-            const checks = getPasswordChecks(email, password)
-            return [
-              { label: text.password.ruleLength, isMet: checks.longEnough },
-              { label: text.password.ruleBreached, isMet: checks.notBreached },
-              { label: text.password.ruleDifferent, isMet: checks.differentFromLast },
-            ]
-          }}
-        />
+        <PasswordResetSteps text={text} signInPath={paths.adminSignIn} link={link} />
       </div>
     </AuthLayout>
   )

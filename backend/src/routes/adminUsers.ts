@@ -1,6 +1,7 @@
 // Admin Users (requirements 2.8). Every admin has the same access, and at least one always stays active.
 import { randomBytes } from 'node:crypto'
 import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { notifyAdmins } from '../adminNotify.js'
 import { adminAudit } from '../adminAudit.js'
 import { config } from '../config.js'
 import { adminPool } from '../db/pools.js'
@@ -146,6 +147,7 @@ export async function adminUserRoutes(app: FastifyInstance) {
     ).rows[0]
     if (!target) return reply.code(404).send({ error: 'not_found' })
     await adminAudit(request, { adminId: admin.id, action: 'admin.mfa_reset', target: email })
+    await notifyAdmins({ kind: 'security', title: 'Admin MFA reset', body: `The authenticator of ${email} was reset.` })
     await adminPool.query('DELETE FROM admin_recovery_codes WHERE admin_id = $1', [target.id])
     await adminPool.query('DELETE FROM admin_sessions WHERE admin_id = $1', [target.id])
     return { ok: true }

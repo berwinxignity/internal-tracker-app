@@ -1,3 +1,4 @@
+import { useBoardPaths } from '../../hooks/useBoardPaths'
 import { useActiveSlide } from '../../hooks/useActiveSlide'
 import { SlideMarker } from '../../components/SlideMarker'
 import { useEffect, useId, useState } from 'react'
@@ -20,8 +21,6 @@ import { useCardBoard, type Card } from '../../hooks/useKanban'
 import { usePeople, type Member } from '../../hooks/usePeople'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useKanban } from '../../hooks/useKanban'
-import { useTenant } from '../../hooks/useTenant'
-import { paths } from '../../paths'
 import { isEmptyContent, type RichContent } from '../../richContent'
 import { cardPage as text } from '../../text/cardPage'
 import { notFound, tabTitle } from '../../text/common'
@@ -29,7 +28,7 @@ import { MAX_CARD_TITLE } from '../../validation'
 
 /** An open card, in a popup over its board. */
 export function CardPage() {
-  const { tenantId } = useTenant()
+  const boardPaths = useBoardPaths()
   const { boardId = '', cardId = '' } = useParams()
   const { boards, archived } = useBoards()
   const { card } = useCard(boardId, cardId)
@@ -39,20 +38,20 @@ export function CardPage() {
   // k-3 is the card K-3.
   const sameKey = useKanban(boardId).cards.find(({ id }) => id !== cardId && id.toLowerCase() === cardId.toLowerCase())
 
-  if (!card && sameKey) return <Navigate to={paths.workspaceCard(tenantId, boardId, sameKey.id)} replace />
-  if (!card && movedTo && movedTo !== boardId) return <Navigate to={paths.workspaceCard(tenantId, movedTo, cardId)} replace />
+  if (!card && sameKey) return <Navigate to={boardPaths.card(boardId, sameKey.id)} replace />
+  if (!card && movedTo && movedTo !== boardId) return <Navigate to={boardPaths.card(movedTo, cardId)} replace />
   if (!isLoaded && (!board || !card)) return null
   // A board that is missing says so itself.
-  if (!board) return <Navigate to={paths.workspaceBoard(tenantId, boardId)} replace />
+  if (!board) return <Navigate to={boardPaths.board(boardId)} replace />
   if (!card) return <CardNotFound boardId={boardId} cardId={cardId} />
   return <CardPopup key={card.id} board={board} card={card} />
 }
 
 function CardNotFound({ boardId, cardId }: { boardId: string; cardId: string }) {
   const navigate = useNavigate()
-  const { tenantId } = useTenant()
+  const boardPaths = useBoardPaths()
   const titleId = useId()
-  const back = () => navigate(paths.workspaceBoard(tenantId, boardId), { replace: true })
+  const back = () => navigate(boardPaths.board(boardId), { replace: true })
 
   return (
     <Dialog size="sm" labelledBy={titleId} onClose={back}>
@@ -72,7 +71,7 @@ function CardNotFound({ boardId, cardId }: { boardId: string; cardId: string }) 
 
 function CardPopup({ board, card }: { board: Board; card: Card }) {
   const navigate = useNavigate()
-  const { tenantId } = useTenant()
+  const boardPaths = useBoardPaths()
   const { getBoardPeople } = usePeople()
   const { details } = useCard(board.id, card.id)
   const [tab, setTab] = useState<'comments' | 'activity'>('comments')
@@ -82,7 +81,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
   const titleId = useId()
   const isReadOnly = board.status === 'archived'
   const people = getBoardPeople(board.memberIds)
-  const close = () => navigate(paths.workspaceBoard(tenantId, board.id))
+  const close = () => navigate(boardPaths.board(board.id))
   // However it is closed, keyboard users go back to the card they were on, not to the top of the page.
   useEffect(
     () => () => {
@@ -92,7 +91,8 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
   )
   const tabs = [
     { id: 'comments', label: text.comments(details.comments.filter((comment) => !comment.isDeleted).length) },
-    { id: 'activity', label: text.activity },
+    // Users see comments only.
+    ...(boardPaths.isUser ? [] : [{ id: 'activity' as const, label: text.activity }]),
   ] as const
 
   return (

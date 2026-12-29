@@ -1,14 +1,14 @@
-/** Stand-in for the backend that invites people to a workspace. Kept in memory. */
+/** Invitations of the signed-in admin's workspace, from the backend. */
+import { api } from '../api'
 import { createStore } from './createStore'
 import type { Member } from './people'
 
 const HOUR_MS = 60 * 60 * 1000
 /** An invitation link works this long. */
 export const LINK_HOURS = 72
-export const MAX_RESENDS_PER_DAY = 5
 
 export interface Invitation {
-  id: number
+  id: string
   tenantId: string
   email: string
   /** Empty when the admin did not fill it in. */
@@ -23,10 +23,6 @@ export interface Invitation {
   revokedBy?: string
 }
 
-const hoursAgo = (hours: number) => new Date(Date.now() - hours * HOUR_MS).toISOString()
-
-let nextId = 1
-
 /** Newest first. */
 export const invitationStore = createStore<readonly Invitation[]>([])
 
@@ -34,35 +30,21 @@ export const getHoursLeft = ({ sentAt }: Invitation) => LINK_HOURS - (Date.now()
 
 export type NewInvitation = Pick<Invitation, 'email' | 'name' | 'role' | 'boardIds'>
 
-export function addInvitation(tenantId: string, values: NewInvitation) {
-  const invitation: Invitation = {
-    ...values,
-    id: nextId++,
-    tenantId,
-    status: 'Pending',
-    sentAt: new Date().toISOString(),
-    resentAt: [],
-    hasFailed: false,
-  }
-  invitationStore.set([invitation, ...invitationStore.get()])
+/** A User gets "not allowed" here and keeps an empty list. */
+export const reloadInvitations = async () => invitationStore.set(await api<Invitation[]>('GET', '/workspace/invitations'))
+
+export async function addInvitation(values: NewInvitation) {
+  await api('POST', '/workspace/invitations', values)
+  await reloadInvitations()
 }
 
-function change(id: number, getChanges: (invitation: Invitation) => Partial<Invitation>) {
-  invitationStore.set(
-    invitationStore.get().map((item) => (item.id === id ? { ...item, ...getChanges(item) } : item)),
-  )
+/** The previous link stops working. */
+export async function resendInvitation(id: string) {
+  await api('POST', `/workspace/invitations/${id}/resend`)
+  await reloadInvitations()
 }
 
-/** The previous link stops working. Returns false when it was sent too often today. */
-export function resendInvitation(id: number) {
-  const invitation = invitationStore.get().find((item) => item.id === id)
-  const recent = invitation?.resentAt.filter((time) => time > hoursAgo(24)) ?? []
-  if (recent.length >= MAX_RESENDS_PER_DAY) return false
-  const now = new Date().toISOString()
-  change(id, () => ({ sentAt: now, resentAt: [...recent, now], hasFailed: false }))
-  return true
+export async function revokeInvitation(id: string) {
+  await api('POST', `/workspace/invitations/${id}/revoke`)
+  await reloadInvitations()
 }
-
-export const acceptInvitation = (id: number, name: string) => change(id, () => ({ status: 'Accepted', name }))
-
-export const revokeInvitation = (id: number, revokedBy: string) => change(id, () => ({ status: 'Revoked', revokedBy }))

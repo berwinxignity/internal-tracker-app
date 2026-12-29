@@ -1,3 +1,6 @@
+import { notifyLockout } from './adminNotify.js'
+import { setLockListener } from './auth/attempts.js'
+import { isIP } from 'node:net'
 import cookie from '@fastify/cookie'
 import cors from '@fastify/cors'
 import Fastify from 'fastify'
@@ -20,18 +23,37 @@ import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
 import { welcomeRoutes } from './routes/welcome.js'
+import { startHourlyJobs } from './jobs.js'
+import { accountRoutes } from './routes/account.js'
+import { adminAccountRoutes } from './routes/adminAccount.js'
+import { leaveRoutes } from './routes/leave.js'
+import { peopleRoutes } from './routes/people.js'
 import { profileRoutes } from './routes/profile.js'
 import { isAiReady } from './extract.js'
 import { workspaceRoutes } from './routes/workspace.js'
 import { apiSecurityHeaders } from './securityHeaders.js'
+import { serveWeb } from './web.js'
 
 requireSessionSecret()
 
-const app = Fastify({ logger: true, trustProxy: config.trustProxy && '127.0.0.1' })
+// Links in emails are secrets, so they are left out of the server log.
+const hidden = (url: string) => url.replace(/(\/(reset|invite|invitations)\/)[^/?]+/, '$1…')
+const app = Fastify({
+  logger: { serializers: { req: (request) => ({ method: request.method, url: hidden(request.url), remoteAddress: request.ip }) } },
+  trustProxy: config.trustProxy && '127.0.0.1',
+})
 
 // credentials: true lets the browser send the sign-in cookie to the API.
 await app.register(cors, { origin: config.corsOrigin, credentials: true })
 await app.register(cookie)
+
+// Before anything reads request.ip: the sign-in limit and the logs need the visitor, not the proxy.
+if (config.clientIpHeader) {
+  app.addHook('onRequest', async (request) => {
+    const address = request.headers[config.clientIpHeader]
+    if (typeof address === 'string' && isIP(address)) Object.defineProperty(request, 'ip', { value: address })
+  })
+}
 
 // A change must come from our own pages, and sign-in routes cannot be tried without end from one address.
 const allowRequest = createRateLimit()
@@ -71,6 +93,10 @@ await app.register(adminAuditRoutes)
 await app.register(adminUserRoutes)
 await app.register(invitationRoutes)
 await app.register(workspaceRoutes)
+await app.register(peopleRoutes)
+await app.register(leaveRoutes)
+await app.register(accountRoutes)
+await app.register(adminAccountRoutes)
 await app.register(detailsRoutes)
 await app.register(cardTimeRoutes)
 await app.register(cardFileRoutes)
@@ -81,19 +107,23 @@ await app.register(granolaWebhookRoutes)
 await app.register(timeZoneRoutes)
 await app.register(welcomeRoutes)
 await app.register(profileRoutes)
+if (config.isProduction) serveWeb(app, config.webDir)
 
 const stopMeetingWorker = await startMeetingWorker()
 const stopAuditChecks = startAuditChecks(app.log)
+const stopHourlyJobs = startHourlyJobs()
 
 const stop = async () => {
   stopMeetingWorker()
   stopAuditChecks()
+  stopHourlyJobs()
   await app.close()
   await closeAllPools()
 }
 process.on('SIGINT', stop)
 process.on('SIGTERM', stop)
 
-await app.listen({ port: config.port, host: '127.0.0.1' })
+setLockListener((key) => void notifyLockout(key))
+await app.listen({ port: config.port, host: config.host })
 // So that the first person to open Integrations does not wait for this.
 void isAiReady()

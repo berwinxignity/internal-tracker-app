@@ -304,3 +304,163 @@ test('changing the password ends the session', async () => {
   assert.equal((await user('POST', '/auth/logout')).status, 200)
   assert.equal((await user('GET', '/auth/me')).status, 401)
 })
+
+test('a Workspace Admin invites a User, who joins the chosen boards and can be removed', async () => {
+  const lastToken = () => [...output.matchAll(/\/invite\/(\d+\.[\w-]+)/g)].at(-1)[1]
+  const join = async (token, name) => {
+    const browser = client()
+    const start = await browser('POST', `/invitations/${token}/start`, { name, password })
+    assert.equal(start.status, 200)
+    const secret = start.body.setupKey.replaceAll(' ', '')
+    const done = await browser('POST', `/invitations/${token}/complete`, { ticket: start.body.ticket, code: codeFor(secret) })
+    assert.equal(done.status, 200)
+    return { browser, done }
+  }
+  const board = (await admin('POST', '/workspace/boards', { name: 'Invited board' })).body
+  const invite = { email: 'invited@test.example', name: 'Invited', role: 'User', boardIds: [board.id] }
+  assert.equal((await admin('POST', '/workspace/invitations', invite)).status, 200)
+  assert.equal((await admin('POST', '/workspace/invitations', invite)).status, 409, 'already invited')
+  assert.equal((await admin('POST', '/workspace/invitations', { ...invite, email: 'platform@test.example' })).status, 409, 'a platform email')
+
+  const first = lastToken()
+  const [pending] = (await admin('GET', '/workspace/invitations')).body
+  assert.equal(pending.status, 'Pending')
+  assert.equal((await admin('POST', `/workspace/invitations/${pending.id}/resend`)).status, 200)
+  assert.equal((await anyone('GET', `/invitations/${first}`)).status, 404, 'the old link stops working')
+
+  const { browser, done } = await join(lastToken(), 'Invited Person')
+  assert.equal(done.body.role, 'tenant_user')
+  assert.equal((await browser('POST', '/workspace/invitations', invite)).status, 403)
+  assert.deepEqual((await browser('GET', '/workspace/boards')).body.map((item) => item.name), ['Invited board'])
+  assert.equal((await admin('GET', '/workspace/invitations')).body[0].status, 'Accepted')
+
+  const stageId = (await admin('GET', '/workspace/kanban')).body[board.id].stages[0].id
+  const id = (await admin('GET', '/workspace/people')).body.find((person) => person.email === invite.email).id
+  await admin('POST', `/workspace/boards/${board.id}/cards`, { title: 'Theirs', stageId, assigneeIds: [id] })
+  const owner = (await admin('GET', '/workspace/people')).body.find((person) => person.role === 'Workspace Admin').id
+  assert.equal((await admin('POST', `/workspace/members/${owner}/remove`, {})).status, 404, 'admins stay')
+  assert.equal((await admin('POST', `/workspace/members/${id}/remove`, { replacementId: owner })).status, 200)
+  assert.equal((await browser('GET', '/auth/me')).status, 401)
+  assert.ok((await admin('GET', '/workspace/people')).body.every((person) => person.email !== invite.email))
+  assert.deepEqual((await admin('GET', '/workspace/kanban')).body[board.id].cards[0].assigneeIds, [owner])
+
+  // The same address can be invited again and gets its account back.
+  assert.equal((await admin('POST', '/workspace/invitations', invite)).status, 200)
+  await join(lastToken(), 'Back Again')
+  const revoke = { email: 'revoked@test.example', role: 'User' }
+  await admin('POST', '/workspace/invitations', revoke)
+  const revoked = lastToken()
+  const [newest] = (await admin('GET', '/workspace/invitations')).body
+  assert.equal((await admin('POST', `/workspace/invitations/${newest.id}/revoke`)).status, 200)
+  assert.equal((await anyone('GET', `/invitations/${revoked}`)).status, 404)
+})
+
+test('leave hands cards over and back, reminders go once a day, and people are told', async () => {
+  const lastToken = () => [...output.matchAll(/\/invite\/(\d+\.[\w-]+)/g)].at(-1)[1]
+  const board = (await admin('POST', '/workspace/boards', { name: 'Away board' })).body
+  await admin('POST', '/workspace/invitations', { email: 'away@test.example', role: 'User', boardIds: [board.id] })
+  const away = client()
+  const token = lastToken()
+  const start = await away('POST', `/invitations/${token}/start`, { name: 'Away Person', password })
+  await away('POST', `/invitations/${token}/complete`, { ticket: start.body.ticket, code: codeFor(start.body.setupKey.replaceAll(' ', '')) })
+  const people = (await admin('GET', '/workspace/people')).body
+  const owner = people.find((person) => person.role === 'Workspace Admin').id
+  const id = people.find((person) => person.email === 'away@test.example').id
+  const stageId = (await admin('GET', '/workspace/kanban')).body[board.id].stages[0].id
+  const card = (await admin('POST', `/workspace/boards/${board.id}/cards`, { title: 'Handed over', stageId, assigneeIds: [id] })).body
+  const assignees = async () => (await admin('GET', '/workspace/kanban')).body[board.id].cards[0].assigneeIds
+
+  const day = (offset) => new Date(Date.now() + offset * 86_400_000).toISOString().slice(0, 10)
+  const leave = { start: day(-1), end: day(3), reason: 'Medical', plan: { [card.id]: owner }, shouldGiveBack: true }
+  assert.equal((await away('POST', `/workspace/leave/${owner}`, leave)).status, 403, 'only your own')
+  assert.equal((await away('POST', `/workspace/leave/${id}`, { ...leave, end: day(-5) })).status, 400)
+  assert.equal((await away('POST', `/workspace/leave/${id}`, leave)).status, 200)
+  assert.deepEqual(await assignees(), [owner])
+  const [saved] = (await admin('GET', '/workspace/leave')).body
+  assert.equal(saved.reason, 'Medical')
+  assert.equal(saved.handovers[0].cardId, card.id)
+  const notices = (await admin('GET', '/workspace/notifications')).body
+  assert.ok(notices.some((item) => item.kind === 'handedOver' && item.cardId === card.id && item.isUnread))
+  assert.equal((await away('GET', '/workspace/notifications')).status, 403)
+  await admin('POST', '/workspace/notifications/read', {})
+  assert.ok((await admin('GET', '/workspace/notifications')).body.every((item) => !item.isUnread))
+
+  assert.equal((await away('POST', `/workspace/leave/${id}/end`)).status, 200)
+  assert.deepEqual(await assignees(), [id])
+  assert.equal((await admin('POST', `/workspace/cards/${card.id}/reminder`)).status, 200)
+  assert.equal((await admin('POST', `/workspace/cards/${card.id}/reminder`)).status, 429)
+  assert.deepEqual((await admin('GET', '/workspace/reminders')).body[card.id].to, ['Away Person'])
+})
+
+test('a new authenticator, other sessions and a forgotten password', async () => {
+  await admin('POST', '/workspace/invitations', { email: 'secure@test.example', role: 'User' })
+  const token = [...output.matchAll(/\/invite\/(\d+\.[\w-]+)/g)].at(-1)[1]
+  const me = client()
+  const start = await me('POST', `/invitations/${token}/start`, { name: 'Secure Person', password })
+  const oldSecret = start.body.setupKey.replaceAll(' ', '')
+  await me('POST', `/invitations/${token}/complete`, { ticket: start.body.ticket, code: codeFor(oldSecret) })
+  const nextCode = (secret) => codeForStep(secret, Math.floor(Date.now() / 30_000) + 1)
+
+  assert.equal((await me('POST', '/auth/device/start', { code: 'abc' })).status, 400)
+  const device = await me('POST', '/auth/device/start', { code: nextCode(oldSecret) })
+  assert.equal(device.status, 200)
+  const secret = device.body.setupKey.replaceAll(' ', '')
+  assert.equal((await me('POST', '/auth/device/complete', { setup: device.body.setup, code: codeFor(secret) })).status, 200)
+  assert.equal((await me('POST', '/auth/recovery-codes', { code: nextCode(secret) })).status, 403, 'admins only')
+
+  const sessions = (await me('GET', '/auth/sessions')).body
+  assert.equal(sessions.length, 1)
+  assert.equal(sessions[0].isCurrent, true)
+  assert.equal((await me('POST', '/auth/sessions/sign-out', {})).status, 200)
+  assert.equal((await me('GET', '/auth/me')).status, 200, 'this one stays')
+
+  assert.deepEqual((await anyone('POST', '/auth/forgot', { email: 'nobody@test.example' })).body, { ok: true })
+  assert.deepEqual((await anyone('POST', '/auth/forgot', { email: 'Secure@test.example' })).body, { ok: true })
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  const reset = /\/reset\/(\d+\.[\w-]+)/.exec(output)[1]
+  assert.equal((await anyone('GET', `/auth/reset/${reset}`)).body.email, 'secure@test.example')
+  const newPassword = 'Another-password-77!'
+  assert.equal((await anyone('POST', `/auth/reset/${reset}`, { newPassword, code: 'abc' })).status, 400)
+  assert.equal((await anyone('POST', `/auth/reset/${reset}`, { newPassword: password, code: nextCode(secret) })).body.error, 'weak_password', 'the last one')
+  assert.equal((await anyone('POST', `/auth/reset/${reset}`, { newPassword, code: nextCode(secret) })).status, 200)
+  assert.equal((await me('GET', '/auth/me')).status, 401)
+  assert.equal((await anyone('GET', `/auth/reset/${reset}`)).status, 404, 'a link works once')
+  assert.equal((await anyone('POST', '/auth/login', { email: 'secure@test.example', password: newPassword })).status, 200)
+})
+
+test('the admin profile, platform settings and admin notifications are saved', async () => {
+  assert.equal((await admin('GET', '/admin/profile')).status, 403)
+  assert.equal((await platform('PATCH', '/admin/profile', { name: 'Renamed', photo: null, timeZone: 'Asia/Tokyo' })).status, 200)
+  assert.equal((await platform('GET', '/admin/profile')).body.name, 'Renamed')
+
+  const settings = { name: 'My Tracker', logo: null, timeZone: 'Asia/Kolkata', auditRetention: '5' }
+  assert.equal((await platform('PATCH', '/admin/settings', { ...settings, timeZone: 'Nowhere/City' })).status, 400)
+  assert.equal((await platform('PATCH', '/admin/settings', settings)).status, 200)
+  assert.equal((await anyone('GET', '/platform')).body.name, 'My Tracker')
+
+  const { notifications } = (await platform('GET', '/admin/notifications')).body
+  for (const title of ['Workspace created', 'Invitation failed', 'Client activated', 'Admin MFA reset']) assert.ok(notifications.some((item) => item.title === title), title)
+  const choice = { label: 'Invitation Sent', inApp: false, email: false }
+  assert.equal((await platform('PATCH', '/admin/notifications/preferences', { ...choice, label: 'Security Alerts' })).status, 400, 'always on')
+  assert.equal((await platform('PATCH', '/admin/notifications/preferences', choice)).status, 200)
+  await platform('POST', '/admin/notifications/read', {})
+  const after = (await platform('GET', '/admin/notifications')).body
+  assert.ok(after.notifications.every((item) => !item.isUnread))
+  assert.equal(after.preferences.find((item) => item.label === 'Invitation Sent').inApp, false)
+})
+
+test('reset emails are limited, and a deactivated client is locked out', async () => {
+  const links = () => output.match(/\/reset\/a\./g)?.length ?? 0
+  const before = links()
+  for (let i = 0; i < 6; i++) await anyone('POST', '/auth/forgot', { email: 'platform@test.example' })
+  await new Promise((resolve) => setTimeout(resolve, 1500))
+  assert.equal(links() - before, 3)
+
+  const { id } = (await platform('GET', '/admin/workspaces')).body.find((item) => item.clientName === 'Test Freight')
+  assert.equal((await admin('GET', '/auth/me')).status, 200)
+  assert.equal((await platform('POST', `/admin/workspaces/${id}/deactivate`, { reason: 'Test' })).status, 200)
+  assert.equal((await admin('GET', '/auth/me')).status, 401, 'signed out at once')
+  assert.equal((await anyone('POST', '/auth/login', { email: 'owner@test.example', password })).status, 401)
+  assert.equal((await platform('POST', `/admin/workspaces/${id}/reactivate`)).status, 200)
+  assert.equal((await anyone('POST', '/auth/login', { email: 'owner@test.example', password })).status, 200)
+})

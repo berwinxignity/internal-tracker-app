@@ -20,18 +20,10 @@ export interface Member {
 
 export const memberStore = createStore<readonly Member[]>([])
 
-const COLORS = 8
-
-/** Returns the new member's ID. */
-export function addMember(values: Pick<Member, 'tenantId' | 'name' | 'email' | 'role' | 'joined'>) {
-  const all = memberStore.get()
-  const id = `member-${all.length + 1}`
-  memberStore.set([...all, { ...values, id, status: 'Active', color: (all.length % COLORS) + 1 }])
-  return id
-}
-
-export function removeMember(tenantId: string, id: string) {
-  memberStore.set(memberStore.get().filter((member) => member.tenantId !== tenantId || member.id !== id))
+/** Removes a User for good. Their open cards go to replacementId, or to nobody. */
+export async function removeMember(id: string, replacementId: string | null) {
+  await api('POST', `/workspace/members/${id}/remove`, { replacementId })
+  await reloadPeople()
 }
 
 /** The people of the signed-in person's workspace, from the backend. */

@@ -9,6 +9,8 @@ export interface InviteInfo {
   workspaceName: string
   name: string
   email: string
+  /** Who invited them. Not set for a Platform Admin or a workspace's first admin. */
+  invitedBy?: string
   /** PLATFORM: a new Platform Admin, who has no workspace. */
   role: 'ADMIN' | 'MEMBER' | 'PLATFORM'
   hoursLeft: number

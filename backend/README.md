@@ -27,6 +27,8 @@ In pgAdmin 4: add a server (host `localhost`, port from `.env`), then press F5 o
 | `npm run dev` | API with auto-restart |
 | `npm run build` | Type check only |
 | `npm run db:setup` | Create the admin database and tables (safe to repeat) |
+| `npm start` | The server without auto-restart. With `NODE_ENV=production` it also serves the built front end (`../docs/DEPLOY.md`) |
+| `npm run db:backup` | Dump every database into `BACKUP_DIR` |
 | `npm run db:migrate` | Apply new migration files to the admin database and **every** client database |
 | `npm run tenant:create -- --slug x --name "X"` | Add a client and create its database |
 | `npm run admin:create -- --email a@b.com --name "Name"` | Add a Platform Admin. Prints the password (if you gave none), the authenticator key and 10 recovery codes **once** |
@@ -137,13 +139,23 @@ Added to the diagram (migration client `0004`): `card_comments.seq`, `reply_to`,
 - A card title over 120 characters and an assignee who may not be on the card are refused (400).
 - A comment picture must be a PNG, JPEG, GIF or WebP by its content, not only by its label (`src/images.ts`).
 
+## Account, people, leave and notifications
+
+| Call | Does |
+|---|---|
+| `POST /api/auth/forgot`, `GET/POST /api/auth/reset/:token` | Emails a 30-minute link that works once; the new password also needs an authenticator code and ends every session |
+| `POST /api/auth/device/start`, `/complete`; `POST /api/auth/recovery-codes` | Replace the authenticator; new recovery codes (Platform Admins) |
+| `GET /api/auth/sessions`, `POST .../sign-out` | Where you are signed in; sign out the others |
+| `GET/POST /api/workspace/invitations`, `.../resend`, `.../revoke`, `POST /api/workspace/members/:id/remove` | A Workspace Admin invites and removes people |
+| `/api/workspace/leave`, `/reminders`, `/cards/:id/reminder`, `/notifications` | Leave with card handover, card reminders, the admin's notifications |
+| `GET /api/platform`, `/api/admin/settings`, `/profile`, `/notifications` | Platform settings, the Platform Admin's profile and notifications |
+
+Every hour `src/jobs.ts` starts and ends leave, sends "due soon", "overdue" and board-rule reminders, and tells the admins about expired invitations.
+
 ## Not done yet
 
-- Board "About", leave and handovers, reminders, notifications, people and board-access invitations, the Activity Log.
-- Recovery codes for accounts made by invitation (none are made yet, so use the profile page when it is connected).
-- Authenticator setup screens (QR code, new recovery codes, replace device), forgot password, invitations, and all other API routes. Until onboarding is built, authenticator keys come from `admin:create` and `user:create`.
-- The lock is kept in memory (a server restart clears it).
-- Connecting the front end (it still uses sample data in `frontend/src/data/`).
+- "Audit log retention" is saved, but no records are removed or archived.
+- The sign-in lock and rate limits are kept in memory: one server only.
 - **Values the diagram does not give** are guesses, marked `assumed` in the SQL: default values, the allowed values of
   `status`, `kind`, `priority` and similar columns, and `users.email` being unique per client. Only `tenant_role` and
   `board_role` have a CHECK rule, because the diagram names their values. Please confirm or correct these before

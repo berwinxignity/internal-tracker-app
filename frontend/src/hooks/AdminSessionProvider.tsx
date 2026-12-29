@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { api, ApiError, signOutAndLeave } from '../api'
-import { checkCode, setAdminName } from '../data/adminAuthService'
+import { reloadAdminNotifications } from '../data/adminNotifications'
+import { reloadAdminProfile } from '../data/adminProfile'
 import { adoptSignedInUser } from '../data/workspaceAuth'
 import { AdminSessionContext, type AdminSessionValue, type AdminStage, type AuthenticatorSetup, type SignedInUser } from './adminSessionContext'
 
@@ -44,6 +45,16 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
     }
   }, [])
 
+  // The top bar shows the picture and the number of unread notifications.
+  const isSignedIn = session?.stage === 'signedIn'
+  useEffect(() => {
+    if (!isSignedIn) return
+    void reloadAdminProfile()
+    void reloadAdminNotifications()
+    const timer = setInterval(() => void reloadAdminNotifications(), 60_000)
+    return () => clearInterval(timer)
+  }, [isSignedIn])
+
   const value = useMemo<AdminSessionValue>(
     () => ({
       session,
@@ -83,7 +94,6 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
           return { result: 'error' }
         }
       },
-      verifyCode: (code) => checkCode(session?.email ?? '', code),
       completeSignIn() {
         setRecoveryCodes(null)
         if (session) setSession({ ...session, stage: 'signedIn' })
@@ -115,9 +125,7 @@ export function AdminSessionProvider({ children }: { children: ReactNode }) {
         setSession({ email: admin.email, name: admin.name, stage: 'setup' })
       },
       rename(name) {
-        if (!session) return
-        setAdminName(session.email, name)
-        setSession({ ...session, name })
+        if (session) setSession({ ...session, name })
       },
       signOut() {
         ticket.current = null

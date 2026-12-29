@@ -6,6 +6,8 @@ import { WarningIcon } from '../../components/icons'
 import { TextField } from '../../components/TextField'
 import { useBoards } from '../../hooks/useBoards'
 import { useInvitations } from '../../hooks/useInvitations'
+import { ApiError } from '../../api'
+import { common } from '../../text/common'
 import type { Member } from '../../hooks/usePeople'
 import { useShowMessage } from '../../hooks/useShowMessage'
 import { useTenant } from '../../hooks/useTenant'
@@ -38,13 +40,19 @@ export function InvitePeoplePage() {
   const from = (useLocation().state as { from?: string } | null)?.from
   const close = () => navigate(from ?? invitations)
 
-  function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const found = validateEmail(cleanEmail) ?? (canInvite(cleanEmail) ? undefined : text.notAllowed)
     setError(found)
     if (found) return emailRef.current?.focus()
     // A Workspace Admin sees every board anyway.
-    invite({ email: cleanEmail, name: name.trim(), role, boardIds: role === 'User' ? boardIds : [] })
+    try {
+      await invite({ email: cleanEmail, name: name.trim(), role, boardIds: role === 'User' ? boardIds : [] })
+    } catch (failure) {
+      // Someone else on the platform may already use this email.
+      setError(failure instanceof ApiError && failure.status === 409 ? text.notAllowed : common.saveFailed)
+      return emailRef.current?.focus()
+    }
     showMessage(text.sent(cleanEmail))
     navigate(invitations) // to see the new invitation
   }

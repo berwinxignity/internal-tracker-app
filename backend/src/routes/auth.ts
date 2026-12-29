@@ -1,4 +1,6 @@
-import type { FastifyInstance } from 'fastify'
+import type { FastifyInstance, FastifyRequest } from 'fastify'
+import { notifyAdmins } from '../adminNotify.js'
+import { deviceName } from './account.js'
 import { adminAudit } from '../adminAudit.js'
 import { audit } from '../audit.js'
 import { clearFailures, isLocked, recordFailure } from '../auth/attempts.js'
@@ -100,6 +102,18 @@ async function savePassword(pool: pg.Pool, table: 'platform_admins' | 'users', o
  *                                       ADMIN = Tenant Admin, MEMBER = Tenant User
  * Step 1 checks email + password and returns a ticket. Step 2 sends the ticket with the authenticator code.
  */
+/** Login alert: a sign-in from a browser or address this admin has not used. Call before it is logged. */
+async function alertNewDevice(request: FastifyRequest, adminId: string) {
+  const { rows } = await adminPool.query<{ seen: boolean | null }>(
+    `SELECT bool_or(detail->>'ip' = $2 AND detail->>'userAgent' = $3) AS seen FROM audit_log WHERE admin_id = $1 AND action = 'admin.signed_in'`,
+    [adminId, request.ip, request.headers['user-agent'] ?? ''],
+  )
+  // null: the first sign-in ever.
+  if (rows[0]?.seen !== false) return
+  const body = `Your account signed in with ${deviceName(request.headers['user-agent'] ?? '')} from ${request.ip}.`
+  await notifyAdmins({ kind: 'security', event: 'Login Alerts', title: 'New sign-in', body, only: adminId })
+}
+
 export async function authRoutes(app: FastifyInstance) {
   app.post('/api/auth/login', async (request, reply) => {
     const body = (request.body ?? {}) as Record<string, unknown>
@@ -175,6 +189,7 @@ export async function authRoutes(app: FastifyInstance) {
 
       clearFailures(ticket.email)
       await startAdminSession(reply, ticket.adminId)
+      await alertNewDevice(request, ticket.adminId)
       await adminAudit(request, {
         adminId: ticket.adminId,
         action: 'admin.signed_in',

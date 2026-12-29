@@ -1,5 +1,5 @@
 import { useRef, useState, type ReactNode, type SubmitEvent } from 'react'
-import { useNavigate, useParams, useSearchParams } from 'react-router'
+import { useNavigate, useSearchParams } from 'react-router'
 import { BrandTile } from '../../components/BrandTile'
 import { Button } from '../../components/Button'
 import { CodeInput } from '../../components/CodeInput'
@@ -26,11 +26,10 @@ function useText() {
 /** For a workspace's first admin, or with a number in the address for someone an admin invited. */
 export function OnboardingPage() {
   const [searchParams] = useSearchParams()
-  const { invitationId } = useParams()
-  const { invited, status } = useOnboarding()
+  const { status } = useOnboarding()
   if (status === 'loading') return null // checking the link with the backend
   // The backend decides whether a real link still works. ?link=expired is for testing the screen.
-  if (searchParams.get('link') === 'expired' || status === 'invalid' || (invitationId && !invited)) return <ExpiredInvitation />
+  if (searchParams.get('link') === 'expired' || status === 'invalid') return <ExpiredInvitation />
   return <Onboarding />
 }
 

@@ -15,6 +15,7 @@ const text = adminSettings.platform
 const card = 'rounded-panel border border-card-border bg-surface p-[18px] tablet:p-6'
 
 export function AdminSettingsPage() {
+  const { isLoaded } = usePlatformSettings()
   return (
     <main className="flex w-full max-w-[980px] flex-col gap-5 px-4 pt-[18px] pb-7 tablet:px-6 tablet:pt-6 tablet:pb-9 desktop:px-8 desktop:pt-7 desktop:pb-10">
       <title>{tabTitle(adminSettings.pageTitle)}</title>
@@ -23,7 +24,7 @@ export function AdminSettingsPage() {
         <p className="mt-1 text-14 text-muted">{adminSettings.intro}</p>
       </div>
       <Appearance />
-      <Platform />
+      <Platform key={String(isLoaded)} />
     </main>
   )
 }
@@ -125,9 +126,12 @@ function Platform() {
     setHasNameError(!name)
     if (!name) return document.getElementById(nameId)?.focus()
     const cleaned = { ...draft, name }
-    void confirm.run(() => saveSettings(cleaned))
+    // A failed save shows its own message.
+    confirm.run(() => saveSettings(cleaned)).then(
+      () => setIsSaved(true),
+      () => undefined,
+    )
     setDraft(cleaned)
-    setIsSaved(true)
   }
 
   return (

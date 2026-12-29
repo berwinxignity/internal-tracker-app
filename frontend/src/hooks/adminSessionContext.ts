@@ -3,7 +3,8 @@
  * context stays the same one, so pages do not lose it ("must be used inside AdminSessionProvider").
  */
 import { createContext } from 'react'
-import type { AuthResult } from '../data/adminAuthService'
+
+type AuthResult = 'success' | 'invalid' | 'locked'
 
 /**
  * 'setup': must set up the authenticator (after a reset), or save the recovery codes of a new account.
@@ -39,8 +40,6 @@ export interface AdminSessionValue {
   signIn: (email: string, password: string) => Promise<SignInResult>
   /** The second step of signing in: an authenticator code or a recovery code. */
   confirmSignIn: (code: string) => Promise<ConfirmResult>
-  /** Sample check, still used by the authenticator and profile pages until those are connected. */
-  verifyCode: (code: string) => Promise<AuthResult>
   completeSignIn: () => void
   /** After an MFA reset: a new QR code and key. null: the sign-in ran out, start again. */
   startSetup: () => Promise<AuthenticatorSetup | null>

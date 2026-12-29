@@ -15,10 +15,6 @@ export const adminForgotPassword = {
     title: 'Check your email',
     introStart: 'If an account exists for',
     introEnd: ', we’ve sent a reset link. It expires in 30 minutes.',
-    previewLabel: 'Email preview',
-    previewHeader: 'Inbox preview · Internal Tracker · Reset your password',
-    previewBody: 'Hi Alex, we received a request to reset your password. If this wasn’t you, ignore this email.',
-    previewButton: 'Reset password',
     resend: 'Resend link',
     resent: 'Link sent again — check your inbox',
   },
@@ -41,6 +37,10 @@ export const adminForgotPassword = {
     title: 'Confirm it’s you',
     intro: 'Enter the 6-digit code from Microsoft Authenticator.',
     submit: 'Update password',
+  },
+  expired: {
+    title: 'This link no longer works',
+    intro: 'It has expired or was already used. Go back to sign in and ask for a new one.',
   },
   done: {
     title: 'Password updated',

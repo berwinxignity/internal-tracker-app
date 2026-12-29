@@ -1,9 +1,10 @@
 import { useSyncExternalStore } from 'react'
-import { platformSettings } from '../data/platformSettings'
+import { platformLoaded, platformSettings, savePlatformSettings } from '../data/platformSettings'
 
 export type { PlatformSettings } from '../data/platformSettings'
 
 export function usePlatformSettings() {
   const settings = useSyncExternalStore(platformSettings.subscribe, platformSettings.get)
-  return { settings, saveSettings: platformSettings.set }
+  const isLoaded = useSyncExternalStore(platformLoaded.subscribe, platformLoaded.get)
+  return { settings, isLoaded, saveSettings: savePlatformSettings }
 }

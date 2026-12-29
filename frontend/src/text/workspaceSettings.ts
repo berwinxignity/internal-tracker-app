@@ -1,6 +1,30 @@
 export const workspaceSettings = {
   title: 'Profile & Settings',
   intro: 'Your details, security, appearance and notifications.',
+  userIntro: 'Your details, security, appearance and email notifications.',
+  leave: {
+    title: 'Leave',
+    intro: 'Going away? Tell your team you’re not available and hand over your open cards. A Workspace Admin can also set this for you.',
+    available: (count: number) => `You’re available. You have ${count} open ${count === 1 ? 'card' : 'cards'}.`,
+    away: (from: string, to: string) => `You’re not available from ${from} to ${to}.`,
+    handed: (count: number, comeBack: boolean) =>
+      count
+        ? `${count} ${count === 1 ? 'card was' : 'cards were'} handed over${comeBack ? ' and come back to you when you return.' : '.'}`
+        : 'Your cards stay with you.',
+    set: 'Set leave',
+    edit: 'Edit leave',
+  },
+  emailNotifications: {
+    title: 'Email notifications',
+    intro: (email: string) => `Sent to ${email}, only about your boards.`,
+    /** key: the name the choice is saved under. */
+    rows: [
+      { key: 'Card assigned to me', label: 'Card assigned to me', detail: 'When someone assigns you a card' },
+      { key: 'Mentioned in a comment', label: 'Mentioned', detail: 'When someone @mentions you in a comment' },
+      { key: 'Reply to my comment', label: 'Reply to my comment', detail: 'When someone replies to your comment' },
+      { key: 'Card overdue', label: 'Card overdue', detail: 'When a card assigned to you passes its due date' },
+    ],
+  },
   profile: {
     title: 'Profile',
     changePhoto: 'Change photo',
@@ -24,7 +48,7 @@ export const workspaceSettings = {
     required: 'Required for every sign-in',
     replace: 'Replace device',
     sessions: 'Active sessions',
-    thisDevice: 'Chrome on Windows (this device)',
+    thisDevice: (device: string) => `${device} (this device)`,
     signOutOthers: 'Sign out others',
     signedOutOthers: 'Other sessions signed out',
     auto: 'Automatic sign-out',

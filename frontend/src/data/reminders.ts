@@ -1,4 +1,5 @@
-/** Last reminder sent by hand for each card, by its details key. Kept in memory; the backend sends the emails. */
+/** The last reminder sent by hand for each card, from the backend, which also sends the emails. */
+import { api } from '../api'
 import { createStore } from './createStore'
 
 export interface SentReminder {
@@ -8,7 +9,11 @@ export interface SentReminder {
   to: readonly string[]
 }
 
+/** By card ID. */
 export const reminderStore = createStore<Readonly<Record<string, SentReminder>>>({})
 
-export const saveReminder = (key: string, to: readonly string[]) =>
-  reminderStore.set({ ...reminderStore.get(), [key]: { time: new Date().toISOString(), to } })
+export const reloadReminders = async () => reminderStore.set(await api<Record<string, SentReminder>>('GET', '/workspace/reminders'))
+
+export async function sendReminder(cardId: string) {
+  await api('POST', `/workspace/cards/${cardId}/reminder`)
+}

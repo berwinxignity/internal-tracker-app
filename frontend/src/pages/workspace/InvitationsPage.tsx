@@ -3,6 +3,8 @@ import { toDay } from '../../dates'
 import { formatDate } from '../../formatDate'
 import { useBoards } from '../../hooks/useBoards'
 import { useInvitations, type Invitation } from '../../hooks/useInvitations'
+import { ApiError } from '../../api'
+import { common } from '../../text/common'
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout'
 import { people } from '../../text/people'
 
@@ -50,14 +52,17 @@ export function InvitationsPage() {
       </button>
     )
     const blue = 'text-link hover:bg-primary-soft'
-    const sendAgain = () => layout.showMessage(resend(id) ? text.resent(email) : text.tooMany)
+    const sendAgain = () =>
+      void resend(id).then(
+        () => layout.showMessage(text.resent(email)),
+        (failure) => layout.showMessage(failure instanceof ApiError && failure.status === 429 ? text.tooMany : common.saveFailed),
+      )
     if (status === 'Expired') return [button(text.sendNew, blue, sendAgain)]
     if (status !== 'Pending') return []
     return [
       button(text.resend, blue, sendAgain),
       button(text.revoke, 'text-danger hover:bg-danger-soft', () => {
-        revoke(id)
-        layout.showMessage(text.revoked(email))
+        void revoke(id).then(() => layout.showMessage(text.revoked(email)), () => undefined)
       }),
     ]
   }

@@ -29,7 +29,6 @@ export const workspaceLayout = {
     extra: (count: number) => `${count} more — keep typing to narrow down`,
     viewAll: (total: number) => `View all boards (${total})`,
   },
-  comingSoon: 'This page is built in a later module',
 }
 
 const backgroundNames: Record<BoardBackground, string> = {

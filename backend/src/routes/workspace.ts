@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
 import { audit, type AUDIT_ACTIONS } from '../audit.js'
 import { currentUser } from '../auth/sessions.js'
+import { notify } from '../notify.js'
 import { poolForTenantRef } from '../db/pools.js'
 
 /**
@@ -275,6 +276,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       `SELECT u.id, u.name, u.email, m.tenant_role, m.status, u.photo,
               m.joined_at AS joined
          FROM users u JOIN tenant_memberships m ON m.user_id = u.id
+        WHERE m.status <> 'removed'
         ORDER BY m.joined_at`,
     )
     return rows.map((row) => ({
@@ -345,6 +347,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const onlyStar = Object.keys(body).every((key) => key === 'isStarred')
     if (!ctx.isAdmin && !onlyStar) return forbid(reply)
 
+    let given: string[] = []
     await inTransaction(ctx.pool, async (client) => {
       if (typeof body.isStarred === 'boolean') {
         if (body.isStarred) await client.query('INSERT INTO board_stars (board_id, user_id) VALUES ($1, $2) ON CONFLICT DO NOTHING', [id, ctx.userId])
@@ -369,6 +372,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       if (Array.isArray(body.memberIds)) {
         const wanted = new Set(await activeUserIds(ctx, asIds(body.memberIds), 'MEMBER'))
         const had = new Set(existing.member_ids)
+        given = [...wanted].filter((userId) => !had.has(userId))
         for (const userId of had) {
           if (wanted.has(userId)) continue
           await client.query('DELETE FROM board_memberships WHERE board_id = $1 AND user_id = $2', [id, userId])
@@ -388,6 +392,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
         }
       }
     })
+    await notify({ pool: ctx.pool, tenantRef: ctx.tenantRef, userIds: given, kind: 'access', boardId: id, actorId: ctx.userId })
     if (!onlyStar) {
       if (body.status === 'archived') await log(ctx, request, 'board.archived', existing.title, 'Board archived')
       else if (body.status === 'deleted') await log(ctx, request, 'board.deleted', existing.title, 'Board deleted')
@@ -533,6 +538,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
     })
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [cardId])).rows[0]!
     await log(ctx, request, 'card.created', cardName(ctx, row), `Added to ${await stageName(ctx, stage.id)}`)
+    await notify({ pool: ctx.pool, tenantRef: ctx.tenantRef, userIds: row.assignee_ids, kind: 'assigned', boardId: row.board_id, cardId: row.id, actorId: ctx.userId })
     return toCard(ctx, row)
   })
 
@@ -567,6 +573,9 @@ export async function workspaceRoutes(app: FastifyInstance) {
     })
     const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels'].includes(key))
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [card.id])).rows[0]!
+    const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: row.board_id, cardId: row.id, actorId: ctx.userId }
+    await notify({ ...about, kind: 'assigned', userIds: row.assignee_ids.filter((id) => !card.assignee_ids.includes(id)) })
+    if (row.priority === 'High' && card.priority !== 'High') await notify({ ...about, kind: 'highPriority', userIds: row.assignee_ids })
     if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees')}`)
     return toCard(ctx, row)
   })
