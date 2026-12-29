@@ -810,3 +810,7 @@ Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Lint and both builds 
 - 7 Dec: "Fix the scrolling." Fixed: the page now fits the screen height instead of the fixed 960 px in the design, so there is no scroll bar. Use this on the other full-page screens too.
 - 7 Dec: "Make it properly responsive on all devices." Fixed: everything fits on phones held sideways; inputs use 16 px text on touch screens (stops the iPhone zoom); "Forgot password?" has a 44 px tap area; on phones the form is centred (the design puts it at the top) and lines up with the logo. Apply the same to later screens.
 - 7 Dec: approved. The design is not final and will change later. Everything we do must be properly documented.
+
+## 2026-12-29: review comment from testing
+
+- A board card opened only from its title. Now a click anywhere on the card opens it (`components/KanbanCard.tsx`). Lint and build pass; not tried in a browser.

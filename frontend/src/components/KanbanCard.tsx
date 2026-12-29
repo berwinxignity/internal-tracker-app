@@ -1,6 +1,6 @@
 import { useBoardPaths } from '../hooks/useBoardPaths'
 import { useId, useState } from 'react'
-import { Link } from 'react-router'
+import { Link, useNavigate } from 'react-router'
 import { todayIso } from '../dates'
 import { formatDate } from '../formatDate'
 import { useAway } from '../hooks/useAway'
@@ -45,6 +45,7 @@ export function KanbanCard({
   onMove,
 }: KanbanCardProps) {
   const boardPaths = useBoardPaths()
+  const navigate = useNavigate()
   const { labelColors } = useKanban(boardId)
   const { members } = usePeople()
   const { getAway } = useAway()
@@ -69,6 +70,12 @@ export function KanbanCard({
         onDragStart()
       }}
       onDragEnd={onDragEnd}
+      // The whole card opens it. The title stays the link, for the keyboard and "open in new tab".
+      onClick={(event) => {
+        // The title and the move button (with its popup) do their own thing.
+        if ((event.target as Element).closest('a, button, dialog, [role="dialog"]')) return
+        navigate(boardPaths.card(boardId, card.id))
+      }}
       className={`flex flex-col gap-2.5 rounded-box border p-3 transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
         isDragged
           ? 'scale-[.97] border-dashed border-card-hover bg-inset opacity-50'
