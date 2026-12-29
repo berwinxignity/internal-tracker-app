@@ -814,3 +814,4 @@ Report: https://claude.ai/artifact/TmeD2V3CGy9Hiqd1J8LYXt. Lint and both builds 
 ## 2026-12-29: review comment from testing
 
 - A board card opened only from its title. Now a click anywhere on the card opens it (`components/KanbanCard.tsx`). Lint and build pass; not tried in a browser.
+- Card popup harder to read than wanted (compared with Jira). The user chose a Jira-style layout, which changes the design: Board to Labels in one "Details" box (label beside value), Reminder in its own box, and divider lines between the left sections. New word: "Details". Lint and build pass; not tried in a browser.

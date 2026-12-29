@@ -41,6 +41,7 @@ export const cardPage = {
     removeTitle: 'Remove',
   },
   activity: 'Activity',
+  details: 'Details',
   fields: 'Card fields',
   board: 'Board',
   move: {

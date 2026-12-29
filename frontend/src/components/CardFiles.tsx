@@ -45,7 +45,7 @@ export function CardFiles({ cardId, isReadOnly }: { cardId: string; isReadOnly: 
         setIsOver(false)
         void take([...event.dataTransfer.files])
       }}
-      className={`rounded-box ${isOver ? 'outline-2 outline-offset-4 outline-primary outline-dashed' : ''}`}
+      className={`${isOver ? 'rounded-box outline-2 outline-offset-4 outline-primary outline-dashed' : ''}`}
     >
       <h3 id={titleId} className="mb-1.5 text-12 font-bold tracking-[.06em] text-muted uppercase">
         {text.title}

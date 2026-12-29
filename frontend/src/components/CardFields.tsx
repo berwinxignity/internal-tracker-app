@@ -25,7 +25,7 @@ const priorities: { value: Priority; color: string }[] = [
 ]
 
 const pill = 'inline-flex items-center gap-1 rounded-full px-2.5 py-[3px] text-12 font-semibold'
-const addButton = 'py-1 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
+const addButton = 'self-start py-1 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
 const pickList = 'mt-1.5 rounded-box border border-border bg-surface p-1 shadow-[0_8px_20px_var(--color-menu-shadow)]'
 const removeButton = 'ml-auto grid size-7 flex-none place-items-center rounded-[6px] text-muted hover:bg-page-tint hover:text-text max-tablet:size-10 pointer-coarse:size-10'
 
@@ -53,6 +53,8 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
       aria-label={text.fields}
       className="flex flex-col gap-[18px] px-4 py-[18px] max-tablet:border-t max-tablet:border-divider max-tablet:bg-row-hover tablet:relative tablet:w-[260px] tablet:flex-none tablet:overflow-y-auto tablet:pt-3 tablet:pr-8 tablet:pb-6 tablet:pl-1 desktop:w-[400px]"
     >
+      <Section title={text.details}>
+        <div className="divide-y divide-divider px-3">
       <Field label={text.board}>
         <div className="text-14 wrap-anywhere">{boardName}</div>
         {!isReadOnly && !isUser && (
@@ -77,14 +79,18 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
         )}
       </Field>
       <Assignees boardId={boardId} card={card} people={people} isReadOnly={isReadOnly} />
-      {!isReadOnly && (
-        <Field label={text.reminders.title}>
-          <CardReminder card={card} reminderDays={reminderDays} />
-        </Field>
-      )}
       <PriorityField boardId={boardId} card={card} isReadOnly={isReadOnly} />
       <DueDate boardId={boardId} card={card} isReadOnly={isReadOnly} />
       <Labels boardId={boardId} card={card} isReadOnly={isReadOnly} />
+        </div>
+      </Section>
+      {!isReadOnly && (
+        <Section title={text.reminders.title}>
+          <div className="p-3">
+            <CardReminder card={card} reminderDays={reminderDays} />
+          </div>
+        </Section>
+      )}
       <div className="mt-auto border-t border-border pt-3.5 text-12 leading-[1.6] text-muted">
         {created && text.created(created.who, formatDate(toDay(created.time)))}
         <br />
@@ -94,11 +100,23 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
   )
 }
 
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="rounded-box border border-border bg-surface">
+      <h3 className="border-b border-border px-3 py-2.5 text-12 font-bold tracking-[.06em] text-muted uppercase">{title}</h3>
+      {children}
+    </section>
+  )
+}
+
+/** A row of the Details box. The tablet's column is too narrow for two sides, so the label sits on top there. */
 function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div>
-      <div className="mb-2 text-12 font-bold tracking-[.06em] text-muted uppercase">{label}</div>
-      {children}
+    <div className="flex gap-2 py-2 tablet:flex-col tablet:gap-1 desktop:flex-row desktop:gap-2">
+      <div className="flex min-h-10 w-[76px] flex-none items-center self-start text-13 font-semibold text-muted tablet:min-h-0 desktop:min-h-10">
+        {label}
+      </div>
+      <div className="flex min-h-10 min-w-0 flex-1 flex-col items-stretch justify-center">{children}</div>
     </div>
   )
 }

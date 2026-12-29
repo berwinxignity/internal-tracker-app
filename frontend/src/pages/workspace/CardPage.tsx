@@ -115,8 +115,10 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
       {/* One scrolling page on phones. On larger screens the two columns scroll separately. */}
       <div className="relative min-h-0 flex-1 overscroll-contain [overflow-anchor:none] max-tablet:overflow-y-auto">
         <div className="flex flex-col max-tablet:min-h-full tablet:h-full tablet:flex-row">
-          <div className="flex min-w-0 flex-1 flex-col gap-[22px] px-4 py-[18px] [overflow-anchor:none] tablet:relative tablet:overflow-y-auto tablet:px-8 tablet:pt-3 tablet:pb-6">
-            <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
+          <div className="flex min-w-0 flex-1 flex-col divide-y divide-divider *:py-[18px] *:first:pt-0 *:last:pb-0 px-4 py-[18px] [overflow-anchor:none] tablet:relative tablet:overflow-y-auto tablet:px-8 tablet:pt-3 tablet:pb-6">
+            <div>
+              <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
+            </div>
             <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
