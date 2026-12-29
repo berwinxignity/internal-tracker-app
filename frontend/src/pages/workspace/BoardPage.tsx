@@ -334,6 +334,7 @@ function BoardView({ board }: { board: Board }) {
             stage={stage}
             cards={cards.filter((card) => card.stageId === stage.id && isVisible(card))}
             isReadOnly={isReadOnly}
+            boardPeople={getBoardPeople(board.memberIds)}
             isCollapsed={isCollapsed(stage.id)}
             onToggleCollapse={() => toggleCollapsed(stage.id)}
             isGlass={board.background !== null}
