@@ -3,6 +3,7 @@ import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
 import { audit, type AUDIT_ACTIONS } from '../audit.js'
 import { currentUser } from '../auth/sessions.js'
+import { asRich } from '../checks.js'
 import { notify } from '../notify.js'
 import { poolForTenantRef } from '../db/pools.js'
 
@@ -514,7 +515,9 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const title = asText(body.title, MAX_CARD_TITLE)
     const stage = await stageOf(ctx, board.id, body.stageId)
     const assignees = await checkedAssignees(ctx, board.id, body.assigneeIds)
-    if (!title || isTooLong(body.title) || !stage || !assignees) return reply.code(400).send({ error: 'invalid_request' })
+    // Saved together with the card: a card is never made without the description that was typed for it.
+    const description = body.description === undefined ? undefined : asRich(body.description)
+    if (!title || isTooLong(body.title) || !stage || !assignees || description === null) return reply.code(400).send({ error: 'invalid_request' })
 
     const cardId = await inTransaction(ctx.pool, async (client) => {
       // Numbers are never used twice: each card takes the next one of the workspace.
@@ -523,10 +526,10 @@ export async function workspaceRoutes(app: FastifyInstance) {
       ).rows[0]!.number
       const id = randomUUID()
       await client.query(
-        `INSERT INTO cards (id, tenant_id, board_id, column_id, number, position, title, created_by, closed_at)
+        `INSERT INTO cards (id, tenant_id, board_id, column_id, number, position, title, created_by, closed_at, body)
          VALUES ($1, $2, $3, $4, $5, coalesce((SELECT max(position) + 1 FROM cards WHERE column_id = $4), 0), $6, $7,
-                 CASE WHEN $8 THEN now() ELSE NULL END)`,
-        [id, ctx.tenantId, board.id, stage.id, number, title, ctx.userId, stage.kind === 'done'],
+                 CASE WHEN $8 THEN now() ELSE NULL END, $9)`,
+        [id, ctx.tenantId, board.id, stage.id, number, title, ctx.userId, stage.kind === 'done', description ?? null],
       )
       await setAssignees(client, ctx, id, assignees)
       const who = (await client.query<{ name: string }>('SELECT name FROM users WHERE id = $1', [ctx.userId])).rows[0]?.name ?? ''

@@ -26,6 +26,14 @@ export const goToSignIn = () => window.location.assign('/login')
 const hasOwnErrors = (method: Method, path: string) =>
   path.startsWith('/auth/') || path.startsWith('/invitations/') || (method === 'POST' && (path === '/admin/workspaces' || path === '/admin/users/invite' || path === '/workspace/invitations' || path.startsWith('/admin/audit/')))
 
+/** Only a request that got no answer is a connection problem. */
+function whyNotSaved(error: unknown) {
+  if (!(error instanceof ApiError)) return common.saveFailed
+  // A 403 without our own answer comes from the firewall in front of the server.
+  if (error.status === 403 && error.body === null) return common.saveBlocked
+  return error.status >= 500 ? common.serverError : common.saveRefused
+}
+
 async function send<T>(method: Method, path: string, body: unknown): Promise<T> {
   try {
     const response = await fetch(`/api${path}`, {
@@ -41,7 +49,7 @@ async function send<T>(method: Method, path: string, body: unknown): Promise<T> 
   } catch (error) {
     if (!hasOwnErrors(method, path)) {
       if (error instanceof ApiError && error.status === 401) goToSignIn() // the session ran out
-      else if (method !== 'GET' && path !== '/workspace/integrations/granola') showNotice(common.saveFailed)
+      else if (method !== 'GET' && path !== '/workspace/integrations/granola') showNotice(whyNotSaved(error))
     }
     throw error
   }

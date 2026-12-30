@@ -108,10 +108,10 @@ export async function reloadDetails() {
 const resync = () => reloadDetails().catch(() => undefined)
 
 /** The backend writes "created the card" itself when it makes the card, so this only shows it at once. */
-export function startDetails(key: string, who: string) {
+export function startDetails(key: string, who: string, description = untouched.description) {
   detailsStore.set({
     ...detailsStore.get(),
-    [key]: { ...untouched, activity: [{ time: new Date().toISOString(), who, action: 'created the card' }] },
+    [key]: { ...untouched, description, activity: [{ time: new Date().toISOString(), who, action: 'created the card' }] },
   })
 }
 

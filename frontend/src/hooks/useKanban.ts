@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react'
-import { addActivity, setDescription, startDetails, toDetailsKey } from '../data/cardDetails'
+import { addActivity, startDetails, toDetailsKey } from '../data/cardDetails'
 import * as data from '../data/kanban'
 import { fromText, type RichContent } from '../richContent'
 import { useRecordEvent } from './useAuditLog'
@@ -13,19 +13,19 @@ export const useAllKanbans = () => useSyncExternalStore(data.kanbanStore.subscri
 export const getKanban = (all: ReturnType<typeof useAllKanbans>, tenantId: string, boardId: string) =>
   all[data.toKanbanKey(tenantId, boardId)] ?? data.newKanban
 
+type NewCard = Pick<data.Card, 'title' | 'stageId' | 'assigneeIds'>
+
 /** Adds a card to any board of the workspace, and records it. */
 export function useAddCard() {
   const { tenantId } = useTenant()
   const { currentPerson } = usePeople()
   const record = useRecordEvent()
 
-  return async (boardId: string, values: Parameters<typeof data.addCard>[1], description: string | RichContent = '') => {
+  return async (boardId: string, values: NewCard, description: string | RichContent = '') => {
     const key = data.toKanbanKey(tenantId, boardId)
-    const card = await data.addCard(key, values) // the backend names it, such as AL-146
-    startDetails(toDetailsKey(tenantId, card.id), currentPerson.name)
-    if (description) {
-      setDescription(toDetailsKey(tenantId, card.id), typeof description === 'string' ? fromText(description) : description)
-    }
+    const content = typeof description === 'string' ? (description ? fromText(description) : undefined) : description
+    const card = await data.addCard(key, { ...values, description: content }) // the backend names it, such as AL-146
+    startDetails(toDetailsKey(tenantId, card.id), currentPerson.name, content)
     const { stages } = getKanban(data.kanbanStore.get(), tenantId, boardId)
     const stage = stages.find(({ id }) => id === card.stageId)?.name ?? ''
     record({
@@ -89,7 +89,7 @@ export function useKanban(boardId: string) {
     stages,
     cards,
     labelColors: data.labelColors,
-    addCard: (values: Parameters<typeof data.addCard>[1], description?: string | RichContent) =>
+    addCard: (values: NewCard, description?: string | RichContent) =>
       addCardTo(boardId, values, description),
     updateCard: (cardId: string, changes: Parameters<typeof data.updateCard>[2]) =>
       data.updateCard(key, cardId, changes),

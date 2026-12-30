@@ -2,7 +2,7 @@ export const boards = {
   pageTitle: 'Your Boards',
   title: 'Your Boards',
   intro: (count: number, workspace: string) =>
-    `All ${count} active boards in ${workspace}. Star the ones you use most to keep them in the sidebar.`,
+    `${count === 1 ? '1 active board' : `All ${count} active boards`} in ${workspace}. Star the ones you use most to keep them in the sidebar.`,
   createBoard: 'Create Board',
   search: 'Search boards',
   searchPlaceholder: 'Search boards by name',

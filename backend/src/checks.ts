@@ -35,3 +35,10 @@ export function checkTicket(ticket: ExtractedTicket, input: MeetingInput): Check
     warnings,
   }
 }
+
+/** Formatted text from the editor, as stored: null when it is missing or far too long. */
+export const asRich = (value: unknown): string | null => {
+  if (typeof value !== 'object' || value === null) return null
+  const text = JSON.stringify(value)
+  return text.length <= 200_000 ? text : null
+}

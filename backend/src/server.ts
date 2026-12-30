@@ -50,7 +50,9 @@ await app.register(cookie)
 // Before anything reads request.ip: the sign-in limit and the logs need the visitor, not the proxy.
 if (config.clientIpHeader) {
   app.addHook('onRequest', async (request) => {
-    const address = request.headers[config.clientIpHeader]
+    const value = request.headers[config.clientIpHeader]
+    // CloudFront-Viewer-Address ends in the visitor's port ("203.0.113.9:52814"); the others give the address alone.
+    const address = config.clientIpHeader === 'cloudfront-viewer-address' && typeof value === 'string' ? value.replace(/:\d+$/, '') : value
     if (typeof address === 'string' && isIP(address)) Object.defineProperty(request, 'ip', { value: address })
   })
 }

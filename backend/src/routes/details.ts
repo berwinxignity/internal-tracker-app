@@ -1,3 +1,4 @@
+import { asRich } from '../checks.js'
 import { mentionedIds, notify } from '../notify.js'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
@@ -30,11 +31,6 @@ const parseRich = (text: string): unknown => {
   } catch {
     return null
   }
-}
-const asRich = (value: unknown): string | null => {
-  if (typeof value !== 'object' || value === null) return null
-  const text = JSON.stringify(value)
-  return text.length <= 200_000 ? text : null
 }
 
 interface CommentRow {

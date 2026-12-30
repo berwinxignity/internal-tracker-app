@@ -7,6 +7,9 @@ export const apiSecurityHeaders = (isProduction: boolean): Record<string, string
   'x-content-type-options': 'nosniff',
   'x-frame-options': 'DENY',
   'referrer-policy': 'no-referrer',
+  'permissions-policy': 'camera=(), microphone=(), geolocation=(), payment=(), usb=()',
+  // Signed-in data: neither the browser nor anything in between keeps a copy.
+  'cache-control': 'no-store',
   // Only over https: tells the browser never to use http for this address again.
   ...(isProduction && { 'strict-transport-security': 'max-age=31536000; includeSubDomains' }),
 })

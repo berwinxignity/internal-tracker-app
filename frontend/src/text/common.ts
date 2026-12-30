@@ -10,6 +10,8 @@ export const common = {
   locked: 'Too many failed attempts. Try again in 15 minutes.',
   serverError: 'Something went wrong on our side. Try again in a moment.',
   saveFailed: 'That change could not be saved. Check your connection and try again.',
+  saveBlocked: 'That change was blocked, so it was not saved. Text that looks like code can cause this.',
+  saveRefused: 'That change was not accepted, so it was not saved.',
   emailNotSent: 'Saved, but the invitation email could not be sent. Check the email settings.',
   digit: (position: number) => `Digit ${position}`,
   timeZone: {
