@@ -189,7 +189,7 @@ export async function peopleRoutes(app: FastifyInstance) {
       await client.query('BEGIN')
       const open = `SELECT a.card_id FROM card_assignees a
                       JOIN cards c ON c.id = a.card_id JOIN board_columns s ON s.id = c.column_id
-                     WHERE a.user_id = $1 AND s.kind <> 'done'`
+                     WHERE a.user_id = $1 AND s.kind <> 'done' AND c.deleted_at IS NULL`
       if (isUuid(replacementId) && replacementId !== id) {
         // Only someone who can open the card's board may take it over.
         await client.query(

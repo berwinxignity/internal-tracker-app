@@ -161,7 +161,7 @@ export async function leaveRoutes(app: FastifyInstance) {
     if (!ctx.isAdmin) return forbid(reply)
     const { rows } = await ctx.pool.query<{ id: string; kind: string; at: Date; board_id: string; number: number | null; actor_id: string | null; unread: boolean }>(
       `SELECT n.id, n.kind, n.at, n.board_id, c.number, n.actor_id, n.read_at IS NULL AS unread
-         FROM notifications n LEFT JOIN cards c ON c.id = n.card_id
+         FROM notifications n LEFT JOIN cards c ON c.id = n.card_id AND c.deleted_at IS NULL
         WHERE n.user_id = $1 AND n.in_app AND n.at > now() - interval '90 days'
         ORDER BY n.at DESC, n.id DESC LIMIT 200`,
       [ctx.userId],

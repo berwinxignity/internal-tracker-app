@@ -1,0 +1,15 @@
+export const deletedCards = {
+  delete: 'Delete card',
+  confirmTitle: (cardId: string) => `Delete ${cardId}?`,
+  confirmText: 'The card leaves the board with everything on it. A Workspace Admin can restore it from “Deleted cards” in the board menu.',
+  cancel: 'Cancel',
+  failed: 'That did not work. Try again.',
+  menu: 'Deleted cards',
+  loading: 'Loading…',
+  none: 'No deleted cards on this board.',
+  by: (name: string, day: string) => `Deleted by ${name} on ${day}`,
+  someone: 'someone',
+  restore: 'Restore',
+  restoreLabel: (cardId: string) => `Restore ${cardId}`,
+  close: 'Close',
+}

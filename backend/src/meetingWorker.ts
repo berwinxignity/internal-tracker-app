@@ -71,7 +71,7 @@ async function gather(pool: pg.Pool, { tenantId, apiKey }: Connection, noteId: s
   const cards = await pool.query<{ uuid: string; number: number; boardId: string; title: string }>(
     `SELECT c.id AS uuid, c.number, c.board_id AS "boardId", c.title
        FROM cards c JOIN boards b ON b.id = c.board_id
-      WHERE b.state = 'active' AND c.closed_at IS NULL ORDER BY c.updated_at DESC LIMIT 300`,
+      WHERE b.state = 'active' AND c.closed_at IS NULL AND c.deleted_at IS NULL ORDER BY c.updated_at DESC LIMIT 300`,
   )
   const input: MeetingInput = {
     meeting: { title: meeting.title, date: meeting.time.slice(0, 10), attendees: meeting.people, notes: meeting.notes, transcript: meeting.lines },

@@ -37,6 +37,8 @@ export const AUDIT_ACTIONS: Record<string, { name: string; category: AuditCatego
   'board_access.changed': { name: 'Board access changed', category: 'People' },
   'stage.created': { name: 'Stage added', category: 'Boards & stages' },
   'stage.deleted': { name: 'Stage deleted', category: 'Boards & stages' },
+  'card.deleted': { name: 'Card deleted', category: 'Card activity' },
+  'card.restored': { name: 'Card restored', category: 'Card activity' },
   'card.created': { name: 'Card created', category: 'Card activity' },
   'card.updated': { name: 'Card updated', category: 'Card activity' },
   'card.moved': { name: 'Card moved', category: 'Card activity' },

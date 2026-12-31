@@ -4,6 +4,7 @@ import { useBoards, type Board, type BoardBackground } from '../hooks/useBoards'
 import { useTenant } from '../hooks/useTenant'
 import { useShowWelcomeGuide } from '../hooks/useWelcome'
 import { paths } from '../paths'
+import { deletedCards } from '../text/deletedCards'
 import { reminderRule } from '../text/reminderRule'
 import { boardMenu as text } from '../text/workspaceLayout'
 import { ArchiveBoardItem } from './ArchiveBoardItem'
@@ -92,6 +93,10 @@ export function BoardMenu({
       <Link to={paths.boardAnalytics(tenantId, board.id)} className={`${item} hover:bg-page-tint`} onClick={onNavigate}>
         <ChartIcon size={18} />
         {text.analytics}
+      </Link>
+      <Link to={`${paths.workspaceBoard(tenantId, board.id)}?deletedCards`} className={`${item} hover:bg-page-tint`} onClick={onNavigate}>
+        <TrashIcon size={18} />
+        {deletedCards.menu}
       </Link>
       {board.status === 'active' && (
         <button type="button" className={`${item} hover:bg-page-tint`} onClick={onEditRule}>

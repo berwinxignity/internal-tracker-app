@@ -3,6 +3,7 @@ import { UserNotFoundPage } from '../user/UserNotFoundPage'
 import { useEffect, useRef, useState, type SubmitEvent, type DragEvent } from 'react'
 import { Outlet, useParams } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
+import { DeletedCardsDialog } from '../../components/DeletedCardsDialog'
 import { AddCardsDialog } from '../../components/AddCardsDialog'
 import { Button } from '../../components/Button'
 import { AddSeveralIcon, ExitFullScreenIcon, FullScreenIcon, KeyboardIcon, SearchIcon } from '../../components/icons'
@@ -375,6 +376,7 @@ function BoardView({ board }: { board: Board }) {
         ))}
         {!isReadOnly && !isUser && stages.length < MAX_STAGES && <AddStage boardId={board.id} />}
       </div>
+      {!isUser && <DeletedCardsDialog boardId={board.id} />}
       {/* The open card, or About this board. */}
       <Outlet context={layout} />
     </main>

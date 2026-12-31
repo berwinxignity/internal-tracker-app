@@ -105,7 +105,7 @@ export async function cardFileRoutes(app: FastifyInstance) {
     const { rows } = await ctx.pool.query<{ id: string; name: string; size: number; by: string; at: Date; number: number; title: string; boardId: string }>(
       `SELECT a.id, a.filename AS name, a.size, u.name AS "by", a.created_at AS at, c.number, c.title, c.board_id AS "boardId"
          FROM card_attachments a JOIN cards c ON c.id = a.card_id JOIN users u ON u.id = a.uploader_id
-        WHERE a.card_level AND a.comment_id IS NULL
+        WHERE a.card_level AND a.comment_id IS NULL AND c.deleted_at IS NULL
           AND ($1 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $2))
         ORDER BY a.created_at DESC LIMIT 500`,
       [ctx.isAdmin, ctx.userId],
@@ -121,7 +121,7 @@ export async function cardFileRoutes(app: FastifyInstance) {
     if (!isUuid(id)) return notFound(reply)
     const { rows } = await ctx.pool.query<{ filename: string; data: Buffer | null; storage_key: string | null }>(
       `SELECT a.filename, a.data, a.storage_key FROM card_attachments a JOIN cards c ON c.id = a.card_id
-        WHERE a.id = $1 AND a.card_level AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
+        WHERE a.id = $1 AND a.card_level AND c.deleted_at IS NULL AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
       [id, ctx.isAdmin, ctx.userId],
     )
     const file = rows[0]

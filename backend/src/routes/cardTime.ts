@@ -34,7 +34,7 @@ const SELECT = `SELECT t.id, t.user_id AS "userId", u.name, t.minutes, t.note, t
 /** Time entries of the last three years on boards that are not deleted, for the reports. */
 const REPORT = `SELECT c.board_id AS "boardId", c.number, t.user_id AS "userId", t.minutes, t.created_at AS at
                   FROM card_time t JOIN cards c ON c.id = t.card_id JOIN boards b ON b.id = c.board_id
-                 WHERE b.state <> 'deleted' AND t.created_at > now() - interval '3 years'`
+                 WHERE b.state <> 'deleted' AND c.deleted_at IS NULL AND t.created_at > now() - interval '3 years'`
 
 const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
 

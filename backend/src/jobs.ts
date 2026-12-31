@@ -17,7 +17,7 @@ async function dueNotices(pool: pg.Pool, tenantRef: number, kind: Kind, when: st
        JOIN boards b ON b.id = c.board_id AND b.state = 'active'
        JOIN board_columns s ON s.id = c.column_id AND s.kind <> 'done'
        JOIN card_assignees a ON a.card_id = c.id
-      WHERE c.due_date ${when}
+      WHERE c.deleted_at IS NULL AND c.due_date ${when}
         AND NOT EXISTS (SELECT 1 FROM notifications n WHERE n.card_id = c.id AND n.user_id = a.user_id AND n.kind = $1
                           AND n.at > c.due_date - interval '2 days')`,
     [kind],
@@ -33,7 +33,7 @@ async function ruleReminders(pool: pg.Pool, tenantRef: number) {
        JOIN board_columns s ON s.id = c.column_id AND s.kind <> 'done'
        JOIN card_assignees a ON a.card_id = c.id
        JOIN users u ON u.id = a.user_id
-      WHERE greatest(c.updated_at, c.created_at, coalesce((SELECT max(at) FROM activity x WHERE x.card_id = c.id), c.created_at))
+      WHERE c.deleted_at IS NULL AND greatest(c.updated_at, c.created_at, coalesce((SELECT max(at) FROM activity x WHERE x.card_id = c.id), c.created_at))
               < now() - make_interval(days => b.reminder_days)
         AND NOT EXISTS (SELECT 1 FROM card_reminders r WHERE r.card_id = c.id AND r.at > now() - make_interval(days => b.reminder_days))
       GROUP BY c.id, c.board_id`,

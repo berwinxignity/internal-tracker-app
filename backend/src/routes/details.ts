@@ -102,7 +102,7 @@ export async function detailsRoutes(app: FastifyInstance) {
     const cards = (
       await ctx.pool.query<{ id: string; number: number; body: string }>(
         `SELECT c.id, c.number, c.body FROM cards c
-          WHERE $1 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $2)`,
+          WHERE c.deleted_at IS NULL AND ($1 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $2))`,
         [ctx.isAdmin, ctx.userId],
       )
     ).rows
@@ -362,7 +362,7 @@ export async function detailsRoutes(app: FastifyInstance) {
     if (!isUuid(id)) return notFound(reply)
     const { rows } = await ctx.pool.query<{ content_type: string; data: Buffer | null; storage_key: string | null }>(
       `SELECT a.content_type, a.data, a.storage_key FROM card_attachments a JOIN cards c ON c.id = a.card_id
-        WHERE a.id = $1 AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
+        WHERE a.id = $1 AND c.deleted_at IS NULL AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
       [id, ctx.isAdmin, ctx.userId],
     )
     const picture = rows[0]

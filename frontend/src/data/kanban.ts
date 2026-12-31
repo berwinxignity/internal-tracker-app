@@ -116,6 +116,21 @@ export function updateCard(
   api('PATCH', `/workspace/cards/${cardId}`, changes).catch(resync)
 }
 
+export async function deleteCard(key: string, cardId: string) {
+  await api('POST', `/workspace/cards/${cardId}/delete`)
+  change(key, ({ cards }) => ({ cards: cards.filter((item) => item.id !== cardId).map((item) => (item.parentId === cardId ? { ...item, parentId: null } : item)) }))
+}
+
+export interface DeletedCard {
+  id: string
+  title: string
+  at: string
+  by: string | null
+}
+
+export const readDeletedCards = (boardId: string) => api<DeletedCard[]>('GET', `/workspace/boards/${boardId}/deleted-cards`)
+export const restoreCard = (cardId: string) => api('POST', `/workspace/cards/${cardId}/restore`)
+
 /** Changes where the screen and the backend name things differently. */
 export function changeCard(key: string, cardId: string, shown: Partial<Card>, sent: object) {
   change(key, ({ cards }) => ({ cards: cards.map((item) => (item.id === cardId ? { ...item, ...shown } : item)) }))

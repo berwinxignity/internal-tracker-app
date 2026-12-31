@@ -27,7 +27,7 @@ async function openCard(pool: pg.Pool, cardId: string, userId: string) {
   const { rows } = await pool.query<{ id: string; tenant_id: string; board_id: string; assignees: string[] }>(
     `SELECT c.id, c.tenant_id, c.board_id, coalesce((SELECT array_agg(a.user_id) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignees
        FROM cards c JOIN board_columns s ON s.id = c.column_id
-      WHERE c.id = $1 AND s.kind <> 'done'`,
+      WHERE c.id = $1 AND s.kind <> 'done' AND c.deleted_at IS NULL`,
     [cardId],
   )
   const card = rows[0]

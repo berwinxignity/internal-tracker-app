@@ -13,6 +13,7 @@ import { leave } from '../text/leave'
 import { AwayTag } from './AwayTag'
 import { Button } from './Button'
 import { CardReminder } from './CardReminder'
+import { DeleteCardButton } from './DeleteCardButton'
 import { CloseIcon } from './icons'
 import { MoveCardDialog } from './MoveCardDialog'
 import { PersonAvatar } from './PersonAvatar'
@@ -91,6 +92,7 @@ export function CardFields({ boardId, boardName, reminderDays, card, people, isR
           </div>
         </Section>
       )}
+      {!isReadOnly && !isUser && <DeleteCardButton boardId={boardId} cardId={card.id} />}
       <div className="mt-auto border-t border-border pt-3.5 text-12 leading-[1.6] text-muted">
         {created && text.created(created.who, formatDate(toDay(created.time)))}
         <br />

@@ -183,7 +183,7 @@ export async function findCard(ctx: Ctx, displayId: string, reply: FastifyReply)
     return null
   }
   const { rows } = await ctx.pool.query<CardRow>(
-    `${CARD_SELECT} WHERE c.number = $1 AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
+    `${CARD_SELECT} WHERE c.number = $1 AND c.deleted_at IS NULL AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
     [number, ctx.isAdmin, ctx.userId],
   )
   const row = rows[0]
@@ -204,7 +204,7 @@ async function renumber(client: pg.PoolClient, ids: string[]) {
 
 const stageCards = async (client: pg.PoolClient, columnId: string, exceptId?: string) =>
   (
-    await client.query<{ id: string }>('SELECT id FROM cards WHERE column_id = $1 AND ($2::uuid IS NULL OR id <> $2) ORDER BY position, number', [
+    await client.query<{ id: string }>('SELECT id FROM cards WHERE column_id = $1 AND deleted_at IS NULL AND ($2::uuid IS NULL OR id <> $2) ORDER BY position, number', [
       columnId,
       exceptId ?? null,
     ])
@@ -452,7 +452,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       'SELECT id, board_id, name, kind, tone FROM board_columns WHERE board_id = ANY($1::uuid[]) ORDER BY position',
       [boardIds],
     )
-    const cards = await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.board_id = ANY($1::uuid[]) ORDER BY c.position, c.number`, [boardIds])
+    const cards = await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.board_id = ANY($1::uuid[]) AND c.deleted_at IS NULL ORDER BY c.position, c.number`, [boardIds])
     return Object.fromEntries(
       boardIds.map((boardId) => [
         boardId,
@@ -683,6 +683,56 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (card.column_id !== stage.id) {
       await log(ctx, request, 'card.moved', cardName(ctx, card), `${await stageName(ctx, card.column_id)} → ${await stageName(ctx, stage.id)}`)
     }
+    return { ok: true }
+  })
+
+  /** Workspace Admins only. The card is hidden, not removed, so it can be restored with everything on it. */
+  app.post('/api/workspace/cards/:cardId/delete', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    if (!ctx.isAdmin) return forbid(reply)
+    const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
+    if (!card) return
+    await inTransaction(ctx.pool, async (client) => {
+      // It leaves its family, and no timer keeps running on it.
+      await client.query('UPDATE cards SET parent_id = NULL WHERE id = $1 OR parent_id = $1', [card.id])
+      await client.query('DELETE FROM card_timer WHERE card_id = $1', [card.id])
+      await client.query('UPDATE cards SET deleted_at = now(), deleted_by = $1 WHERE id = $2', [ctx.userId, card.id])
+      await renumber(client, await stageCards(client, card.column_id))
+    })
+    await log(ctx, request, 'card.deleted', cardName(ctx, card), 'Deleted')
+    return { ok: true }
+  })
+
+  app.get('/api/workspace/boards/:id/deleted-cards', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    if (!ctx.isAdmin) return forbid(reply)
+    const { id } = request.params as { id: string }
+    if (!isUuid(id)) return notFound(reply)
+    const { rows } = await ctx.pool.query<{ number: number; title: string; at: Date; by: string | null }>(
+      `SELECT c.number, c.title, c.deleted_at AS at, u.name AS "by"
+         FROM cards c LEFT JOIN users u ON u.id = c.deleted_by
+        WHERE c.board_id = $1 AND c.deleted_at IS NOT NULL ORDER BY c.deleted_at DESC`,
+      [id],
+    )
+    return rows.map(({ number, ...card }) => ({ ...card, id: `${ctx.prefix}-${number}` }))
+  })
+
+  /** Back to the end of the stage it was in. */
+  app.post('/api/workspace/cards/:cardId/restore', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    if (!ctx.isAdmin) return forbid(reply)
+    const number = Number(/-(\d{1,9})$/.exec((request.params as { cardId: string }).cardId)?.[1])
+    const { rows } = await ctx.pool.query<{ number: number; title: string }>(
+      `UPDATE cards SET deleted_at = NULL, deleted_by = NULL, updated_at = now(),
+              position = coalesce((SELECT max(k.position) + 1 FROM cards k WHERE k.column_id = cards.column_id AND k.deleted_at IS NULL), 0)
+        WHERE number = $1 AND deleted_at IS NOT NULL RETURNING number, title`,
+      [Number.isInteger(number) ? number : 0],
+    )
+    if (!rows[0]) return notFound(reply)
+    await log(ctx, request, 'card.restored', cardName(ctx, rows[0]), 'Restored')
     return { ok: true }
   })
 
