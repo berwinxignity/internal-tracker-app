@@ -37,6 +37,14 @@ export const config = {
     password: text('SMTP_PASSWORD', ''),
     from: text('MAIL_FROM', ''),
   },
+  /** An open-source model that reads meetings. Empty baseUrl: Claude is used (ANTHROPIC_API_KEY). */
+  ai: {
+    baseUrl: text('AI_BASE_URL', '').replace(/\/$/, ''),
+    model: text('AI_MODEL', ''),
+    apiKey: text('AI_API_KEY', ''),
+    /** How long the model thinks first: none, low, medium or high. Empty: the model's own choice. */
+    reasoningEffort: text('AI_REASONING_EFFORT', ''),
+  },
   /** Behind a web server on this machine, set TRUST_PROXY=true so the visitor's own address is used (rate limit, logs). */
   trustProxy: text('TRUST_PROXY', 'false') === 'true',
   /**

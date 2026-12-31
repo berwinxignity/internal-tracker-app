@@ -1,5 +1,7 @@
-// Asks Claude which tickets a meeting calls for. The answer is checked against what really exists before use.
+// Asks the AI (an open-source model when AI_BASE_URL is set, otherwise Claude) which tickets a meeting calls for. The answer is checked against what really exists before use.
 import Anthropic from '@anthropic-ai/sdk'
+import { config } from './config.js'
+import { askOpenModel, isOpenModelReady } from './openModel.js'
 
 const MODEL = 'claude-opus-5-5'
 
@@ -117,6 +119,10 @@ export async function isAiReady(): Promise<boolean> {
 let checking: Promise<boolean> | undefined
 
 async function askAi() {
+  if (config.ai.baseUrl) {
+    checked = { ready: await isOpenModelReady(), at: Date.now() }
+    return checked.ready
+  }
   let ready = true
   try {
     await new Anthropic({ maxRetries: 0, timeout: 5000 }).models.retrieve(MODEL)
@@ -140,6 +146,8 @@ export async function extractTickets(input: MeetingInput): Promise<Extraction> {
     `<transcript>\n${transcript}\n</transcript>`,
     '</meeting>',
   ].join('\n')
+
+  if (config.ai.baseUrl) return askOpenModel(SYSTEM, content, SCHEMA)
 
   let message
   try {
