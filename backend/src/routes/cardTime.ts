@@ -1,7 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
 import { audit } from '../audit.js'
-import { note } from '../history.js'
+import { note, readable } from '../history.js'
 import { asText, findCard, forbid, inTransaction, isUuid, notFound, requireTenant, type Ctx } from './workspace.js'
 
 /**
@@ -36,8 +36,6 @@ const SELECT = `SELECT t.id, t.user_id AS "userId", u.name, t.minutes, t.note, t
 const REPORT = `SELECT c.board_id AS "boardId", c.number, t.user_id AS "userId", t.minutes, t.created_at AS at
                   FROM card_time t JOIN cards c ON c.id = t.card_id JOIN boards b ON b.id = c.board_id
                  WHERE b.state <> 'deleted' AND c.deleted_at IS NULL AND t.created_at > now() - interval '3 years'`
-
-export const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
 
 /** Writes one Activity Log line about time on a card. */
 const logTime = (

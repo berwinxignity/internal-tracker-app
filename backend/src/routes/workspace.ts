@@ -1,4 +1,4 @@
-import { note } from '../history.js'
+import { note, readable } from '../history.js'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
@@ -774,12 +774,17 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (!card) return
     await inTransaction(ctx.pool, async (client) => {
       // Running timers stop, and their time is kept (under a minute adds nothing, a day is the most).
-      await client.query(
-        `INSERT INTO card_time (tenant_id, card_id, user_id, minutes)
-         SELECT tenant_id, card_id, user_id, least(1440, round(extract(epoch FROM now() - started_at) / 60))::int
-           FROM card_timer WHERE card_id = $1 AND now() - started_at >= interval '1 minute'`,
+      const saved = await client.query<{ name: string; minutes: number }>(
+        `WITH added AS (
+           INSERT INTO card_time (tenant_id, card_id, user_id, minutes)
+           SELECT tenant_id, card_id, user_id, least(1440, round(extract(epoch FROM now() - started_at) / 60))::int
+             FROM card_timer WHERE card_id = $1 AND now() - started_at >= interval '1 minute'
+           RETURNING user_id, minutes)
+         SELECT u.name, added.minutes FROM added JOIN users u ON u.id = added.user_id`,
         [card.id],
       )
+      // In the card's history under the person whose timer it was.
+      for (const { name, minutes } of saved.rows) await note(client, ctx, card, 'spent', readable(minutes), name)
       await client.query('DELETE FROM card_timer WHERE card_id = $1', [card.id])
       await client.query('UPDATE cards SET deleted_at = now(), deleted_by = $1 WHERE id = $2', [ctx.userId, card.id])
       await renumber(client, await stageCards(client, card.column_id))

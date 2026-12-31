@@ -21,3 +21,6 @@ export async function note(
     JSON.stringify({ who: name, action, ...(result && { result }) }),
   ])
 }
+
+/** 90 becomes "1h 30m". */
+export const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
