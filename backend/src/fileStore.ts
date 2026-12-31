@@ -29,6 +29,11 @@ export async function putInS3(tenantId: string, bytes: Buffer): Promise<string> 
   return key
 }
 
+/** A database backup, under "backups/" in the same bucket. Old ones are removed by a rule on the bucket. */
+export async function putBackup(name: string, bytes: Buffer): Promise<void> {
+  await request('PUT', `backups/${name}`, bytes)
+}
+
 /** What to save in the columns data and storage_key for a new file. */
 export async function storeFile(tenantId: string, bytes: Buffer): Promise<[Buffer | null, string | null]> {
   return usesS3 ? [null, await putInS3(tenantId, bytes)] : [bytes, null]
