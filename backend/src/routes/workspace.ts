@@ -529,7 +529,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
         `INSERT INTO cards (id, tenant_id, board_id, column_id, number, position, title, created_by, closed_at, body)
          VALUES ($1, $2, $3, $4, $5, coalesce((SELECT max(position) + 1 FROM cards WHERE column_id = $4), 0), $6, $7,
                  CASE WHEN $8 THEN now() ELSE NULL END, $9)`,
-        [id, ctx.tenantId, board.id, stage.id, number, title, ctx.userId, stage.kind === 'done', description ?? null],
+        [id, ctx.tenantId, board.id, stage.id, number, title, ctx.userId, stage.kind === 'done', description ?? ''],
       )
       await setAssignees(client, ctx, id, assignees)
       const who = (await client.query<{ name: string }>('SELECT name FROM users WHERE id = $1', [ctx.userId])).rows[0]?.name ?? ''
