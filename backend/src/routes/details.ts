@@ -15,6 +15,8 @@ import {
   type Ctx,
 } from './workspace.js'
 import { isPicture } from '../images.js'
+import { isDeepStrictEqual } from 'node:util'
+import { note } from '../history.js'
 import { dropFromS3, fileBytes, storeFile } from '../fileStore.js'
 
 /**
@@ -22,7 +24,7 @@ import { dropFromS3, fileBytes, storeFile } from '../fileStore.js'
  * pinned notes) and the activity list. Shapes match the front end's CardDetails. Comments and steps are
  * referred to by a number (seq), as on the screen. Rich text (description, comments) is stored as JSON text.
  */
-const MAX_IMAGE_BYTES = 1_500_000
+const MAX_IMAGE_BYTES = 10 * 1024 * 1024
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/gif', 'image/webp'] // never SVG: it can carry scripts
 
 const parseRich = (text: string): unknown => {
@@ -147,7 +149,12 @@ export async function detailsRoutes(app: FastifyInstance) {
     if (!card) return
     const text = asRich((request.body as Record<string, unknown> | undefined)?.description)
     if (text === null) return reply.code(400).send({ error: 'invalid_request' })
+    // "previous" is what the person started from. If someone saved since, theirs is not written over unseen.
+    const previous = (request.body as Record<string, unknown>).previous
+    const stored = parseRich((await ctx.pool.query<{ body: string }>('SELECT body FROM cards WHERE id = $1', [card.id])).rows[0]?.body ?? '')
+    if (previous !== undefined && stored !== null && !isDeepStrictEqual(stored, previous)) return reply.code(409).send({ error: 'changed' })
     await ctx.pool.query('UPDATE cards SET body = $1, updated_at = now() WHERE id = $2', [text, card.id])
+    await note(ctx.pool, ctx, card, 'changed the description')
     await logCard(ctx, request, card, 'card.updated', 'Changed: description')
     return { ok: true }
   })
@@ -166,6 +173,7 @@ export async function detailsRoutes(app: FastifyInstance) {
       [ctx.tenantId, card.id, text],
     )
     await logCard(ctx, request, card, 'card.step_added', 'Added a step')
+    await note(ctx.pool, ctx, card, 'added the step', text)
     return { id: Number(rows[0]!.seq), text, isDone: false }
   })
 
@@ -177,13 +185,15 @@ export async function detailsRoutes(app: FastifyInstance) {
     if (!card) return
     if (!/^\d{1,15}$/.test(seq)) return notFound(reply)
     const body = (request.body ?? {}) as Record<string, unknown>
-    const result = await ctx.pool.query(
-      `UPDATE card_steps SET text = coalesce($3, text), done = coalesce($4, done) WHERE card_id = $1 AND seq = $2`,
+    const result = await ctx.pool.query<{ text: string }>(
+      `UPDATE card_steps SET text = coalesce($3, text), done = coalesce($4, done) WHERE card_id = $1 AND seq = $2 RETURNING text`,
       [card.id, Number(seq), typeof body.text === 'string' && asText(body.text, 300) ? asText(body.text, 300) : null, typeof body.isDone === 'boolean' ? body.isDone : null],
     )
     if (result.rowCount !== 1) return notFound(reply)
     const change = body.isDone === true ? 'Completed a step' : body.isDone === false ? 'Reopened a step' : 'Renamed a step'
     await logCard(ctx, request, card, 'card.step_changed', change)
+    const did = body.isDone === true ? 'completed the step' : body.isDone === false ? 'reopened the step' : 'edited the step'
+    await note(ctx.pool, ctx, card, did, result.rows[0]!.text)
     return { ok: true }
   })
 
@@ -194,14 +204,17 @@ export async function detailsRoutes(app: FastifyInstance) {
     const card = await findCard(ctx, cardId, reply)
     if (!card) return
     if (!/^\d{1,15}$/.test(seq)) return notFound(reply)
-    const removed = await ctx.pool.query('DELETE FROM card_steps WHERE card_id = $1 AND seq = $2', [card.id, Number(seq)])
-    if (removed.rowCount) await logCard(ctx, request, card, 'card.step_deleted', 'Deleted a step')
+    const removed = await ctx.pool.query<{ text: string }>('DELETE FROM card_steps WHERE card_id = $1 AND seq = $2 RETURNING text', [card.id, Number(seq)])
+    if (removed.rows[0]) {
+      await logCard(ctx, request, card, 'card.step_deleted', 'Deleted a step')
+      await note(ctx.pool, ctx, card, 'deleted the step', removed.rows[0].text)
+    }
     return { ok: true }
   })
 
   // ------------------------------------------------------------ comments
   /** A comment, with an optional reply target and an optional picture (a data address) with pinned notes. */
-  app.post('/api/workspace/cards/:cardId/comments', { bodyLimit: 3 * 1024 * 1024 }, async (request, reply) => {
+  app.post('/api/workspace/cards/:cardId/comments', { bodyLimit: 15 * 1024 * 1024 }, async (request, reply) => {
     const ctx = await requireTenant(request, reply)
     if (!ctx) return
     const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
@@ -253,6 +266,7 @@ export async function detailsRoutes(app: FastifyInstance) {
       }
     })
     const row = (await ctx.pool.query<CommentRow>(`${COMMENT_SELECT} WHERE cm.id = $1`, [commentId])).rows[0]!
+    await note(ctx.pool, ctx, card, replyTo === null ? 'commented' : 'replied to a comment')
     if (replyTo === null) await logCard(ctx, request, card, 'card.comment_added', image ? 'Added a comment with a picture' : 'Added a comment')
     else await logCard(ctx, request, card, 'card.comment_replied', 'Replied to a comment')
 
@@ -327,29 +341,6 @@ export async function detailsRoutes(app: FastifyInstance) {
     const { pool, userId } = found.ctx
     const removed = await pool.query('DELETE FROM comment_reactions WHERE comment_id = $1 AND user_id = $2 AND emoji = $3', [found.comment.id, userId, emoji])
     if (removed.rowCount === 0) await pool.query('INSERT INTO comment_reactions (comment_id, user_id, emoji) VALUES ($1, $2, $3)', [found.comment.id, userId, emoji])
-    return { ok: true }
-  })
-
-  // ------------------------------------------------------------ activity
-  /** A line under "Activity". "who" is the person the line is about (for example the one who was assigned). */
-  app.post('/api/workspace/cards/:cardId/activity', async (request, reply) => {
-    const ctx = await requireTenant(request, reply)
-    if (!ctx) return
-    const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
-    if (!card) return
-    const body = (request.body ?? {}) as Record<string, unknown>
-    const action = asText(body.action, 200)
-    if (!action) return reply.code(400).send({ error: 'invalid_request' })
-    const detail = {
-      who: asText(body.who, 100),
-      action,
-      ...(asText(body.result, 300) && { result: asText(body.result, 300) }),
-      ...(body.isReminder === true && { isReminder: true }),
-    }
-    await ctx.pool.query(
-      `INSERT INTO activity (tenant_id, card_id, board_id, actor_id, kind, detail) VALUES ($1, $2, $3, $4, 'entry', $5)`,
-      [ctx.tenantId, card.id, card.board_id, ctx.userId, JSON.stringify(detail)],
-    )
     return { ok: true }
   })
 

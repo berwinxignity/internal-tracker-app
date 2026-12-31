@@ -312,8 +312,9 @@ function DeleteStageDialog({ boardId, stage, onMessage, onClose }: StagePartProp
   const { stages, cards, deleteStage } = useKanban(boardId)
   const titleId = useId()
   const index = stages.findIndex((item) => item.id === stage.id)
-  // The stage on the left is chosen first.
-  const [targetId, setTargetId] = useState(stages[index === 0 ? 1 : index - 1]?.id ?? '')
+  // The nearest stage on the left is chosen first, but not Done: cards moved there count as finished.
+  const others = [...stages.slice(0, index).reverse(), ...stages.slice(index + 1)]
+  const [targetId, setTargetId] = useState((others.find((item) => !item.isDone) ?? others[0])?.id ?? '')
   const count = cards.filter((card) => card.stageId === stage.id).length
   const words = text.confirm
 

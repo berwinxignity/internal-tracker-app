@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
 import { audit } from '../audit.js'
+import { note } from '../history.js'
 import { asText, findCard, forbid, inTransaction, isUuid, notFound, requireTenant, type Ctx } from './workspace.js'
 
 /**
@@ -36,7 +37,7 @@ const REPORT = `SELECT c.board_id AS "boardId", c.number, t.user_id AS "userId",
                   FROM card_time t JOIN cards c ON c.id = t.card_id JOIN boards b ON b.id = c.board_id
                  WHERE b.state <> 'deleted' AND c.deleted_at IS NULL AND t.created_at > now() - interval '3 years'`
 
-const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
+export const readable = (minutes: number) => (minutes >= 60 ? `${Math.floor(minutes / 60)}h${minutes % 60 ? ` ${minutes % 60}m` : ''}` : `${minutes}m`)
 
 /** Writes one Activity Log line about time on a card. */
 const logTime = (
@@ -81,6 +82,10 @@ async function stopTimer(client: pg.PoolClient, ctx: Ctx) {
           minutes,
         ])
       : null
+  if (minutes > 0) {
+    const { rows: at } = await client.query<{ id: string; board_id: string }>('SELECT id, board_id FROM cards WHERE id = $1', [timer.cardId])
+    if (at[0]) await note(client, ctx, at[0], 'spent', readable(minutes))
+  }
   return { cardId: `${ctx.prefix}-${timer.number}`, title: timer.title, minutes, entryId: added?.rows[0]!.id }
 }
 
@@ -162,6 +167,7 @@ export async function cardTimeRoutes(app: FastifyInstance) {
     const { rows } = await ctx.pool.query<Row>(`${SELECT} WHERE t.id = $1`, [added.rows[0]!.id])
     const { userId: _own, ...entry } = rows[0]!
     await logTime(ctx, request, card, 'card.time_added', `Added ${readable(minutes)}`)
+    await note(ctx.pool, ctx, card, 'spent', readable(minutes))
     return { ...entry, canRemove: true }
   })
 
@@ -176,6 +182,7 @@ export async function cardTimeRoutes(app: FastifyInstance) {
     if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
     await ctx.pool.query('DELETE FROM card_time WHERE id = $1', [id])
     await logTime(ctx, request, card, 'card.time_removed', `Removed ${readable(rows[0].minutes)}`)
+    await note(ctx.pool, ctx, card, 'removed logged time of', readable(rows[0].minutes))
     return { ok: true }
   })
 }

@@ -24,6 +24,9 @@ const priorityColors: Record<Priority, string> = {
   Low: 'bg-pill-inactive text-pill-inactive-text',
 }
 
+/** When a card was last moved with its arrow. The cards then shift under the pointer. */
+let movedAt = 0
+
 interface KanbanCardProps {
   boardId: string
   card: Card
@@ -95,6 +98,8 @@ export function KanbanCard({
       onClick={(event) => {
         // The title and the move button (with its popup) do their own thing.
         if ((event.target as Element).closest('a, button, dialog, [role="dialog"]')) return
+        // The second click of a double click on the arrow must not open the card that moved up.
+        if (Date.now() - movedAt < 500) return
         navigate(boardPaths.card(boardId, card.id))
       }}
       className={`flex flex-col gap-2.5 rounded-box border p-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-focus transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
@@ -207,7 +212,10 @@ function MoveButton({ boardId, card, stage, onMove }: MoveButtonProps) {
         data-tooltip={next ? text.moveNext(card.id, next.name) : text.move(card.id)}
         onClick={(event) => {
           const isMouse = event.detail > 0 && window.matchMedia('(pointer: fine)').matches
-          if (isMouse && next) onMove(next)
+          if (isMouse && next) {
+            movedAt = Date.now()
+            onMove(next)
+          }
           else setIsChoosing(true)
         }}
         className="grid size-[26px] flex-none place-items-center rounded-[6px] border border-transparent text-muted hover:border-border hover:text-text pointer-coarse:-my-2 pointer-coarse:-mr-2 pointer-coarse:size-10"

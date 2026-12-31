@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { audit } from '../audit.js'
+import { note } from '../history.js'
 import { dropFromS3, fileBytes, storeFile } from '../fileStore.js'
 import { asText, findCard, forbid, isUuid, notFound, requireTenant } from './workspace.js'
 
@@ -66,6 +67,7 @@ export async function cardFileRoutes(app: FastifyInstance) {
       [ctx.tenantId, card.id, ctx.userId, name, data.length, ...(await storeFile(ctx.tenantId, data))],
     )
     const { rows } = await ctx.pool.query<Row>(`${SELECT} AND a.id = $1`, [added.rows[0]!.id])
+    await note(ctx.pool, ctx, card, 'attached the file', name)
     await audit(ctx.pool, request, {
       userId: ctx.userId,
       tenantId: ctx.tenantId,
@@ -88,6 +90,7 @@ export async function cardFileRoutes(app: FastifyInstance) {
     if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
     const removed = await ctx.pool.query<{ storage_key: string | null }>('DELETE FROM card_attachments WHERE id = $1 RETURNING storage_key', [id])
     await dropFromS3(removed.rows.map((row) => row.storage_key))
+    await note(ctx.pool, ctx, card, 'removed the file', rows[0].name)
     await audit(ctx.pool, request, {
       userId: ctx.userId,
       tenantId: ctx.tenantId,

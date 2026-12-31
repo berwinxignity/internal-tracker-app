@@ -1,4 +1,4 @@
-import { useId, useState } from 'react'
+import { useId, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router'
 import { toDay } from '../dates'
 import { formatDate } from '../formatDate'
@@ -19,8 +19,12 @@ function List({ boardId, onClose }: { boardId: string; onClose: () => void }) {
   const titleId = useId()
   const [busy, setBusy] = useState('')
   const [hasError, setHasError] = useState(false)
+  // Set at once: the second click of a double click arrives before the button is shown as disabled.
+  const isRestoring = useRef(false)
 
   async function put(cardId: string) {
+    if (isRestoring.current) return
+    isRestoring.current = true
     setBusy(cardId)
     setHasError(false)
     try {
@@ -29,6 +33,7 @@ function List({ boardId, onClose }: { boardId: string; onClose: () => void }) {
       setHasError(true)
     }
     setBusy('')
+    isRestoring.current = false
   }
 
   return (

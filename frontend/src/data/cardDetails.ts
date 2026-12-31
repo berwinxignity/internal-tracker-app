@@ -115,14 +115,21 @@ export function startDetails(key: string, who: string, description = untouched.d
   })
 }
 
+/** Shows a line at once. The backend writes its own line for what it saves, so nothing is sent. */
 export function addActivity(key: string, entry: Omit<ActivityEntry, 'time'>) {
   change(key, ({ activity }) => ({ activity: [{ ...entry, time: new Date().toISOString() }, ...activity] }))
-  api('POST', path(key, '/activity'), entry).catch(resync)
 }
 
-export function setDescription(key: string, description: RichContent) {
+/** false: not saved (a message says why), for example because someone else saved first. */
+export async function setDescription(key: string, description: RichContent, previous: RichContent) {
   change(key, () => ({ description }))
-  api('PATCH', path(key, '/description'), { description }).catch(resync)
+  try {
+    await api('PATCH', path(key, '/description'), { description, previous })
+    return true
+  } catch {
+    await resync()
+    return false
+  }
 }
 
 /** The backend numbers the comment and keeps a picture, so this shows it when the backend answers. */
@@ -199,8 +206,10 @@ export async function addStep(key: string, text: string) {
   try {
     const step = await api<Step>('POST', path(key, '/steps'), { text })
     change(key, ({ steps }) => ({ steps: [...steps, step] }))
+    return true
   } catch {
     await resync()
+    return false
   }
 }
 

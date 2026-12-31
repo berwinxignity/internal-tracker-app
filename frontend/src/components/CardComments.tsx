@@ -83,9 +83,12 @@ export function CardComments({ boardId, cardId, people, isReadOnly }: CardCommen
               editorRef={composerRef}
               people={people}
               submitLabel={replyTo ? text.reply : text.post}
-              onSubmit={(value, image) => {
-                addComment(value, replyTo?.id, image)
+              onSubmit={async (value, image) => {
+                const to = replyTo?.id
                 setReplyToId(undefined)
+                const isSaved = await addComment(value, to, image)
+                if (!isSaved) setReplyToId(to)
+                return isSaved
               }}
             />
           </div>
@@ -122,7 +125,8 @@ interface ComposerProps {
   editorRef: RefObject<Editor | null>
   people: readonly Member[]
   submitLabel: string
-  onSubmit: (content: RichContent, image: CommentImage | undefined) => void
+  /** false: not saved. */
+  onSubmit: (content: RichContent, image: CommentImage | undefined) => Promise<boolean>
 }
 
 function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: ComposerProps) {
@@ -141,26 +145,36 @@ function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: Composer
   const fileRef = useRef<HTMLInputElement>(null)
   const canSubmit = image !== undefined || (draft !== undefined && !isEmptyContent(draft))
 
-  // The picture stays in this browser tab until there is a backend to store it.
+  // Kept as a data address: that is what is sent to the backend.
   function attach(file: File) {
     if (!imageTypes.includes(file.type) || file.size > IMAGE_LIMIT_BYTES) return setError(pinText.error)
     setError('')
-    setImage({ src: URL.createObjectURL(file), pins: [] })
-    setIsPinning(true)
+    const reader = new FileReader()
+    reader.onload = () => {
+      setImage({ src: String(reader.result), pins: [] })
+      setIsPinning(true)
+    }
+    reader.onerror = () => setError(pinText.error)
+    reader.readAsDataURL(file)
   }
 
   function removeImage() {
-    if (image) URL.revokeObjectURL(image.src)
     setImage(undefined)
   }
 
-  function submit() {
+  async function submit() {
     if (!canSubmit) return
-    onSubmit(draft ?? fromText(''), image)
+    const content = draft ?? fromText('')
+    const sent = image
     setPicture(undefined)
     editorRef.current?.commands.clearContent(true)
     // After clearing, which reports the empty text.
     kept.clear()
+    if (await onSubmit(content, sent)) return
+    // Not saved: the words and the picture come back.
+    kept.keep({ content, image: sent })
+    setImage(sent)
+    editorRef.current?.commands.setContent(content, { emitUpdate: true })
   }
 
   return (
@@ -336,7 +350,7 @@ function CommentItem({
     if (!first || isMaking) return // a second click must not add the card twice
     setIsMaking(true)
     try {
-      const made = await addCard(boardId, { title: words, stageId: first.id, assigneeIds: [] }, comment.text)
+      const made = await addCard(boardId, { title: words, stageId: first.id, assigneeIds: [], fromCard: cardId }, comment.text)
       addNote(reviewText.madeActivity, made.id)
       showMessage(reviewText.made(made.id, first.name))
     } catch {

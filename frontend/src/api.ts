@@ -31,6 +31,7 @@ function whyNotSaved(error: unknown) {
   if (!(error instanceof ApiError)) return common.saveFailed
   // A 403 without our own answer comes from the firewall in front of the server.
   if (error.status === 403 && error.body === null) return common.saveBlocked
+  if (error.status === 409 && (error.body as { error?: string } | null)?.error === 'changed') return common.changedElsewhere
   return error.status >= 500 ? common.serverError : common.saveRefused
 }
 

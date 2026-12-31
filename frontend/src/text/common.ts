@@ -11,6 +11,7 @@ export const common = {
   serverError: 'Something went wrong on our side. Try again in a moment.',
   saveFailed: 'That change could not be saved. Check your connection and try again.',
   saveBlocked: 'That change was blocked, so it was not saved. Text that looks like code can cause this.',
+  changedElsewhere: 'Someone else changed this while you were editing. Check it, then save again.',
   saveRefused: 'That change was not accepted, so it was not saved.',
   emailNotSent: 'Saved, but the invitation email could not be sent. Check the email settings.',
   digit: (position: number) => `Digit ${position}`,

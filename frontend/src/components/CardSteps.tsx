@@ -27,9 +27,11 @@ export function CardSteps({ boardId, cardId, isReadOnly }: CardStepsProps) {
 
   const sectionRef = useKeepFocusInPlace(steps.length)
 
-  function add() {
-    if (draft.trim()) addStep(draft.trim())
+  async function add() {
+    const typed = draft.trim()
     setDraft('')
+    // Not saved: the words come back, unless something new was typed meanwhile.
+    if (typed && !(await addStep(typed))) setDraft((current) => current || typed)
   }
 
   if (isReadOnly && steps.length === 0) return null

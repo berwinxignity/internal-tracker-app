@@ -69,14 +69,17 @@ export function useCard(boardId: string, cardId: string) {
       const name = members.find((member) => member.id === memberId)?.name ?? ''
       data.addActivity(key, { who: name, action: isAssigned ? 'was unassigned' : 'was assigned' })
     },
-    setDescription(description: RichContent) {
-      if (isSameContent(description, data.getDetails(key).description)) return
-      data.setDescription(key, description)
-      data.addActivity(key, { who, action: 'changed the description' })
+    /** previous: what the person started from. false: not saved. */
+    async setDescription(description: RichContent, previous: RichContent) {
+      if (isSameContent(description, data.getDetails(key).description)) return true
+      const isSaved = await data.setDescription(key, description, previous)
+      if (isSaved) data.addActivity(key, { who, action: 'changed the description' })
+      return isSaved
     },
-    addStep(text: string) {
-      data.addStep(key, text)
-      data.addActivity(key, { who, action: 'added the step', result: text })
+    async addStep(text: string) {
+      const isSaved = await data.addStep(key, text)
+      if (isSaved) data.addActivity(key, { who, action: 'added the step', result: text })
+      return isSaved
     },
     toggleStep(id: number) {
       const step = findStep(id)
@@ -97,6 +100,7 @@ export function useCard(boardId: string, cardId: string) {
       const added = await data.addComment(key, text, replyTo, image)
       // Only when it was saved: a comment that failed must not be on the list.
       if (added) data.addActivity(key, { who, action: replyTo === undefined ? 'commented' : 'replied to a comment' })
+      return Boolean(added)
     },
     editComment: (id: number, text: RichContent) => data.editComment(key, id, text),
     deleteComment: (id: number) => data.deleteComment(key, id),

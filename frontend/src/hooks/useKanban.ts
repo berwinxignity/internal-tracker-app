@@ -14,7 +14,7 @@ export const useAllKanbans = () => useSyncExternalStore(data.kanbanStore.subscri
 export const getKanban = (all: ReturnType<typeof useAllKanbans>, tenantId: string, boardId: string) =>
   all[data.toKanbanKey(tenantId, boardId)] ?? data.newKanban
 
-type NewCard = Pick<data.Card, 'title' | 'stageId' | 'assigneeIds'>
+type NewCard = Pick<data.Card, 'title' | 'stageId' | 'assigneeIds'> & { fromCard?: string }
 
 /** Adds a card to any board of the workspace, and records it. */
 export function useAddCard() {

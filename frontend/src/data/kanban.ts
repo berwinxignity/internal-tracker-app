@@ -98,7 +98,7 @@ function change(key: string, getChanges: (kanban: Kanban) => Partial<Kanban>) {
 /** The backend gives the card its number (AL-1, AL-2...), so this waits for it. */
 export async function addCard(
   key: string,
-  values: Pick<Card, 'title' | 'stageId' | 'assigneeIds'> & { description?: RichContent },
+  values: Pick<Card, 'title' | 'stageId' | 'assigneeIds'> & { description?: RichContent; fromCard?: string },
 ): Promise<Card> {
   // The backend refuses a longer title.
   const body = { ...values, title: values.title.slice(0, MAX_CARD_TITLE) }

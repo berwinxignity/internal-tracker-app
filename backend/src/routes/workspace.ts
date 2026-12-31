@@ -1,3 +1,4 @@
+import { note } from '../history.js'
 import { randomUUID } from 'node:crypto'
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import type pg from 'pg'
@@ -169,7 +170,7 @@ export const CARD_SELECT = `
          c.help_from,
          (SELECT u.name FROM users u WHERE u.id = c.help_by) AS help_by,
          c.help_taken,
-         (SELECT p.number FROM cards p WHERE p.id = c.parent_id) AS parent_number,
+         (SELECT p.number FROM cards p WHERE p.id = c.parent_id AND p.deleted_at IS NULL) AS parent_number,
          coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
          coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels,
          coalesce((SELECT sum(tm.minutes) FROM card_time tm WHERE tm.card_id = c.id), 0)::int AS minutes
@@ -298,6 +299,50 @@ const log = (ctx: Ctx, request: FastifyRequest, action: keyof typeof AUDIT_ACTIO
   audit(ctx.pool, request, { userId: ctx.userId, tenantId: ctx.tenantId, action, target, change })
 
 const cardName = (ctx: Ctx, card: { number: number; title: string }) => `${ctx.prefix}-${card.number} · ${card.title}`
+
+const dayFormat = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' })
+
+/** Writes under "Activity" what a change to a card really changed. */
+async function noteChanges(ctx: Ctx, body: Record<string, unknown>, before: CardRow, after: CardRow) {
+  const say = (action: string, result?: string, who?: string, card: { id: string; board_id: string } = after) =>
+    note(ctx.pool, ctx, card, action, result, who)
+  const nameOf = async (userId: string) => (await ctx.pool.query<{ name: string }>('SELECT name FROM users WHERE id = $1', [userId])).rows[0]?.name ?? ''
+
+  if (after.title !== before.title) await say('renamed the card to', after.title)
+  if (after.priority !== before.priority) await say(`changed priority ${before.priority} →`, after.priority)
+  if (after.due !== before.due) {
+    if (after.due) await say('changed the due date to', dayFormat.format(new Date(after.due)).replace('Sept', 'Sep'))
+    else await say('removed the due date')
+  }
+  for (const label of after.labels.filter((item) => !before.labels.includes(item))) await say('added the label', label)
+  for (const label of before.labels.filter((item) => !after.labels.includes(item))) await say('removed the label', label)
+  if (before.assignee_ids.length > 1 && after.assignee_ids.length === 0) await say('removed every assignee')
+  else {
+    for (const id of after.assignee_ids.filter((item) => !before.assignee_ids.includes(item))) await say('was assigned', undefined, await nameOf(id))
+    for (const id of before.assignee_ids.filter((item) => !after.assignee_ids.includes(item))) await say('was unassigned', undefined, await nameOf(id))
+  }
+  if (typeof body.reviewNote === 'string' && after.review_note !== before.review_note) {
+    await say(after.review_note ? 'wrote a note for the reviewer' : 'removed the note for the reviewer')
+  }
+  if (typeof body.stopped === 'string') await say(after.stopped_note ? 'stopped work here:' : 'continued the work', after.stopped_note || undefined)
+  if (body.help === null) await say('closed the help request')
+  else if (body.help && after.help_from) await say('asked for help from', await nameOf(after.help_from))
+  if (after.help_taken && !before.help_taken) await say('is helping')
+  if (after.parent_number !== before.parent_number) {
+    const self = `${ctx.prefix}-${after.number}`
+    const parentOf = async (number: number) =>
+      (await ctx.pool.query<{ id: string; board_id: string }>('SELECT id, board_id FROM cards WHERE number = $1', [number])).rows[0]
+    if (before.parent_number !== null) {
+      const old = await parentOf(before.parent_number)
+      if (old) await say('removed the child card', self, undefined, old)
+      await say('took this card out of', `${ctx.prefix}-${before.parent_number}`)
+    }
+    if (after.parent_number !== null) {
+      const parent = await parentOf(after.parent_number)
+      if (parent) await say('added the child card', self, undefined, parent)
+    }
+  }
+}
 
 const stageName = async (ctx: Ctx, stageId: string) =>
   (await ctx.pool.query<{ name: string }>('SELECT name FROM board_columns WHERE id = $1', [stageId])).rows[0]?.name ?? ''
@@ -574,6 +619,14 @@ export async function workspaceRoutes(app: FastifyInstance) {
       return id
     })
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [cardId])).rows[0]!
+    if (typeof body.fromCard === 'string') {
+      const from = Number(/-(\d{1,9})$/.exec(body.fromCard)?.[1])
+      const { rows } = await ctx.pool.query<{ id: string; board_id: string }>('SELECT id, board_id FROM cards WHERE number = $1 AND board_id = $2', [
+        Number.isInteger(from) ? from : 0,
+        board.id,
+      ])
+      if (rows[0]) await note(ctx.pool, ctx, rows[0], 'made a card from a comment:', `${ctx.prefix}-${row.number}`)
+    }
     await log(ctx, request, 'card.created', cardName(ctx, row), `Added to ${await stageName(ctx, stage.id)}`)
     await notify({ pool: ctx.pool, tenantRef: ctx.tenantRef, userIds: row.assignee_ids, kind: 'assigned', boardId: row.board_id, cardId: row.id, actorId: ctx.userId })
     return toCard(ctx, row)
@@ -586,6 +639,20 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (!card) return
     const body = (request.body ?? {}) as Record<string, unknown>
     // Checked before anything is saved, so a refused request changes nothing.
+    const checks: Record<string, (value: unknown) => boolean> = {
+      title: (value) => asText(value, MAX_CARD_TITLE) !== '',
+      priority: (value) => value === 'Low' || value === 'Medium' || value === 'High',
+      due: (value) => value === null || isDueDay(value),
+      labels: (value) => Array.isArray(value) && value.every((label) => typeof label === 'string'),
+      reviewNote: (value) => typeof value === 'string',
+      stopped: (value) => typeof value === 'string',
+      helpTaken: (value) => typeof value === 'boolean',
+      assigneeIds: (value) => Array.isArray(value),
+      help: (value) => typeof value === 'object',
+      parentId: (value) => value === null || typeof value === 'string',
+    }
+    const known = Object.keys(body).filter((key) => Object.hasOwn(checks, key))
+    if (known.length === 0 || known.some((key) => !checks[key]!(body[key]))) return reply.code(400).send({ error: 'invalid_request' })
     const assignees = body.assigneeIds === undefined ? undefined : await checkedAssignees(ctx, card.board_id, body.assigneeIds, card.id)
     if (assignees === null || isTooLong(body.title)) return reply.code(400).send({ error: 'invalid_request' })
     // { from, note } asks for help; null closes the request.
@@ -600,8 +667,8 @@ export async function workspaceRoutes(app: FastifyInstance) {
       const number = Number(/-(\d{1,9})$/.exec(asText(body.parentId, 40))?.[1])
       const { rows } = await ctx.pool.query<{ id: string }>(
         `SELECT p.id FROM cards p
-          WHERE p.number = $1 AND p.board_id = $2 AND p.id <> $3 AND p.parent_id IS NULL
-            AND NOT EXISTS (SELECT 1 FROM cards k WHERE k.parent_id = $3)`,
+          WHERE p.number = $1 AND p.board_id = $2 AND p.id <> $3 AND p.parent_id IS NULL AND p.deleted_at IS NULL
+            AND NOT EXISTS (SELECT 1 FROM cards k WHERE k.parent_id = $3 AND k.deleted_at IS NULL)`,
         [Number.isInteger(number) ? number : 0, card.board_id, card.id],
       )
       if (!rows[0]) return reply.code(400).send({ error: 'invalid_request' })
@@ -651,6 +718,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: row.board_id, cardId: row.id, actorId: ctx.userId }
     await notify({ ...about, kind: 'assigned', userIds: row.assignee_ids.filter((id) => !card.assignee_ids.includes(id)) })
     if (row.priority === 'High' && card.priority !== 'High') await notify({ ...about, kind: 'highPriority', userIds: row.assignee_ids })
+    await noteChanges(ctx, body, card, row)
     if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer').replace('stopped', 'where work stopped').replace('helpTaken', 'help accepted').replace('help,', 'help request,').replace('parentId', 'parent card')}`)
     return toCard(ctx, row)
   })
@@ -681,7 +749,9 @@ export async function workspaceRoutes(app: FastifyInstance) {
       if (card.column_id !== stage.id) await renumber(client, await stageCards(client, card.column_id))
     })
     if (card.column_id !== stage.id) {
-      await log(ctx, request, 'card.moved', cardName(ctx, card), `${await stageName(ctx, card.column_id)} → ${await stageName(ctx, stage.id)}`)
+      const [from, to] = [await stageName(ctx, card.column_id), await stageName(ctx, stage.id)]
+      await log(ctx, request, 'card.moved', cardName(ctx, card), `${from} → ${to}`)
+      await note(ctx.pool, ctx, card, `moved the card ${from} →`, to)
     }
     return { ok: true }
   })
@@ -694,12 +764,18 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const card = await findCard(ctx, (request.params as { cardId: string }).cardId, reply)
     if (!card) return
     await inTransaction(ctx.pool, async (client) => {
-      // It leaves its family, and no timer keeps running on it.
-      await client.query('UPDATE cards SET parent_id = NULL WHERE id = $1 OR parent_id = $1', [card.id])
+      // Running timers stop, and their time is kept (under a minute adds nothing, a day is the most).
+      await client.query(
+        `INSERT INTO card_time (tenant_id, card_id, user_id, minutes)
+         SELECT tenant_id, card_id, user_id, least(1440, round(extract(epoch FROM now() - started_at) / 60))::int
+           FROM card_timer WHERE card_id = $1 AND now() - started_at >= interval '1 minute'`,
+        [card.id],
+      )
       await client.query('DELETE FROM card_timer WHERE card_id = $1', [card.id])
       await client.query('UPDATE cards SET deleted_at = now(), deleted_by = $1 WHERE id = $2', [ctx.userId, card.id])
       await renumber(client, await stageCards(client, card.column_id))
     })
+    await note(ctx.pool, ctx, card, 'deleted the card')
     await log(ctx, request, 'card.deleted', cardName(ctx, card), 'Deleted')
     return { ok: true }
   })
@@ -725,13 +801,22 @@ export async function workspaceRoutes(app: FastifyInstance) {
     if (!ctx) return
     if (!ctx.isAdmin) return forbid(reply)
     const number = Number(/-(\d{1,9})$/.exec((request.params as { cardId: string }).cardId)?.[1])
-    const { rows } = await ctx.pool.query<{ number: number; title: string }>(
+    const { rows } = await ctx.pool.query<{ id: string; board_id: string; number: number; title: string }>(
       `UPDATE cards SET deleted_at = NULL, deleted_by = NULL, updated_at = now(),
               position = coalesce((SELECT max(k.position) + 1 FROM cards k WHERE k.column_id = cards.column_id AND k.deleted_at IS NULL), 0)
-        WHERE number = $1 AND deleted_at IS NOT NULL RETURNING number, title`,
+        WHERE number = $1 AND deleted_at IS NOT NULL RETURNING id, board_id, number, title`,
       [Number.isInteger(number) ? number : 0],
     )
     if (!rows[0]) return notFound(reply)
+    // Family links are kept through a delete. One that would now make two levels is dropped.
+    await ctx.pool.query(
+      `UPDATE cards c SET parent_id = NULL
+        WHERE (c.id = $1 OR c.parent_id = $1) AND c.parent_id IS NOT NULL
+          AND (EXISTS (SELECT 1 FROM cards p WHERE p.id = c.parent_id AND p.parent_id IS NOT NULL)
+            OR EXISTS (SELECT 1 FROM cards k WHERE k.parent_id = c.id AND k.deleted_at IS NULL))`,
+      [rows[0].id],
+    )
+    await note(ctx.pool, ctx, rows[0], 'restored the card')
     await log(ctx, request, 'card.restored', cardName(ctx, rows[0]), 'Restored')
     return { ok: true }
   })
@@ -762,6 +847,8 @@ export async function workspaceRoutes(app: FastifyInstance) {
       )
       await renumber(client, await stageCards(client, card.column_id))
     })
+    const fromBoard = (await ctx.pool.query<{ title: string }>('SELECT title FROM boards WHERE id = $1', [card.board_id])).rows[0]?.title ?? ''
+    await note(ctx.pool, ctx, { id: card.id, board_id: target.id }, `moved the card from ${fromBoard} to`, `${target.title} · ${await stageName(ctx, stage.id)}`)
     await log(ctx, request, 'card.moved_board', cardName(ctx, card), `Moved to ${target.title} · ${await stageName(ctx, stage.id)}`)
     return { ok: true }
   })

@@ -45,7 +45,7 @@ const app = Fastify({
 })
 
 // credentials: true lets the browser send the sign-in cookie to the API.
-await app.register(cors, { origin: config.corsOrigin, credentials: true })
+await app.register(cors, { origin: config.isProduction ? false : config.corsOrigin, credentials: true })
 await app.register(cookie)
 
 // Before anything reads request.ip: the sign-in limit and the logs need the visitor, not the proxy.
