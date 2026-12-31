@@ -15,6 +15,7 @@ import {
   type Ctx,
 } from './workspace.js'
 import { isPicture } from '../images.js'
+import { dropFromS3, fileBytes, storeFile } from '../fileStore.js'
 
 /**
  * Everything on the open card: description, checklist steps, comments (replies, likes, reactions, a picture with
@@ -236,9 +237,9 @@ export async function detailsRoutes(app: FastifyInstance) {
       )
       if (image) {
         const attachment = await client.query<{ id: string }>(
-          `INSERT INTO card_attachments (tenant_id, card_id, comment_id, uploader_id, filename, content_type, inline_ok, size, data, card_level)
-           VALUES ($1, $2, $3, $4, 'picture', $5, true, $6, $7, false) RETURNING id`,
-          [ctx.tenantId, card.id, commentId, ctx.userId, image.type, image.bytes.length, image.bytes],
+          `INSERT INTO card_attachments (tenant_id, card_id, comment_id, uploader_id, filename, content_type, inline_ok, size, data, storage_key, card_level)
+           VALUES ($1, $2, $3, $4, 'picture', $5, true, $6, $7, $8, false) RETURNING id`,
+          [ctx.tenantId, card.id, commentId, ctx.userId, image.type, image.bytes.length, ...(await storeFile(ctx.tenantId, image.bytes))],
         )
         for (const [position, pin] of image.pins.entries()) {
           await client.query('INSERT INTO attachment_pins (attachment_id, position, x, y, note) VALUES ($1, $2, $3, $4, $5)', [
@@ -296,12 +297,15 @@ export async function detailsRoutes(app: FastifyInstance) {
     const found = await ownComment(request, reply, true)
     if (!found) return
     const { pool } = found.ctx
+    let storageKeys: (string | null)[] = []
     await inTransaction(pool, async (client) => {
       await client.query("UPDATE card_comments SET body = '', deleted_at = now() WHERE id = $1", [found.comment.id])
-      await client.query('DELETE FROM card_attachments WHERE comment_id = $1', [found.comment.id])
+      const removed = await client.query<{ storage_key: string | null }>('DELETE FROM card_attachments WHERE comment_id = $1 RETURNING storage_key', [found.comment.id])
+      storageKeys = removed.rows.map((row) => row.storage_key)
       await client.query('DELETE FROM comment_likes WHERE comment_id = $1', [found.comment.id])
       await client.query('DELETE FROM comment_reactions WHERE comment_id = $1', [found.comment.id])
     })
+    await dropFromS3(storageKeys)
     if (!found.comment.deleted_at) await logCard(found.ctx, request, found.card, 'card.comment_deleted', 'Deleted a comment')
     return { ok: true }
   })
@@ -356,8 +360,8 @@ export async function detailsRoutes(app: FastifyInstance) {
     if (!ctx) return
     const { id } = request.params as { id: string }
     if (!isUuid(id)) return notFound(reply)
-    const { rows } = await ctx.pool.query<{ content_type: string; data: Buffer }>(
-      `SELECT a.content_type, a.data FROM card_attachments a JOIN cards c ON c.id = a.card_id
+    const { rows } = await ctx.pool.query<{ content_type: string; data: Buffer | null; storage_key: string | null }>(
+      `SELECT a.content_type, a.data, a.storage_key FROM card_attachments a JOIN cards c ON c.id = a.card_id
         WHERE a.id = $1 AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
       [id, ctx.isAdmin, ctx.userId],
     )
@@ -368,6 +372,6 @@ export async function detailsRoutes(app: FastifyInstance) {
       .header('x-content-type-options', 'nosniff')
       .header('content-security-policy', "default-src 'none'")
       .header('cache-control', 'private, max-age=3600')
-      .send(picture.data)
+      .send(await fileBytes(picture))
   })
 }

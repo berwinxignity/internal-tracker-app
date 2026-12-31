@@ -8,6 +8,10 @@ function text(name: string, fallback?: string): string {
 
 const sessionSecret = text('SESSION_SECRET', '')
 
+const s3Bucket = text('S3_BUCKET', '')
+// A bucket without its keys would fail only at the first upload, so the server does not start.
+const s3Setting = (name: string) => (s3Bucket ? process.env[name] || text(`${name} (needed with S3_BUCKET)`) : '')
+
 /** A host such as Render gives the database as one address. When set, it replaces DB_HOST and the rest. */
 const url = process.env.DATABASE_URL ? new URL(process.env.DATABASE_URL) : null
 const fromUrl = (value: string | undefined) => (value ? decodeURIComponent(value) : undefined)
@@ -36,6 +40,13 @@ export const config = {
     user: text('SMTP_USER', ''),
     password: text('SMTP_PASSWORD', ''),
     from: text('MAIL_FROM', ''),
+  },
+  /** Where uploaded files are kept. Empty bucket: in the database. */
+  s3: {
+    bucket: s3Bucket,
+    region: s3Setting('S3_REGION'),
+    accessKeyId: s3Setting('AWS_ACCESS_KEY_ID'),
+    secretAccessKey: s3Setting('AWS_SECRET_ACCESS_KEY'),
   },
   /** An open-source model that reads meetings. Empty baseUrl: Claude is used (ANTHROPIC_API_KEY). */
   ai: {

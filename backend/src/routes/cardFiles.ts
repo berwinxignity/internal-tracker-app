@@ -1,5 +1,6 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { audit } from '../audit.js'
+import { dropFromS3, fileBytes, storeFile } from '../fileStore.js'
 import { asText, findCard, forbid, isUuid, notFound, requireTenant } from './workspace.js'
 
 /**
@@ -60,9 +61,9 @@ export async function cardFileRoutes(app: FastifyInstance) {
     )
     if (counted[0]!.total >= MAX_FILES_PER_CARD) return reply.code(400).send({ error: 'too_many_files' })
     const added = await ctx.pool.query<{ id: string }>(
-      `INSERT INTO card_attachments (tenant_id, card_id, uploader_id, filename, content_type, inline_ok, size, data, card_level)
-       VALUES ($1, $2, $3, $4, 'application/octet-stream', false, $5, $6, true) RETURNING id`,
-      [ctx.tenantId, card.id, ctx.userId, name, data.length, data],
+      `INSERT INTO card_attachments (tenant_id, card_id, uploader_id, filename, content_type, inline_ok, size, data, storage_key, card_level)
+       VALUES ($1, $2, $3, $4, 'application/octet-stream', false, $5, $6, $7, true) RETURNING id`,
+      [ctx.tenantId, card.id, ctx.userId, name, data.length, ...(await storeFile(ctx.tenantId, data))],
     )
     const { rows } = await ctx.pool.query<Row>(`${SELECT} AND a.id = $1`, [added.rows[0]!.id])
     await audit(ctx.pool, request, {
@@ -85,7 +86,8 @@ export async function cardFileRoutes(app: FastifyInstance) {
     const { rows } = await ctx.pool.query<Row>(`${SELECT} AND a.id = $1 AND a.card_id = $2`, [id, card.id])
     if (!rows[0]) return notFound(reply)
     if (!ctx.isAdmin && rows[0].userId !== ctx.userId) return forbid(reply)
-    await ctx.pool.query('DELETE FROM card_attachments WHERE id = $1', [id])
+    const removed = await ctx.pool.query<{ storage_key: string | null }>('DELETE FROM card_attachments WHERE id = $1 RETURNING storage_key', [id])
+    await dropFromS3(removed.rows.map((row) => row.storage_key))
     await audit(ctx.pool, request, {
       userId: ctx.userId,
       tenantId: ctx.tenantId,
@@ -117,8 +119,8 @@ export async function cardFileRoutes(app: FastifyInstance) {
     if (!ctx) return
     const { id } = request.params as { id: string }
     if (!isUuid(id)) return notFound(reply)
-    const { rows } = await ctx.pool.query<{ filename: string; data: Buffer }>(
-      `SELECT a.filename, a.data FROM card_attachments a JOIN cards c ON c.id = a.card_id
+    const { rows } = await ctx.pool.query<{ filename: string; data: Buffer | null; storage_key: string | null }>(
+      `SELECT a.filename, a.data, a.storage_key FROM card_attachments a JOIN cards c ON c.id = a.card_id
         WHERE a.id = $1 AND a.card_level AND ($2 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $3))`,
       [id, ctx.isAdmin, ctx.userId],
     )
@@ -130,6 +132,6 @@ export async function cardFileRoutes(app: FastifyInstance) {
       .header('x-content-type-options', 'nosniff')
       .header('content-security-policy', "default-src 'none'")
       .header('cache-control', 'private, no-store')
-      .send(file.data)
+      .send(await fileBytes(file))
   })
 }
