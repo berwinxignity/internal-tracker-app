@@ -10,12 +10,14 @@ import { cardPage } from '../text/cardPage'
 import { pins as pinText } from '../text/pins'
 import { review as reviewText } from '../text/review'
 import { MAX_CARD_TITLE } from '../validation'
+import { personal as personalText } from '../text/personal'
 import { Button } from './Button'
 import { AttachIcon, CloseIcon, LikeIcon, PencilIcon, PlusIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedImage } from './PinnedImage'
 import { PinViewer } from './PinViewer'
 import { RichText } from './RichText'
+import { SavedRepliesDialog } from './SavedRepliesDialog'
 import { RichTextEditor, type Editor } from './RichTextEditor'
 
 const text = cardPage.comment
@@ -133,6 +135,7 @@ function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: Composer
     kept.keep({ image: next })
   }
   const [isPinning, setIsPinning] = useState(false)
+  const [isChoosingReply, setIsChoosingReply] = useState(false)
   const [error, setError] = useState('')
   const { currentPerson } = usePeople()
   const fileRef = useRef<HTMLInputElement>(null)
@@ -199,6 +202,16 @@ function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: Composer
           {error}
         </p>
       )}
+      {isChoosingReply && (
+        <SavedRepliesDialog
+          onClose={() => setIsChoosingReply(false)}
+          onUse={(body) => {
+            setIsChoosingReply(false)
+            // As text, never as HTML: a reply may hold code.
+            editorRef.current?.chain().focus('end').insertContent(fromText(body).content ?? []).run()
+          }}
+        />
+      )}
       {isPinning && image && (
         <PinViewer
           image={image}
@@ -233,6 +246,13 @@ function Composer({ cardId, editorRef, people, submitLabel, onSubmit }: Composer
               {pinText.attach}
             </button>
           )}
+          <button
+            type="button"
+            onClick={() => setIsChoosingReply(true)}
+            className="inline-flex h-[34px] items-center rounded-control border border-input-border bg-surface px-2.5 text-13 font-semibold text-label hover:bg-inset hover:text-text max-tablet:h-10 pointer-coarse:h-10"
+          >
+            {personalText.replies}
+          </button>
           <span className="text-12 text-muted">{pinText.rules}</span>
         </span>
         <Button size="xs" className="max-tablet:h-10 pointer-coarse:h-10" disabled={!canSubmit} onClick={submit}>

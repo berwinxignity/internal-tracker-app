@@ -2,6 +2,7 @@ import { CountUp } from '../../components/CountUp'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router'
 import { AddCardButton } from '../../components/AddCardButton'
+import { HelpRequests } from '../../components/HelpRequests'
 import { ButtonLink } from '../../components/ButtonLink'
 import { ArrowUpIcon, ClockIcon, PlusIcon } from '../../components/icons'
 import { PageHeading } from '../../components/PageHeading'
@@ -44,6 +45,7 @@ export function WorkspaceDashboardPage() {
         title={text.welcome(session?.name.split(' ')[0] ?? '')}
         intro={text.intro(formatToday(), overdue.length)}
       />
+      <HelpRequests />
       <CardNumbers />
       <PeopleNumbers />
       <div className="grid grid-cols-[repeat(auto-fit,minmax(min(340px,100%),1fr))] gap-4">

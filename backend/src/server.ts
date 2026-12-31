@@ -19,6 +19,7 @@ import { invitationRoutes } from './routes/invitations.js'
 import { cardFileRoutes } from './routes/cardFiles.js'
 import { cardTimeRoutes } from './routes/cardTime.js'
 import { detailsRoutes } from './routes/details.js'
+import { personalRoutes } from './routes/personal.js'
 import { granolaRoutes } from './routes/granola.js'
 import { granolaWebhookRoutes, meetingTicketRoutes } from './routes/meetingTickets.js'
 import { startMeetingWorker } from './meetingWorker.js'
@@ -100,6 +101,7 @@ await app.register(leaveRoutes)
 await app.register(accountRoutes)
 await app.register(adminAccountRoutes)
 await app.register(detailsRoutes)
+await app.register(personalRoutes)
 await app.register(cardTimeRoutes)
 await app.register(cardFileRoutes)
 await app.register(activityRoutes)

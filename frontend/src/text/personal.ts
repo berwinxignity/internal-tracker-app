@@ -1,0 +1,16 @@
+export const personal = {
+  noteTitle: 'Private note',
+  noteHint: 'Only you can see this.',
+  notePlaceholder: 'Write a note for yourself…',
+  noteSave: 'Save note',
+  replies: 'Saved replies',
+  repliesHint: 'Answers you write often. Only you can see them.',
+  none: 'No saved replies yet.',
+  use: 'Use',
+  remove: (name: string) => `Delete saved reply ${name}`,
+  newTitle: 'New saved reply',
+  name: 'Name, such as Fixed',
+  body: 'The reply',
+  add: 'Save reply',
+  close: 'Close',
+}

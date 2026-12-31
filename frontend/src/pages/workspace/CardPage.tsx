@@ -9,6 +9,7 @@ import { CardFields } from '../../components/CardFields'
 import { CardFiles } from '../../components/CardFiles'
 import { CardHelp } from '../../components/CardHelp'
 import { CardHours } from '../../components/CardHours'
+import { CardPrivateNote } from '../../components/CardPrivateNote'
 import { CardSteps } from '../../components/CardSteps'
 import { Dialog } from '../../components/Dialog'
 import { LargeDialog } from '../../components/LargeDialog'
@@ -128,6 +129,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
             <CardHours cardId={card.id} isReadOnly={isReadOnly} />
+            <CardPrivateNote cardId={card.id} />
             <div>
               <div ref={tabsBox} className="relative flex gap-[18px] border-b border-border">
                 <SlideMarker ref={tabsMarker} className="rounded-full bg-primary" />
