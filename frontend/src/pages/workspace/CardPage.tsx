@@ -7,6 +7,7 @@ import { Button } from '../../components/Button'
 import { CardComments } from '../../components/CardComments'
 import { CardFields } from '../../components/CardFields'
 import { CardFiles } from '../../components/CardFiles'
+import { CardHelp } from '../../components/CardHelp'
 import { CardHours } from '../../components/CardHours'
 import { CardSteps } from '../../components/CardSteps'
 import { Dialog } from '../../components/Dialog'
@@ -122,6 +123,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
               <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
             </div>
             {isReviewStage(stage?.name) && <ReviewNote boardId={board.id} card={card} isReadOnly={isReadOnly} />}
+            <CardHelp boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />

@@ -34,6 +34,15 @@ export interface Card {
   /** What the reviewer should check, and who wrote it. Missing on a card just made. */
   reviewNote?: string
   reviewBy?: string | null
+  /** The line left when work was paused, with who and when. */
+  stoppedNote?: string
+  stoppedBy?: string | null
+  stoppedAt?: string | null
+  /** A request for help: none while the note is empty. helpFrom is the person asked, helpBy who asked. */
+  helpNote?: string
+  helpFrom?: string | null
+  helpBy?: string | null
+  helpTaken?: boolean
 }
 
 export interface Kanban {
@@ -103,6 +112,12 @@ export function updateCard(
 ) {
   change(key, ({ cards }) => ({ cards: cards.map((item) => (item.id === cardId ? { ...item, ...changes } : item)) }))
   api('PATCH', `/workspace/cards/${cardId}`, changes).catch(resync)
+}
+
+/** Changes where the screen and the backend name things differently. */
+export function changeCard(key: string, cardId: string, shown: Partial<Card>, sent: object) {
+  change(key, ({ cards }) => ({ cards: cards.map((item) => (item.id === cardId ? { ...item, ...shown } : item)) }))
+  api('PATCH', `/workspace/cards/${cardId}`, sent).catch(resync)
 }
 
 /** Remembers the day a card was finished, and forgets it when the card is opened again. */

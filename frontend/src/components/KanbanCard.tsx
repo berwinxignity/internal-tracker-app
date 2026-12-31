@@ -10,6 +10,7 @@ import { usePeople, type Member } from '../hooks/usePeople'
 import { formatMinutes } from '../hours'
 import { boardPage as text } from '../text/boardPage'
 import { cardPage } from '../text/cardPage'
+import { help as helpText } from '../text/help'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
 import { AssigneePicker } from './AssigneePicker'
@@ -118,6 +119,7 @@ export function KanbanCard({
         {card.title}
       </Link>
       {description && <p className="line-clamp-2 text-12 leading-normal wrap-anywhere text-muted">{description}</p>}
+      {card.helpNote && <span className="self-start rounded-[6px] bg-danger-soft px-[7px] py-0.5 text-11 font-bold text-danger">{helpText.chip}</span>}
       {card.labels.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {card.labels.map((label) => {

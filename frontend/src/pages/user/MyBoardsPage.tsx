@@ -1,3 +1,4 @@
+import { HelpRequests } from '../../components/HelpRequests'
 import { useState } from 'react'
 import { Link } from 'react-router'
 import { EmptyPage } from '../../components/EmptyPage'
@@ -37,6 +38,7 @@ export function MyBoardsPage() {
         <h1 className="text-18 font-bold tracking-[-.01em] tablet:text-26">{text.title}</h1>
         <p className="mt-1.5 text-14 text-muted max-tablet:hidden">{text.intro(workspace?.workspaceName ?? '')}</p>
       </div>
+      <HelpRequests />
       <label className="flex h-10 w-full items-center gap-2 rounded-control border border-border bg-surface px-3 text-muted focus-within:outline-2 focus-within:outline-focus tablet:max-w-[320px]">
         <SearchIcon size={16} />
         <input

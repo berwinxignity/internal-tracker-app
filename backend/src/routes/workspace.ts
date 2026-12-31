@@ -119,6 +119,15 @@ export interface CardRow {
   /** What the reviewer should check, and who wrote it. */
   review_note: string
   review_by: string | null
+  /** The line left when work was paused. */
+  stopped_note: string
+  stopped_by: string | null
+  stopped_at: Date | null
+  /** A request for help; an empty note means there is none. */
+  help_note: string
+  help_from: string | null
+  help_by: string | null
+  help_taken: boolean
 }
 
 const toCard = (ctx: Ctx, row: CardRow) => ({
@@ -134,6 +143,13 @@ const toCard = (ctx: Ctx, row: CardRow) => ({
   minutes: row.minutes,
   reviewNote: row.review_note,
   reviewBy: row.review_by,
+  stoppedNote: row.stopped_note,
+  stoppedBy: row.stopped_by,
+  stoppedAt: row.stopped_at,
+  helpNote: row.help_note,
+  helpFrom: row.help_from,
+  helpBy: row.help_by,
+  helpTaken: row.help_taken,
 })
 
 export const CARD_SELECT = `
@@ -143,6 +159,13 @@ export const CARD_SELECT = `
          c.closed_at AS closed,
          c.review_note,
          (SELECT u.name FROM users u WHERE u.id = c.review_note_by) AS review_by,
+         c.stopped_note,
+         (SELECT u.name FROM users u WHERE u.id = c.stopped_by) AS stopped_by,
+         c.stopped_at,
+         c.help_note,
+         c.help_from,
+         (SELECT u.name FROM users u WHERE u.id = c.help_by) AS help_by,
+         c.help_taken,
          coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
          coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels,
          coalesce((SELECT sum(tm.minutes) FROM card_time tm WHERE tm.card_id = c.id), 0)::int AS minutes
@@ -561,6 +584,11 @@ export async function workspaceRoutes(app: FastifyInstance) {
     // Checked before anything is saved, so a refused request changes nothing.
     const assignees = body.assigneeIds === undefined ? undefined : await checkedAssignees(ctx, card.board_id, body.assigneeIds, card.id)
     if (assignees === null || isTooLong(body.title)) return reply.code(400).send({ error: 'invalid_request' })
+    // { from, note } asks for help; null closes the request.
+    const help = body.help as { from?: unknown; note?: unknown } | null | undefined
+    const helpNote = asText(help?.note, 300)
+    const helper = help ? await checkedAssignees(ctx, card.board_id, [help.from]) : null
+    if (help !== undefined && help !== null && (!helpNote || !helper)) return reply.code(400).send({ error: 'invalid_request' })
 
     await inTransaction(ctx.pool, async (client) => {
       const sets: string[] = ['updated_at = now()']
@@ -576,6 +604,20 @@ export async function workspaceRoutes(app: FastifyInstance) {
         set('review_note', asText(body.reviewNote, 500))
         set('review_note_by', ctx.userId)
       }
+      if (typeof body.stopped === 'string') {
+        const note = asText(body.stopped, 300)
+        set('stopped_note', note)
+        set('stopped_by', note ? ctx.userId : null)
+        set('stopped_at', note ? new Date() : null)
+      }
+      if (help !== undefined) {
+        set('help_note', help ? helpNote : '')
+        set('help_from', help ? helper![0] : null)
+        set('help_by', help ? ctx.userId : null)
+        set('help_taken', false)
+      }
+      // Only the person who was asked can say they are helping.
+      if (body.helpTaken === true && card.help_from === ctx.userId) set('help_taken', true)
       values.push(card.id)
       await client.query(`UPDATE cards SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
 
@@ -585,12 +627,12 @@ export async function workspaceRoutes(app: FastifyInstance) {
         await setLabels(client, ctx, card.id, labels)
       }
     })
-    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels', 'reviewNote'].includes(key))
+    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels', 'reviewNote', 'stopped', 'help', 'helpTaken'].includes(key))
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [card.id])).rows[0]!
     const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: row.board_id, cardId: row.id, actorId: ctx.userId }
     await notify({ ...about, kind: 'assigned', userIds: row.assignee_ids.filter((id) => !card.assignee_ids.includes(id)) })
     if (row.priority === 'High' && card.priority !== 'High') await notify({ ...about, kind: 'highPriority', userIds: row.assignee_ids })
-    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer')}`)
+    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer').replace('stopped', 'where work stopped').replace('helpTaken', 'help accepted').replace('help,', 'help request,')}`)
     return toCard(ctx, row)
   })
 
