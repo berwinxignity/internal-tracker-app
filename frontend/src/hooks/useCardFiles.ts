@@ -20,6 +20,16 @@ function useFileNote() {
     addActivity(toDetailsKey(tenantId, cardId), { who: currentPerson.name, action, result: name })
 }
 
+/** The files of every board; undefined until the backend has answered. */
+export function useFileLibrary() {
+  const [files, setFiles] = useState<readonly data.LibraryFile[]>()
+  const [isFailed, setIsFailed] = useState(false)
+  useEffect(() => {
+    data.readLibrary().then(setFiles, () => setIsFailed(true))
+  }, [])
+  return { files, isFailed }
+}
+
 /** The files of one card, and adding or removing them. */
 export function useCardFiles(cardId: string) {
   const note = useFileNote()

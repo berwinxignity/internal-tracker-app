@@ -24,6 +24,8 @@ import { BoardPage } from './pages/workspace/BoardPage'
 import { BoardsPage } from './pages/workspace/BoardsPage'
 import { CardPage } from './pages/workspace/CardPage'
 import { CreateBoardPage } from './pages/workspace/CreateBoardPage'
+import { FilesPage } from './pages/workspace/FilesPage'
+import { ReportsPage } from './pages/workspace/ReportsPage'
 import { IntegrationsPage } from './pages/workspace/IntegrationsPage'
 import { InvitationsPage } from './pages/workspace/InvitationsPage'
 import { InvitePeoplePage } from './pages/workspace/InvitePeoplePage'
@@ -79,6 +81,7 @@ const router = createBrowserRouter([
         element: <UserLayout />,
         children: [
           { path: paths.userBoards(':tenantId'), element: <MyBoardsPage /> },
+          { path: paths.userFiles(':tenantId'), element: <FilesPage /> },
           {
             path: paths.userBoard(':tenantId', ':boardId'),
             element: <BoardPage />,
@@ -122,6 +125,8 @@ const router = createBrowserRouter([
             ],
           },
           { path: paths.workspaceNotifications(':tenantId'), element: <WorkspaceNotificationsPage /> },
+          { path: paths.workspaceFiles(':tenantId'), element: <FilesPage /> },
+          { path: paths.workspaceReports(':tenantId'), element: <ReportsPage /> },
           { path: paths.workspaceIntegrations(':tenantId'), element: <IntegrationsPage /> },
           { path: paths.workspaceSettings(':tenantId'), element: <WorkspaceSettingsPage /> },
           { path: '/t/:tenantId/admin/*', element: <WorkspaceNotFoundPage /> },

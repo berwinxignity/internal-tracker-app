@@ -10,6 +10,7 @@ import { usePeople, type Member } from '../hooks/usePeople'
 import { formatMinutes } from '../hours'
 import { boardPage as text } from '../text/boardPage'
 import { cardPage } from '../text/cardPage'
+import { family as familyText } from '../text/family'
 import { help as helpText } from '../text/help'
 import { Button } from './Button'
 import { Dialog } from './Dialog'
@@ -53,7 +54,9 @@ export function KanbanCard({
   const boardPaths = useBoardPaths()
   const navigate = useNavigate()
   const { toggleAssignee, update } = useCard(boardId, card.id)
-  const { labelColors } = useKanban(boardId)
+  const { labelColors, cards, stages } = useKanban(boardId)
+  const children = cards.filter((item) => item.parentId === card.id)
+  const childrenDone = children.filter((child) => stages.some((item) => item.id === child.stageId && item.isDone)).length
   const { members } = usePeople()
   const { getAway } = useAway()
   const commentCount = useCommentCount(card.id)
@@ -94,7 +97,7 @@ export function KanbanCard({
         if ((event.target as Element).closest('a, button, dialog, [role="dialog"]')) return
         navigate(boardPaths.card(boardId, card.id))
       }}
-      className={`flex flex-col gap-2.5 rounded-box border p-3 transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
+      className={`flex flex-col gap-2.5 rounded-box border p-3 has-[a:focus-visible]:outline-2 has-[a:focus-visible]:outline-focus transition-[translate,scale,box-shadow,border-color,opacity] duration-[180ms] motion-reduce:transition-none ${
         isDragged
           ? 'scale-[.97] border-dashed border-card-hover bg-inset opacity-50'
           : 'border-(--column-line,var(--color-border)) border-l-4 border-l-(--column-accent,var(--color-border)) bg-(--column-card,var(--color-surface)) shadow-[0_1px_2px_var(--color-tab-shadow)] hover:border-card-hover hover:shadow-[0_8px_18px_var(--color-menu-shadow)] motion-safe:hover:-translate-y-0.5'
@@ -120,6 +123,8 @@ export function KanbanCard({
       </Link>
       {description && <p className="line-clamp-2 text-12 leading-normal wrap-anywhere text-muted">{description}</p>}
       {card.helpNote && <span className="self-start rounded-[6px] bg-danger-soft px-[7px] py-0.5 text-11 font-bold text-danger">{helpText.chip}</span>}
+      {children.length > 0 && <span className="self-start text-11 font-bold text-muted">{familyText.chip(childrenDone, children.length)}</span>}
+      {card.parentId && <span className="self-start text-11 text-muted">{familyText.partOf} {card.parentId}</span>}
       {card.labels.length > 0 && (
         <div className="flex flex-wrap gap-1">
           {card.labels.map((label) => {

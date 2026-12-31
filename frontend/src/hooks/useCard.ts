@@ -9,6 +9,20 @@ export type { Author, Comment, CommentImage, Pin, Step } from '../data/cardDetai
 
 const useAllDetails = () => useSyncExternalStore(data.detailsStore.subscribe, data.detailsStore.get)
 
+/** The words written on any card, for searching: description, steps and comments. */
+export function useCardTexts() {
+  const { tenantId } = useTenant()
+  useAllDetails()
+  return (cardId: string) => {
+    const { description, steps, comments } = data.getDetails(data.toDetailsKey(tenantId, cardId))
+    return {
+      description: toPlainText(description),
+      steps: steps.map((step) => step.text),
+      comments: comments.filter((comment) => !comment.isDeleted).map((comment) => toPlainText(comment.text)),
+    }
+  }
+}
+
 export function useCommentCount(cardId: string) {
   const key = data.toDetailsKey(useTenant().tenantId, cardId)
   useAllDetails()

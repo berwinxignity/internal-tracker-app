@@ -128,6 +128,8 @@ export interface CardRow {
   help_from: string | null
   help_by: string | null
   help_taken: boolean
+  /** The number of the card this one is part of. */
+  parent_number: number | null
 }
 
 const toCard = (ctx: Ctx, row: CardRow) => ({
@@ -150,6 +152,7 @@ const toCard = (ctx: Ctx, row: CardRow) => ({
   helpFrom: row.help_from,
   helpBy: row.help_by,
   helpTaken: row.help_taken,
+  parentId: row.parent_number === null ? null : `${ctx.prefix}-${row.parent_number}`,
 })
 
 export const CARD_SELECT = `
@@ -166,6 +169,7 @@ export const CARD_SELECT = `
          c.help_from,
          (SELECT u.name FROM users u WHERE u.id = c.help_by) AS help_by,
          c.help_taken,
+         (SELECT p.number FROM cards p WHERE p.id = c.parent_id) AS parent_number,
          coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
          coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels,
          coalesce((SELECT sum(tm.minutes) FROM card_time tm WHERE tm.card_id = c.id), 0)::int AS minutes
@@ -589,6 +593,20 @@ export async function workspaceRoutes(app: FastifyInstance) {
     const helpNote = asText(help?.note, 300)
     const helper = help ? await checkedAssignees(ctx, card.board_id, [help.from]) : null
     if (help !== undefined && help !== null && (!helpNote || !helper)) return reply.code(400).send({ error: 'invalid_request' })
+    // A card number such as "AL-3" puts this card under that one; null takes it out. One level, same board.
+    let parentId: string | null | undefined
+    if (body.parentId === null) parentId = null
+    else if (body.parentId !== undefined) {
+      const number = Number(/-(\d{1,9})$/.exec(asText(body.parentId, 40))?.[1])
+      const { rows } = await ctx.pool.query<{ id: string }>(
+        `SELECT p.id FROM cards p
+          WHERE p.number = $1 AND p.board_id = $2 AND p.id <> $3 AND p.parent_id IS NULL
+            AND NOT EXISTS (SELECT 1 FROM cards k WHERE k.parent_id = $3)`,
+        [Number.isInteger(number) ? number : 0, card.board_id, card.id],
+      )
+      if (!rows[0]) return reply.code(400).send({ error: 'invalid_request' })
+      parentId = rows[0].id
+    }
 
     await inTransaction(ctx.pool, async (client) => {
       const sets: string[] = ['updated_at = now()']
@@ -616,6 +634,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
         set('help_by', help ? ctx.userId : null)
         set('help_taken', false)
       }
+      if (parentId !== undefined) set('parent_id', parentId)
       // Only the person who was asked can say they are helping.
       if (body.helpTaken === true && card.help_from === ctx.userId) set('help_taken', true)
       values.push(card.id)
@@ -627,12 +646,12 @@ export async function workspaceRoutes(app: FastifyInstance) {
         await setLabels(client, ctx, card.id, labels)
       }
     })
-    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels', 'reviewNote', 'stopped', 'help', 'helpTaken'].includes(key))
+    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels', 'reviewNote', 'stopped', 'help', 'helpTaken', 'parentId'].includes(key))
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [card.id])).rows[0]!
     const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: row.board_id, cardId: row.id, actorId: ctx.userId }
     await notify({ ...about, kind: 'assigned', userIds: row.assignee_ids.filter((id) => !card.assignee_ids.includes(id)) })
     if (row.priority === 'High' && card.priority !== 'High') await notify({ ...about, kind: 'highPriority', userIds: row.assignee_ids })
-    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer').replace('stopped', 'where work stopped').replace('helpTaken', 'help accepted').replace('help,', 'help request,')}`)
+    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer').replace('stopped', 'where work stopped').replace('helpTaken', 'help accepted').replace('help,', 'help request,').replace('parentId', 'parent card')}`)
     return toCard(ctx, row)
   })
 
@@ -683,6 +702,7 @@ export async function workspaceRoutes(app: FastifyInstance) {
       const admins = (await client.query<{ user_id: string }>("SELECT user_id FROM tenant_memberships WHERE tenant_role = 'ADMIN'")).rows.map((row) => row.user_id)
       const allowed = new Set([...admins, ...target.member_ids])
       await client.query('DELETE FROM card_assignees WHERE card_id = $1 AND NOT (user_id = ANY($2::uuid[]))', [card.id, [...allowed]])
+      await client.query('UPDATE cards SET parent_id = NULL WHERE id = $1 OR parent_id = $1', [card.id])
       await client.query(
         `UPDATE cards SET board_id = $1, column_id = $2, updated_at = now(),
                 position = coalesce((SELECT max(position) + 1 FROM cards WHERE column_id = $2), 0),

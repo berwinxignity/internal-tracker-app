@@ -17,6 +17,8 @@ import { useCollapsedStages } from '../../hooks/useCollapsedStages'
 import { useKanban, type Card, type Stage } from '../../hooks/useKanban'
 import { usePeople } from '../../hooks/usePeople'
 import { useShortcuts } from '../../hooks/useShortcuts'
+import { useBoardKeys } from '../../hooks/useBoardKeys'
+import { useCardTexts } from '../../hooks/useCard'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useTenant } from '../../hooks/useTenant'
 import { useWorkspaceLayout } from '../../hooks/useWorkspaceLayout'
@@ -92,6 +94,7 @@ function BoardView({ board }: { board: Board }) {
   const isReadOnly = board.status === 'archived'
   const addFromFiles = useCardsFromFiles(board.id)
   const query = search.trim().toLowerCase()
+  const cardTexts = useCardTexts()
   const doneId = stages.find((stage) => stage.isDone)?.id
   const today = todayIso()
 
@@ -116,7 +119,7 @@ function BoardView({ board }: { board: Board }) {
   })
 
   function isVisible(card: Card) {
-    if (query && !card.title.toLowerCase().includes(query)) return false
+    if (query && !`${card.title}\n${cardTexts(card.id).description}`.toLowerCase().includes(query)) return false
     if (filters.includes('mine') && !(me && card.assigneeIds.includes(me.id))) return false
     // Open cards only, like the number on the Dashboard.
     if (filters.includes('high') && (card.priority !== 'High' || card.stageId === doneId)) return false
@@ -154,6 +157,12 @@ function BoardView({ board }: { board: Board }) {
     setTimeout(() => setLandedId(undefined), 700)
     if (card.stageId !== stage.id) showMessage(text.moved(card.id, stage.name, stage.isDone))
   }
+
+  useBoardKeys((cardId, direction) => {
+    const card = cards.find((item) => item.id === cardId)
+    const stage = card && stages[stages.findIndex((item) => item.id === card.stageId) + direction]
+    if (!isReadOnly && card && stage) move(card, stage, null)
+  })
 
   function endDrag() {
     setDraggedId(undefined)

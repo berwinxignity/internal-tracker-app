@@ -96,6 +96,21 @@ export async function cardFileRoutes(app: FastifyInstance) {
     return { ok: true }
   })
 
+  /** The file library: the newest files of every board the person may open. */
+  app.get('/api/workspace/files', async (request, reply) => {
+    const ctx = await requireTenant(request, reply)
+    if (!ctx) return
+    const { rows } = await ctx.pool.query<{ id: string; name: string; size: number; by: string; at: Date; number: number; title: string; boardId: string }>(
+      `SELECT a.id, a.filename AS name, a.size, u.name AS "by", a.created_at AS at, c.number, c.title, c.board_id AS "boardId"
+         FROM card_attachments a JOIN cards c ON c.id = a.card_id JOIN users u ON u.id = a.uploader_id
+        WHERE a.card_level AND a.comment_id IS NULL
+          AND ($1 OR EXISTS (SELECT 1 FROM board_memberships m WHERE m.board_id = c.board_id AND m.user_id = $2))
+        ORDER BY a.created_at DESC LIMIT 500`,
+      [ctx.isAdmin, ctx.userId],
+    )
+    return rows.map(({ number, title, ...file }) => ({ ...file, cardId: `${ctx.prefix}-${number}`, cardTitle: title }))
+  })
+
   /** Only for people who can open the card's board. */
   app.get('/api/workspace/files/:id', async (request, reply) => {
     const ctx = await requireTenant(request, reply)

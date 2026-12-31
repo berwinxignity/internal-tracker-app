@@ -3,23 +3,36 @@ import { searchClips, searchGrows } from './searchStyles'
 import { useId, useState, type KeyboardEvent } from 'react'
 import { useNavigate } from 'react-router'
 import { useBoards } from '../hooks/useBoards'
+import { useCardTexts } from '../hooks/useCard'
 import { getKanban, useAllKanbans } from '../hooks/useKanban'
+import { usePeople } from '../hooks/usePeople'
 import { useTenant } from '../hooks/useTenant'
+import { paths } from '../paths'
 import { search as text } from '../text/search'
 import { SearchIcon } from './icons'
 
 const MAX_BOARDS = 5
 const MAX_CARDS = 8
+const MAX_PEOPLE = 5
+
+/** A little of the text around the words found. */
+function around(value: string, typed: string) {
+  const start = Math.max(0, value.toLowerCase().indexOf(typed) - 24)
+  return (start > 0 ? '…' : '') + value.slice(start, start + 80)
+}
 
 interface Result {
   key: string
-  group: 'boards' | 'cards'
+  group: 'boards' | 'cards' | 'people'
   title: string
   detail: string
+  /** Where the words were found, when it is not the title. */
+  found?: string
+
   to: string
 }
 
-/** The search of the top bar: boards and cards of the workspace, shown while typing. */
+/** The search of the top bar: boards, cards with everything written on them, and people, shown while typing. */
 export function GlobalSearch() {
   const boardPaths = useBoardPaths()
   const id = useId()
@@ -27,6 +40,8 @@ export function GlobalSearch() {
   const { tenantId } = useTenant()
   const { boards } = useBoards()
   const kanbans = useAllKanbans()
+  const cardTexts = useCardTexts()
+  const { members } = usePeople()
   const [query, setQuery] = useState('')
   const [isOpen, setIsOpen] = useState(false)
   const [highlighted, setHighlighted] = useState(0)
@@ -43,11 +58,41 @@ export function GlobalSearch() {
       detail: text.cardCount(board.cards),
       to: boardPaths.board(board.id),
     }))
-  const foundCards: Result[] = boards
+  /** Where a card has the words: '' for its title or number, null when it does not have them. */
+  function whereFound(card: { id: string; title: string; labels: readonly string[] }) {
+    if (matches(card.title) || matches(card.id)) return ''
+    const label = card.labels.find(matches)
+    if (label) return text.inLabel(label)
+    const { description, steps, comments } = cardTexts(card.id)
+    if (matches(description)) return text.inDescription(around(description, typed))
+    const step = steps.find(matches)
+    if (step) return text.inStep(around(step, typed))
+    const comment = comments.find(matches)
+    return comment ? text.inComment(around(comment, typed)) : null
+  }
+
+  // The People page is the Workspace Admin's.
+  const foundPeople: Result[] = boardPaths.isUser
+    ? []
+    : members
+        .filter((member) => matches(member.name) || matches(member.email))
+        .slice(0, MAX_PEOPLE)
+        .map((member) => ({
+          key: member.id,
+          group: 'people',
+          title: member.name,
+          detail: member.email,
+          to: paths.workspacePeople(tenantId),
+        }))
+  const foundCards: Result[] = (typed ? boards : [])
     .flatMap((board) =>
       getKanban(kanbans, tenantId, board.id)
-        .cards.filter((card) => matches(card.title) || matches(card.id))
-        .map((card): Result => ({
+        .cards.flatMap((card) => {
+          const found = whereFound(card)
+          return found === null ? [] : [{ card, found }]
+        })
+        .map(({ card, found }): Result => ({
+          found,
           key: card.id,
           group: 'cards',
           title: card.title,
@@ -55,8 +100,10 @@ export function GlobalSearch() {
           to: boardPaths.card(board.id, card.id),
         })),
     )
+    // Cards named after the words come first.
+    .sort((a, b) => Number(Boolean(a.found)) - Number(Boolean(b.found)))
     .slice(0, MAX_CARDS)
-  const results = typed ? [...foundBoards, ...foundCards] : []
+  const results = typed ? [...foundBoards, ...foundCards, ...foundPeople] : []
   const active = Math.min(highlighted, results.length - 1)
   const isShown = isOpen && typed !== ''
 
@@ -132,6 +179,7 @@ export function GlobalSearch() {
               >
                 <div className="truncate text-14 font-semibold text-text">{result.title}</div>
                 <div className="truncate text-12 text-muted">{result.detail}</div>
+                {result.found && <div className="truncate text-12 text-body">{result.found}</div>}
               </div>
             </div>
           ))}

@@ -43,6 +43,8 @@ export interface Card {
   helpFrom?: string | null
   helpBy?: string | null
   helpTaken?: boolean
+  /** The card this one is part of. */
+  parentId?: string | null
 }
 
 export interface Kanban {

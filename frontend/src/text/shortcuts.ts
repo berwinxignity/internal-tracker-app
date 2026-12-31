@@ -33,6 +33,9 @@ const workspace: readonly ShortcutGroup[] = [
       { what: 'Exit full-screen', keys: ['Esc'] },
       { what: 'New card in the first stage', keys: ['C'] },
       { what: 'Show only my cards', keys: ['M'] },
+      { what: 'Choose a card (then arrows)', keys: ['J', 'K'] },
+      { what: 'Open the chosen card', keys: ['Enter'] },
+      { what: 'Move the chosen card', keys: ['Shift', '← →'] },
     ],
   },
   {

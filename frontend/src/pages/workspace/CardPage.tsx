@@ -6,6 +6,7 @@ import { Navigate, useNavigate, useParams } from 'react-router'
 import { Button } from '../../components/Button'
 import { CardComments } from '../../components/CardComments'
 import { CardFields } from '../../components/CardFields'
+import { CardFamily } from '../../components/CardFamily'
 import { CardFiles } from '../../components/CardFiles'
 import { CardHelp } from '../../components/CardHelp'
 import { CardHours } from '../../components/CardHours'
@@ -126,6 +127,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
             {isReviewStage(stage?.name) && <ReviewNote boardId={board.id} card={card} isReadOnly={isReadOnly} />}
             <CardHelp boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
+            <CardFamily boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
             <CardHours cardId={card.id} isReadOnly={isReadOnly} />

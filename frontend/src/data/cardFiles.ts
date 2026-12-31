@@ -19,6 +19,15 @@ const path = (cardId: string) => `/workspace/cards/${encodeURIComponent(cardId)}
 
 export const fileAddress = (id: string) => `/api/workspace/files/${encodeURIComponent(id)}`
 
+/** A file in the library, with the card it is on. */
+export interface LibraryFile extends Omit<CardFile, 'canRemove'> {
+  cardId: string
+  cardTitle: string
+  boardId: string
+}
+
+export const readLibrary = () => api<LibraryFile[]>('GET', '/workspace/files')
+
 export const readFiles = (cardId: string) => api<CardFile[]>('GET', path(cardId))
 
 export async function uploadFile(cardId: string, file: File) {

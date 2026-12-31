@@ -4,6 +4,8 @@ import { useBoards, type Board } from '../hooks/useBoards'
 import { useTenant } from '../hooks/useTenant'
 import { useWorkspaceUnreadCount } from '../hooks/useWorkspaceNotifications'
 import { paths } from '../paths'
+import { fileLibrary } from '../text/fileLibrary'
+import { reports } from '../text/reports'
 import { boardMenu, workspaceLayout as text } from '../text/workspaceLayout'
 import { BoardMenu } from './BoardMenu'
 import { BoardTile } from './BoardTile'
@@ -14,6 +16,8 @@ import {
   CloseIcon,
   DashboardIcon,
   ListIcon,
+  ClockIcon,
+  AttachIcon,
   MoreIcon,
   PlugIcon,
   SearchIcon,
@@ -87,6 +91,8 @@ export function WorkspaceSideMenu({
     { to: paths.workspaceDashboard(tenantId), label: text.menu.dashboard, Icon: DashboardIcon },
     { to: paths.workspaceBoards(tenantId), label: text.menu.boards, Icon: BoardsIcon },
     { to: paths.workspaceNotifications(tenantId), label: text.menu.notifications, Icon: BellIcon, count: unread },
+    { to: paths.workspaceReports(tenantId), label: reports.title, Icon: ClockIcon },
+    { to: paths.workspaceFiles(tenantId), label: fileLibrary.title, Icon: AttachIcon },
     { to: paths.workspacePeople(tenantId), label: text.menu.people, Icon: UsersIcon },
     { to: paths.workspaceIntegrations(tenantId), label: text.menu.integrations, Icon: PlugIcon },
     { to: paths.workspaceSettings(tenantId), label: text.menu.settings, Icon: SlidersIcon },

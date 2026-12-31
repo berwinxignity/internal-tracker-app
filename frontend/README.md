@@ -48,6 +48,8 @@ If new styles do not appear while the app is running, stop it (Ctrl + C) and run
 | `/t/1001/admin/notifications` | Notifications | 2.8 |
 | `/t/1001/admin/dashboard` | Dashboard. **Add a card** (or C) opens a popup to add a card to any board (`components/AddCardDialog.tsx`). The same button is in the top-left corner of each board. While a title is typed, here and in "add several cards", cards of that board that may be the same work are listed (`similarCards.ts`) | Extra |
 | `/t/1001/admin/integrations` | Integrations: connect Granola with a real API key, then turn meeting notes into cards on a board | Extra |
+| `/t/1001/admin/reports` | Reports: hours, week against week, year in review and workload (Workspace Admins) | Extra |
+| `/t/1001/admin/files` (Users: `/t/1001/files`) | Files: every card file of the boards you can open, with search and a board filter | Extra |
 | `/t/1001/admin/settings` | Profile & Settings, with Sign out | 2.8 |
 | `/t/1001/admin/dashboard` | Workspace dashboard | 2.2 |
 | `/login` | The one sign-in of everyone: Platform Admin, Workspace Admin and User | 1.1 |

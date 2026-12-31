@@ -11,9 +11,10 @@ import { useWorkspaceSession } from '../hooks/useWorkspaceAuth'
 import { paths } from '../paths'
 import { shortcuts } from '../text/shortcuts'
 import { userLayout as text } from '../text/userPages'
+import { fileLibrary } from '../text/fileLibrary'
 import { workspaceLayout } from '../text/workspaceLayout'
 import { GlobalSearch } from './GlobalSearch'
-import { BoardsIcon, MenuIcon, SlidersIcon } from './icons'
+import { AttachIcon, BoardsIcon, MenuIcon, SlidersIcon } from './icons'
 import { UserBoardHeader } from './UserBoardHeader'
 import { navItem, navItemIdle, sectionTitle } from './menuStyles'
 import { PersonAvatar } from './PersonAvatar'
@@ -67,6 +68,10 @@ export function UserLayout() {
         <NavLink to={paths.userBoards(tenantId)} end onClick={closeMenu} className={navClass}>
           <BoardsIcon size={18} />
           {text.myBoards}
+        </NavLink>
+        <NavLink to={paths.userFiles(tenantId)} onClick={closeMenu} className={navClass}>
+          <AttachIcon size={18} />
+          {fileLibrary.title}
         </NavLink>
         {boards.length > 0 && <p className={sectionTitle}>{text.yourBoards}</p>}
         {boards.map((board) => (

@@ -31,6 +31,9 @@ export const paths = {
   invitePeople: (tenantId: string) => `/t/${tenantId}/admin/people/invitations/new`,
   workspaceActivity: (tenantId: string) => `/t/${tenantId}/admin/people/activity`,
   workspaceIntegrations: (tenantId: string) => `/t/${tenantId}/admin/integrations`,
+  workspaceFiles: (tenantId: string) => `/t/${tenantId}/admin/files`,
+  userFiles: (tenantId: string) => `/t/${tenantId}/files`,
+  workspaceReports: (tenantId: string) => `/t/${tenantId}/admin/reports`,
   workspaceSettings: (tenantId: string) => `/t/${tenantId}/admin/settings`,
 
   // Platform Admin
