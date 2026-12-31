@@ -164,7 +164,7 @@ export function AssigneePicker({ label, assigneeIds, onToggle, onClear, people, 
                       <PersonAvatar name={person.name} color={person.color} photo={person.photo} className="size-[26px] text-[10px] font-bold" />
                       <span className="min-w-0 flex-1">
                         <span className="block wrap-anywhere">{person.name}</span>
-                        <span className="block truncate text-12 text-muted">{person.email}</span>
+                        {person.email && <span className="block truncate text-12 text-muted">{person.email}</span>}
                       </span>
                       {away && <AwayTag tooltip={away.notice}>{leave.awayUntil(away.until)}</AwayTag>}
                       {isAssigned && (

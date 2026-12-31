@@ -357,13 +357,22 @@ export async function workspaceRoutes(app: FastifyInstance) {
               m.joined_at AS joined
          FROM users u JOIN tenant_memberships m ON m.user_id = u.id
         WHERE m.status <> 'removed'
+          -- A User sees only the people of their boards: members, Workspace Admins, and who wrote or is assigned there.
+          AND ($1 OR u.id = $2 OR m.tenant_role = 'ADMIN' OR EXISTS (
+                SELECT 1 FROM board_memberships mine
+                 WHERE mine.user_id = $2 AND (
+                       EXISTS (SELECT 1 FROM board_memberships b WHERE b.board_id = mine.board_id AND b.user_id = u.id)
+                    OR EXISTS (SELECT 1 FROM cards c JOIN card_comments k ON k.card_id = c.id WHERE c.board_id = mine.board_id AND k.author_id = u.id)
+                    OR EXISTS (SELECT 1 FROM cards c JOIN card_assignees a ON a.card_id = c.id WHERE c.board_id = mine.board_id AND a.user_id = u.id))))
         ORDER BY m.joined_at`,
+      [ctx.isAdmin, ctx.userId],
     )
     return rows.map((row) => ({
       id: row.id,
       tenantId: String(ctx.tenantRef),
       name: row.name,
-      email: row.email,
+      // Email addresses of others are for Workspace Admins only.
+      email: ctx.isAdmin || row.id === ctx.userId ? row.email : '',
       role: row.tenant_role === 'ADMIN' ? 'Workspace Admin' : 'User',
       status: row.status === 'active' ? 'Active' : 'Inactive',
       color: colorOf(row.id),
