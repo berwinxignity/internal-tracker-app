@@ -267,12 +267,19 @@ interface DescriptionProps {
 function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) {
   const { details, setDescription } = useCard(boardId, cardId)
   const [draft, setDraft] = useState<RichContent>()
+  /** The description as it was when editing began. */
+  const [started, setStarted] = useState<RichContent>()
   const { description } = details
   const hasDescription = !isEmptyContent(description)
 
-  function save() {
-    if (draft) setDescription(draft)
+  async function save() {
+    const mine = draft
     setDraft(undefined)
+    // Not saved: the words come back, to be saved again or copied.
+    if (mine && !(await setDescription(mine, started ?? description))) {
+      setStarted(undefined)
+      setDraft(mine)
+    }
   }
 
   return (
@@ -285,7 +292,7 @@ function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) 
           <RichTextEditor
             shouldFocus
             label={text.description}
-            initialContent={description}
+            initialContent={draft}
             people={people}
             heightClass="min-h-32"
             onChange={setDraft}
@@ -310,7 +317,10 @@ function Description({ boardId, cardId, people, isReadOnly }: DescriptionProps) 
           {!isReadOnly && (
             <button
               type="button"
-              onClick={() => setDraft(description)}
+              onClick={() => {
+                setStarted(description)
+                setDraft(description)
+              }}
               className="mt-1.5 min-h-6 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10"
             >
               {hasDescription ? text.editDescription : text.noDescription}
