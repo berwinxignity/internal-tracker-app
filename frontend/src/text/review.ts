@@ -1,0 +1,15 @@
+export const review = {
+  title: 'Note for the reviewer',
+  intro: (cardId: string) => `${cardId} is in review. What should the reviewer check?`,
+  placeholder: 'For example: send a test message from a phone.',
+  save: 'Save note',
+  skip: 'Skip',
+  asks: (name: string) => `${name} asks you to check:`,
+  add: 'Add a note for the reviewer',
+  edit: 'Edit note',
+  wrote: 'wrote a note for the reviewer',
+  cleared: 'removed the note for the reviewer',
+  make: 'Make a card',
+  made: (cardId: string, stage: string) => `${cardId} added to ${stage}`,
+  madeActivity: 'made a card from a comment:',
+}

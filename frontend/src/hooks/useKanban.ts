@@ -5,6 +5,7 @@ import { fromText, type RichContent } from '../richContent'
 import { useRecordEvent } from './useAuditLog'
 import { usePeople } from './usePeople'
 import { useTenant } from './useTenant'
+import { askForReviewNote, isReviewStage } from './useReviewAsk'
 
 export type { Card, Priority, Stage } from '../data/kanban'
 
@@ -103,6 +104,7 @@ export function useKanban(boardId: string) {
         action: `moved the card ${getStage(from)} →`,
         result: getStage(stageId),
       })
+      if (isReviewStage(getStage(stageId))) askForReviewNote(boardId, cardId)
     },
     addStage: (name: string) => data.addStage(key, name),
     moveStage: (stageId: string, direction: -1 | 1) => data.moveStage(key, stageId, direction),

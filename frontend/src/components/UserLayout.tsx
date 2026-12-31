@@ -17,6 +17,7 @@ import { BoardsIcon, MenuIcon, SlidersIcon } from './icons'
 import { UserBoardHeader } from './UserBoardHeader'
 import { navItem, navItemIdle, sectionTitle } from './menuStyles'
 import { PersonAvatar } from './PersonAvatar'
+import { ReviewNoteDialog } from './ReviewNoteDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { ShortMessage } from './ShortMessage'
 import { WelcomeGuide } from './WelcomeGuide'
@@ -122,6 +123,7 @@ export function UserLayout() {
         </header>
         <Outlet context={context} />
       </div>
+      <ReviewNoteDialog />
       {areShortcutsOpen && (
         <ShortcutsDialog
           groups={shortcuts.user}

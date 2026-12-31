@@ -2,12 +2,16 @@ import { useRef, useState, type ReactNode, type RefObject } from 'react'
 import { formatTime, timeAgo } from '../dates'
 import { useCard, type Comment, type CommentImage } from '../hooks/useCard'
 import { useCommentDraft } from '../hooks/useCommentDraft'
+import { useAddCard, useKanban } from '../hooks/useKanban'
 import { usePeople, type Member } from '../hooks/usePeople'
+import { useShowMessage } from '../hooks/useShowMessage'
 import { fromText, isEmptyContent, isSameContent, toPlainText, type RichContent } from '../richContent'
 import { cardPage } from '../text/cardPage'
 import { pins as pinText } from '../text/pins'
+import { review as reviewText } from '../text/review'
+import { MAX_CARD_TITLE } from '../validation'
 import { Button } from './Button'
-import { AttachIcon, CloseIcon, LikeIcon, PencilIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons'
+import { AttachIcon, CloseIcon, LikeIcon, PencilIcon, PlusIcon, ReactIcon, ReplyIcon, TrashIcon } from './icons'
 import { PersonAvatar } from './PersonAvatar'
 import { PinnedImage } from './PinnedImage'
 import { PinViewer } from './PinViewer'
@@ -289,7 +293,11 @@ function CommentItem({
   onJump,
   onReply,
 }: CommentItemProps) {
-  const { editComment, deleteComment, toggleLike, toggleReaction } = useCard(boardId, cardId)
+  const { editComment, deleteComment, toggleLike, toggleReaction, addNote } = useCard(boardId, cardId)
+  const { stages } = useKanban(boardId)
+  const addCard = useAddCard()
+  const showMessage = useShowMessage()
+  const [isMaking, setIsMaking] = useState(false)
   const { currentPerson, isFormer } = usePeople()
   const [mode, setMode] = useState<'edit' | 'react' | 'delete' | 'image'>()
   const [draft, setDraft] = useState(comment.text)
@@ -298,6 +306,24 @@ function CommentItem({
   const isLiked = likes.includes(currentPerson.name)
   const reactions = Object.entries(comment.reactions).filter(([, names]) => names.length > 0)
   const close = () => setMode(undefined)
+
+  // The new card takes its title from the words, so a picture alone cannot make one.
+  const words = toPlainText(comment.text).slice(0, MAX_CARD_TITLE).trim()
+
+  /** A problem mentioned in a comment becomes its own card, in the first stage of this board. */
+  async function makeCard() {
+    const first = stages[0]
+    if (!first || isMaking) return // a second click must not add the card twice
+    setIsMaking(true)
+    try {
+      const made = await addCard(boardId, { title: words, stageId: first.id, assigneeIds: [] }, comment.text)
+      addNote(reviewText.madeActivity, made.id)
+      showMessage(reviewText.made(made.id, first.name))
+    } catch {
+      // Not saved (a message says so).
+    }
+    setIsMaking(false)
+  }
 
   // A picture needs no words.
   const canSave = image !== undefined || !isEmptyContent(draft)
@@ -430,6 +456,11 @@ function CommentItem({
             <IconButton label={text.react} onClick={() => setMode(mode === 'react' ? undefined : 'react')}>
               <ReactIcon size={19} />
             </IconButton>
+            {words && (
+              <IconButton label={reviewText.make} onClick={makeCard}>
+                <PlusIcon size={19} />
+              </IconButton>
+            )}
             {isMine && (
               <IconButton
                 label={text.edit}

@@ -116,6 +116,9 @@ export interface CardRow {
   labels: string[]
   /** Time spent on it, in minutes. */
   minutes: number
+  /** What the reviewer should check, and who wrote it. */
+  review_note: string
+  review_by: string | null
 }
 
 const toCard = (ctx: Ctx, row: CardRow) => ({
@@ -129,6 +132,8 @@ const toCard = (ctx: Ctx, row: CardRow) => ({
   created: row.created,
   closed: row.closed,
   minutes: row.minutes,
+  reviewNote: row.review_note,
+  reviewBy: row.review_by,
 })
 
 export const CARD_SELECT = `
@@ -136,6 +141,8 @@ export const CARD_SELECT = `
          to_char(c.due_date, 'YYYY-MM-DD') AS due,
          c.created_at AS created,
          c.closed_at AS closed,
+         c.review_note,
+         (SELECT u.name FROM users u WHERE u.id = c.review_note_by) AS review_by,
          coalesce((SELECT array_agg(a.user_id ORDER BY a.created_at) FROM card_assignees a WHERE a.card_id = c.id), '{}') AS assignee_ids,
          coalesce((SELECT array_agg(t.title ORDER BY t.title) FROM card_tags ct JOIN tags t ON t.id = ct.tag_id WHERE ct.card_id = c.id), '{}') AS labels,
          coalesce((SELECT sum(tm.minutes) FROM card_time tm WHERE tm.card_id = c.id), 0)::int AS minutes
@@ -565,6 +572,10 @@ export async function workspaceRoutes(app: FastifyInstance) {
       if (typeof body.title === 'string' && asText(body.title, MAX_CARD_TITLE)) set('title', asText(body.title, MAX_CARD_TITLE))
       if (body.priority === 'Low' || body.priority === 'Medium' || body.priority === 'High') set('priority', body.priority)
       if (body.due === null || isDueDay(body.due)) set('due_date', body.due)
+      if (typeof body.reviewNote === 'string') {
+        set('review_note', asText(body.reviewNote, 500))
+        set('review_note_by', ctx.userId)
+      }
       values.push(card.id)
       await client.query(`UPDATE cards SET ${sets.join(', ')} WHERE id = $${values.length}`, values)
 
@@ -574,12 +585,12 @@ export async function workspaceRoutes(app: FastifyInstance) {
         await setLabels(client, ctx, card.id, labels)
       }
     })
-    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels'].includes(key))
+    const changed = Object.keys(body).filter((key) => ['title', 'priority', 'due', 'assigneeIds', 'labels', 'reviewNote'].includes(key))
     const row = (await ctx.pool.query<CardRow>(`${CARD_SELECT} WHERE c.id = $1`, [card.id])).rows[0]!
     const about = { pool: ctx.pool, tenantRef: ctx.tenantRef, boardId: row.board_id, cardId: row.id, actorId: ctx.userId }
     await notify({ ...about, kind: 'assigned', userIds: row.assignee_ids.filter((id) => !card.assignee_ids.includes(id)) })
     if (row.priority === 'High' && card.priority !== 'High') await notify({ ...about, kind: 'highPriority', userIds: row.assignee_ids })
-    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees')}`)
+    if (changed.length) await log(ctx, request, 'card.updated', cardName(ctx, row), `Changed: ${changed.join(', ').replace('assigneeIds', 'assignees').replace('reviewNote', 'note for the reviewer')}`)
     return toCard(ctx, row)
   })
 

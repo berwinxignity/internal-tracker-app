@@ -33,7 +33,7 @@ export function useCard(boardId: string, cardId: string) {
   const who = currentPerson.name
   const findStep = (id: number) => data.getDetails(key).steps.find((step) => step.id === id)
 
-  function update(changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels' | 'assigneeIds'>>, action: string, result?: string) {
+  function update(changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels' | 'assigneeIds' | 'reviewNote' | 'reviewBy'>>, action: string, result?: string) {
     updateCard(cardId, changes)
     data.addActivity(key, { who, action, result })
   }
@@ -44,6 +44,8 @@ export function useCard(boardId: string, cardId: string) {
     details: data.getDetails(key),
     /** The action and result are shown under Activity. */
     update,
+    /** A line under Activity for something that does not change the card itself. */
+    addNote: (action: string, result?: string) => data.addActivity(key, { who, action, result }),
     toggleAssignee(memberId: string) {
       if (!card) return
       const isAssigned = card.assigneeIds.includes(memberId)

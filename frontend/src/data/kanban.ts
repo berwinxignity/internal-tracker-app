@@ -31,6 +31,9 @@ export interface Card {
   closed: string | null
   /** Time spent on it, in minutes. */
   minutes: number
+  /** What the reviewer should check, and who wrote it. Missing on a card just made. */
+  reviewNote?: string
+  reviewBy?: string | null
 }
 
 export interface Kanban {
@@ -96,7 +99,7 @@ export async function addCard(
 export function updateCard(
   key: string,
   cardId: string,
-  changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels' | 'assigneeIds'>>,
+  changes: Partial<Pick<Card, 'title' | 'priority' | 'due' | 'labels' | 'assigneeIds' | 'reviewNote' | 'reviewBy'>>,
 ) {
   change(key, ({ cards }) => ({ cards: cards.map((item) => (item.id === cardId ? { ...item, ...changes } : item)) }))
   api('PATCH', `/workspace/cards/${cardId}`, changes).catch(resync)

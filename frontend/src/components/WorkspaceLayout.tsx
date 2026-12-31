@@ -23,6 +23,7 @@ import { PersonAvatar } from './PersonAvatar'
 import { ReminderRuleDialog } from './ReminderRuleDialog'
 import { ShortMessage } from './ShortMessage'
 import { WelcomeGuide } from './WelcomeGuide'
+import { ReviewNoteDialog } from './ReviewNoteDialog'
 import { ShortcutsDialog } from './ShortcutsDialog'
 import { WorkspaceSideMenu } from './WorkspaceSideMenu'
 import { SkipLink } from './SkipLink'
@@ -172,6 +173,7 @@ export function WorkspaceLayout() {
           }}
         />
       )}
+      <ReviewNoteDialog />
       {areShortcutsOpen && (
         <ShortcutsDialog
           groups={shortcuts.workspace}

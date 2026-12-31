@@ -17,11 +17,13 @@ import { RichTextEditor } from '../../components/RichTextEditor'
 import { formatTime } from '../../dates'
 import { useBoards, type Board } from '../../hooks/useBoards'
 import { useCard } from '../../hooks/useCard'
+import { askForReviewNote, isReviewStage } from '../../hooks/useReviewAsk'
 import { useCardBoard, type Card } from '../../hooks/useKanban'
 import { usePeople, type Member } from '../../hooks/usePeople'
 import { useIsWorkspaceLoaded } from '../../hooks/useIsWorkspaceLoaded'
 import { useKanban } from '../../hooks/useKanban'
 import { isEmptyContent, type RichContent } from '../../richContent'
+import { review as reviewText } from '../../text/review'
 import { cardPage as text } from '../../text/cardPage'
 import { notFound, tabTitle } from '../../text/common'
 import { MAX_CARD_TITLE } from '../../validation'
@@ -73,7 +75,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
   const navigate = useNavigate()
   const boardPaths = useBoardPaths()
   const { getBoardPeople } = usePeople()
-  const { details } = useCard(board.id, card.id)
+  const { details, stage } = useCard(board.id, card.id)
   const [tab, setTab] = useState<'comments' | 'activity'>('comments')
   /** Which way the new tab comes from: from the right when it is further right. */
   const [direction, setDirection] = useState<1 | -1>(1)
@@ -119,6 +121,7 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
             <div>
               <Title boardId={board.id} card={card} titleId={titleId} isReadOnly={isReadOnly} />
             </div>
+            {isReviewStage(stage?.name) && <ReviewNote boardId={board.id} card={card} isReadOnly={isReadOnly} />}
             <Description boardId={board.id} cardId={card.id} people={people} isReadOnly={isReadOnly} />
             <CardSteps boardId={board.id} cardId={card.id} isReadOnly={isReadOnly} />
             <CardFiles cardId={card.id} isReadOnly={isReadOnly} />
@@ -170,6 +173,26 @@ function CardPopup({ board, card }: { board: Board; card: Card }) {
         </div>
       </div>
     </LargeDialog>
+  )
+}
+
+/** What the reviewer was asked to check. Shown while the card is in review. */
+function ReviewNote({ boardId, card, isReadOnly }: { boardId: string; card: Card; isReadOnly: boolean }) {
+  const link = 'min-h-6 text-13 font-semibold text-link hover:text-link-hover max-tablet:min-h-10 pointer-coarse:min-h-10'
+  const action = !isReadOnly && (
+    <button type="button" onClick={() => askForReviewNote(boardId, card.id)} className={link}>
+      {card.reviewNote ? reviewText.edit : reviewText.add}
+    </button>
+  )
+  if (!card.reviewNote) return action ? <div>{action}</div> : null
+  return (
+    <div>
+      <div className="rounded-box border border-card-hover bg-primary-soft px-3 py-2.5">
+        <b className="block text-12 text-link-strong">{reviewText.asks(card.reviewBy ?? '')}</b>
+        <p className="text-14 leading-[1.55] wrap-anywhere whitespace-pre-line">{card.reviewNote}</p>
+      </div>
+      {action}
+    </div>
   )
 }
 
